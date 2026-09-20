@@ -8,3 +8,19 @@
 
 包内 API 使用 SI 单位。模型依赖 `local/assets/robot_assets` 与 `local/assets/MarvinCCS`；
 录制/回放文件应位于 `local/data/`。任务结果必须显式报告成功、阶段计数和安全指标。
+
+## 倒手与二代实验入口
+
+以下均为 `scripts/simulation/` 下的直接 Python 脚本，不是新增 `twin-sim` 子命令：
+
+| 入口 | 输入/输出与约束 |
+| --- | --- |
+| `run_regrasp_microskill.py` | `--hand-model wuji1/wuji2`，默认一代；`--support-repeats 1/3`；报告在 `--output` |
+| `train_regrasp_rl.py` / `run_regrasp_rl.py` | 一代 354 维观测、8 维动作；策略路径显式给定 |
+| `run_wuji2.py` | 二代独立模型，默认 Beta 2 左手；不加载硬件 SDK |
+| `wuji2_minimal_rl.py` | `reference/train/replay`，`--bundle` 保存参考、策略及清单；34 维观测、3 维动作 |
+| `view_wuji2_replay.py` | `targets(T,27)` 的后 20 列，或 `positions(T,20)` 加时间戳；位置驱动回放 |
+
+二代纯 NumPy `JointReplayController` 每 20 ms 接收 27 轴反馈与 3 维动作并输出目标；
+顺序按策略包 `joint_names`，不可假定就是硬件顺序。约束见[最小 RL](../simulation/evolution/wuji2-minimal-rl.md)。
+模型与数据依赖见[倒手说明](../simulation/evolution/potato-regrasp.md)，新操作从[教程](../../../tutorials/regrasp_microskill.md)开始。

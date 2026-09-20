@@ -1,12 +1,18 @@
 # 仿真当前状态
 
-当前保留独立手部演示、关节/笛卡尔运动、切菜、抓放、双臂护手切菜、录制手势联动切菜、
-录制与状态回放。稳定入口是 `.venv/bin/twin-sim`，人工步骤见
-[仿真教程](../../../tutorials/simulation.md)。
+更新于 2026-09-20，基于 `d7e86bb` 与未提交工作区。
 
-迁移后已完成完整测试：458 passed、6 skipped、4 xfailed；另有一条普通 chop 接触力
-观察阈值 warning。真实 headless 验证包括 hand-demo、5 刀 4 次退手 guarded-chop，
-以及 5 刀 5 段手势的 recorded-hand-guarded-chop。GUI guarded-chop 也已人工展示。
+稳定入口为 `.venv/bin/twin-sim`，保留独立手部、关节/笛卡尔运动、切菜、抓放、双臂护手切菜、
+录制联动和回放。详见[运行时](evolution/mujoco-runtime.md)、[护手切菜](evolution/guarded-chopping.md)
+和[Wuji 仿真](evolution/wuji-hand-simulation.md)。
 
-未验证项：迁移后其余 Viewer 命令未逐项人工观看；录制联动依赖本地 MCAP；仿真不等于
-真机安全证明。详细状态见 `evolution/` 三篇纪传体。
+新增实验能力为[土豆倒手](evolution/potato-regrasp.md)、[二代官方模型](evolution/wuji2-simulation.md)、
+[二代参考倒手](evolution/wuji2-regrasp.md)和[二代最小 PPO](evolution/wuji2-minimal-rl.md)。
+参考倒手支持连续三轮；二代 PPO 当前只做固定场景单次倒手，不能混用一代策略。
+
+二代策略包及 8,192 步训练的评估报告在本机存在；一代历史策略和九段演示数据尚缺。
+本次离线验证、历史测试记录及资源缺口见[核查记录](chronicles/2026-09-20-change-standardization.md)。
+旧迁移阶段的 458 passed、6 skipped、4 xfailed 属于当时记录，不是新增功能的全量验收。
+
+尚未完成广泛形状/扰动泛化、实机标定及机械臂与手的闭环倒手迁移。
+仿真测试不等于 GUI 人工验收或真机安全证明；操作入口见[教程](../../../tutorials/README.md)。

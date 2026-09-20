@@ -1,5 +1,7 @@
 # Tianji Cooking
 
+Wuji 二代手模型已下载，独立仿真运行方法见 [Wuji Hand 2 仿真](tutorials/wuji2_simulation.md)。
+
 轻量化的 Tianji 双臂与 Wuji Hand 烹饪机器人工作区。
 
 当前整理三条能力线：
@@ -10,6 +12,9 @@
 
 ROS 2 暂不包含在本阶段。模型、厂商 SDK、录制数据和运行输出统一放在被 Git
 忽略的 `local/`；仓库只保存代码、配置模板和资源清单。
+
+土豆倒手当前进展、训练结果、九次动作三维回放与后续开发，见
+[倒手项目 README](README_REGRASP.md)。
 
 ## 快速开始
 
@@ -25,12 +30,15 @@ ROS 2 暂不包含在本阶段。模型、厂商 SDK、录制数据和运行输�
 ./scripts/setup/create_hardware_env.sh
 ```
 
-真机入口默认不运动。任何实际运动都必须显式提供相应的执行参数，并在设备旁完成
-急停、空间和反馈检查。
+规范真机入口要求默认不运动。新增二代实验脚本尚未统一采用 `--execute`，直接运行部分脚本
+会使能或发送目标；先读[二代手教程](tutorials/hardware/wuji2_hand.md)，并在设备旁完成急停、空间和反馈检查。
 
 实际操作从[使用教程](tutorials/README.md)开始。Agent 和维护者查阅
 [开发知识库](docs/agent/README.md)；项目总览另见[能力清单](docs/capabilities.md)和
 [安全边界](docs/safety.md)。
+
+土豆切菜复现见[操作教程](tutorials/potato_tactile.md)，独立倒手见[微技能教程](tutorials/regrasp_microskill.md)。
+最近工作区改动与验证见[2026-09-20 整理记录](docs/agent/simulation/chronicles/2026-09-20-change-standardization.md)。
 
 希望在其他项目复用同一套整理方法时，复制
 [通用项目文档整理 Prompt](PROMPTS/documentation_organizer.md)并填写开头的项目参数。

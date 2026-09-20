@@ -36,8 +36,11 @@ _SEND_POSE_SCRIPT = os.path.join(
     _PROJECT_ROOT, "packages", "wuji_hand", "src",
     "wuji_hand", "tools", "send_pose_to_wuji_hand.py",
 )
-# Default save directory for recordings at the repo root.
-_RECORDINGS_DIR = os.path.join(_PROJECT_ROOT, "recordings", "wuji")
+# Default directory for persistent single-pose captures. It is separate from
+# multi-frame recordings and generated trajectories.
+_RECORDINGS_DIR = os.path.join(
+    _PROJECT_ROOT, "local", "data", "recordings", "wuji_hand", "poses"
+)
 OPEN_TARGET_RAD = {
     # Explicit per-side poses, kept separate so a future handed model can
     # change one pose without silently changing the other.
@@ -261,6 +264,7 @@ class WujiAngleBarPanel:
         return datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
 
     def _save_npz(self, default_name: str, data: dict) -> str | None:
+        os.makedirs(_RECORDINGS_DIR, exist_ok=True)
         path = tkfiledialog.asksaveasfilename(
             defaultextension=".npz",
             initialdir=_RECORDINGS_DIR,

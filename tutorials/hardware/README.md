@@ -1,8 +1,7 @@
 # 真机实验教程索引
 
-本目录迁移自 `tianji_robotic_project` 的真机教程，并已替换为当前分包、`.venv-hardware`
-和 `local/data/` 路径。迁移后没有重新完成实体设备验收，命令的“旧项目状态”不等于当前
-仓库已上机通过。
+本目录提供 Tianji、一代 Wuji 和二代 Wuji 的操作入口。先使用各教程标出的离线帮助与
+预检命令；二代手使用独立 SDK，不应套用一代命令或默认设备身份。
 
 建议顺序：
 
@@ -15,6 +14,7 @@
 7. [全部真机实验入口总表](experiment_inventory.md)
 8. [Wuji 手套网络接入](wuji_glove_network.md)
 9. [二维压力传感器 UART 采集与热力图](sensor_uart_stream.md)
+10. [Wuji Hand 2 录制与轨迹工具](wuji2_hand.md)
 
 风险分级：
 

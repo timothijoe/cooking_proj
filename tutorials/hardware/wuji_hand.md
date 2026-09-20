@@ -90,7 +90,7 @@ preflight 只验证文件，不连接实体手。
 
 ```bash
 .venv-hardware/bin/wuji-send-pose \
-  local/data/recordings/pose.npz \
+  local/data/recordings/wuji_hand/poses/wuji_pose_left_20260906_193244.npz \
   --serial-number 344D345D3533 --ramp 3 --hold 2
 ```
 

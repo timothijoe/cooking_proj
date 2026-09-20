@@ -1,3 +1,4 @@
+import os
 from types import SimpleNamespace
 
 import numpy as np
@@ -263,6 +264,17 @@ def test_panel_tick_steps_once_and_schedules_at_model_timestep():
 def test_panel_displays_mujoco_only_hardware_safety_notice():
     assert "MuJoCo-only" in local_angle_bar.PANEL_SAFETY_TEXT
     assert "does not command hardware" in local_angle_bar.PANEL_SAFETY_TEXT
+
+
+def test_saved_poses_default_to_the_local_wuji_pose_directory():
+    assert local_angle_bar._RECORDINGS_DIR == os.path.join(
+        local_angle_bar._PROJECT_ROOT,
+        "local",
+        "data",
+        "recordings",
+        "wuji_hand",
+        "poses",
+    )
 
 
 def test_save_pose_creates_npz_with_correct_content(monkeypatch, tmp_path):

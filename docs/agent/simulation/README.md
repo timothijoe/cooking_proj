@@ -1,7 +1,24 @@
 # 仿真文档
 
-- [章程](charter.md)：稳定边界和完成标准
-- [当前状态](current.md)：能力与验证索引
-- 纪传体：[MuJoCo 运行时](evolution/mujoco-runtime.md)、[护手切菜](evolution/guarded-chopping.md)、[Wuji Hand 仿真](evolution/wuji-hand-simulation.md)
-- 编年体：[双臂切菜形成](chronicles/2026-07-08-dual-arm-chopping.md)
-- 决定：[本地大资源](decisions/001-local-assets.md)
+先读[章程](charter.md)与[当前状态](current.md)，再读具体功能；运行步骤见[教程](../../../tutorials/README.md)。
+
+## 纪传体：当前功能现状
+
+- [MuJoCo 运行时](evolution/mujoco-runtime.md)、[护手切菜](evolution/guarded-chopping.md)、[Wuji 仿真](evolution/wuji-hand-simulation.md)。
+- [土豆倒手能力与版本边界](evolution/potato-regrasp.md)。
+- [独立参考微技能](evolution/regrasp-microskill.md)、[一代 PPO](evolution/regrasp-rl.md)、[九段退腕](evolution/regrasp-nine-demo.md)。
+- [二代模型](evolution/wuji2-simulation.md)、[二代参考倒手](evolution/wuji2-regrasp.md)、[二代最小 PPO](evolution/wuji2-minimal-rl.md)。
+
+## 编年体：阶段与证据
+
+- [2026-07-08 双臂切菜](chronicles/2026-07-08-dual-arm-chopping.md)。
+- [2026-09-18 原项目切菜 V1](chronicles/2026-09-18-potato-regrasp-v1.md)。
+- [2026-09-19 倒手迁入与二代仿真链路](chronicles/2026-09-19-regrasp-and-wuji2.md)。
+- [2026-09-20 最近改动核查与文档标准化](chronicles/2026-09-20-change-standardization.md)。
+
+## 约束与设计
+
+- [本地大资源决定](decisions/001-local-assets.md)、[仿真接口](../interfaces/simulation.md)。
+- [微技能设计](../../design/regrasp-microskill-env-design.md)、[长期 sim2real 提议](../../design/potato-regrasp-rl-sim2real-next.md)。
+
+领域根目录的旧功能文档仅保留跳转入口；详细现状以 `evolution/` 为准。

@@ -10,3 +10,10 @@ hand-only 官方模型进行 MCAP 回放、贴桌后退和角度条交互。hand
 
 迁移后已验证双臂中的 `hand-demo`；hand-only 各 Viewer/真实 MCAP 路径尚未在新目录逐项
 复验，因此不能把旧项目证据写成新项目验收结果。
+
+## 单姿态保存
+
+角度条面板的单姿态 NPZ 默认保存到 `local/data/recordings/wuji_hand/poses/`，
+打开保存对话框前自动创建目录；它与多帧录制分开。发送姿态的文档示例已同步。
+该默认路径目前从项目根目录拼接，不会随 `COOKING_LOCAL_ROOT` 自动重定位。
+对应 `test_local_angle_bar.py` 已纳入[本次离线验证](../chronicles/2026-09-20-change-standardization.md)。

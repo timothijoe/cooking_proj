@@ -1,6 +1,15 @@
 schema_version: 1
 root: local
 resources:
+  - id: wuji-hand2-official
+    path: assets/wuji-description
+    tracked: false
+    source: https://github.com/wuji-technology/wuji-description.git
+    version: v2026.9.11
+    commit: c2cd7f8d1ef8b6dc8cb907c17daa5a88b4442d95
+    license: MIT
+    purpose: Official Wuji Hand 2 Beta 1/2 left/right URDF, MJCF and STL assets
+    restore: tutorials/wuji2_simulation.md
   - id: simulation-assets
     path: assets/robot_assets
     tracked: false

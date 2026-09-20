@@ -10,3 +10,6 @@ headless 路径、有限值检查、全路径预检、可解释结果以及对�
 当前实现细节以 [MuJoCo 运行时](evolution/mujoco-runtime.md)、
 [护手切菜](evolution/guarded-chopping.md)和
 [Wuji Hand 仿真](evolution/wuji-hand-simulation.md)为准。
+
+新增实验能力遵守同样的依赖和证据边界，现状见[土豆倒手](evolution/potato-regrasp.md)、
+[二代模型](evolution/wuji2-simulation.md)与[二代最小 PPO](evolution/wuji2-minimal-rl.md)。

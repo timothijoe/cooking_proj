@@ -3,10 +3,10 @@
 
 使用方法:
     .venv-hardware/bin/wuji-send-pose \\
-        /tmp/wuji_pose_left_20260823_123456.npz
+        local/data/recordings/wuji_hand/poses/wuji_pose_left_20260823_123456.npz
 
     .venv-hardware/bin/wuji-send-pose \\
-        /tmp/wuji_pose_left.npz --serial-number 344D345D3533 --ramp 2.0 --hold 3.0
+        local/data/recordings/wuji_hand/poses/wuji_pose_left.npz --serial-number 344D345D3533 --ramp 2.0 --hold 3.0
 
 安全:
     - 错误码非零时拒绝执行（先运行 reset 脚本排查）

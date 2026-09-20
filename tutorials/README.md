@@ -10,6 +10,11 @@
 6. [Tianji 真机](tianji_hardware.md)
 7. [Wuji 真机](wuji_hardware.md)
 8. [完整真机实验索引](hardware/README.md)
+9. [土豆切菜 V1 复现](potato_tactile.md)
+10. [独立倒手微技能](regrasp_microskill.md)
+11. [Wuji 二代仿真](wuji2_simulation.md)
+12. [二代最小 RL 训练与回放](wuji2_minimal_rl.md)
+13. [二代真机录制与播放](hardware/wuji2_hand.md)
 
 所有命令从仓库根目录运行。第一次接触项目请从 headless 仿真开始；真机章节中的帮助和
 离线预检不等于实际运动许可。ROS 2 暂未接入本教程。
