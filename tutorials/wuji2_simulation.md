@@ -3,6 +3,7 @@
 当前新入口默认使用 **Wuji Hand 2 Beta 2 左手**；Beta 1、右手和带安装座模型均可选择。
 使用官方 MuJoCo 模型的质量、关节轴、限位、执行器力限制和碰撞网格。
 目前提供独立手部关节运动、指尖接触读数，以及安装到 Tianji 左臂上的参考倒手任务。
+需要同时由右臂持刀时，使用新增的[独立双臂切菜入口](wuji2_chopping.md)，本页无刀入口保留。
 
 最小三维残差 PPO 的训练、策略包导出与独立回放见 [Wuji2 最小 RL 链路](wuji2_minimal_rl.md)。
 
@@ -85,11 +86,14 @@ MUJOCO_GL=egl OMP_NUM_THREADS=1 .venv/bin/python scripts/simulation/run_regrasp_
 土豆位移、触觉垫载荷与末节总载荷。`--randomize-shape --seed 100` 可测试随机形状。
 在原一代运行器中显式选 `--hand-model wuji2`；不加此参数仍运行一代，保留已有实验。
 
-已完成标称形状及随机种子 100/101/102 的三轮倒手与末尾两秒保持。标称回合结束时土豆
-最大位移 2.098 mm，最大落点误差 1.775 mm，九段退腕、三次移指全部完成。
-完整动力学视频为 `local/outputs/potato/wuji2_regrasp/demo/reference.mp4`。
+当前姿态的标称回合完成九段退腕、三次移指，土豆最大位移约 2.158 mm，
+最大落点误差约 1.781 mm。可观看已生成的视频
+`local/outputs/reproduction_20260921/wuji2_parked_video/reference.mp4`。
 
 当前为确定性参考控制，没有加载或重训 PPO。安装变换是仿真坐标适配，尚未实测机械接口。
+参考演示中的拇指、小指保持弯曲避让，不参与土豆支撑。
+历史 PPO 包仍按其冻结参考恢复旧零位初态，不能自动套用新的姿态；新生成参考采用新姿态。
+实现和验证详情见[二代倒手说明](../docs/agent/simulation/evolution/wuji2-regrasp.md)。
 二代末节外壳也参与接触，控制使用“末节外壳 + 触觉垫”的理想总载荷避免漏判受力；
 报告中 `sensor_pad_loads_n` 独立保留蓝色垫的真实仿真载荷。某些阶段中指、无名指主要
 由外壳承力，触觉垫读数可能为零，不能将该控制器称为只靠实际指尖触觉完成倒手。

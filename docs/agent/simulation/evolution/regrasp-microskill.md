@@ -1,7 +1,7 @@
 # 独立倒手参考环境：首个可运行版本
 
-> 更新于 2026-09-20；本文维护当前实现，首次实验数值属于迁入记录。
-> 本次复核与资源缺口见[编年记录](../chronicles/2026-09-20-change-standardization.md)。
+> 更新于 2026-09-21；本文维护一代参考实现，首次实验数值属于迁入记录。
+> 本机运行证据见[编年记录](../chronicles/2026-09-21-local-reproduction.md)；二代差异见[二代倒手](wuji2-regrasp.md)。
 
 2026-09-18。对应 [环境设计](../../../design/regrasp-microskill-env-design.md)。本文描述参考控制器与交互原型，**这个入口不加载 RL，也未连接真机**。后续已另建 [PPO 残差训练入口](regrasp-rl.md)，请区分两种运行器。V1 切菜环境、权重与入口没有修改。
 
@@ -46,6 +46,12 @@ MUJOCO_GL=egl OMP_NUM_THREADS=1 .venv/bin/python scripts/simulation/run_regrasp_
 精确物体位置用于结果验收，不是实机可用信号。局部指尖位置由关节几何求得。暂未加入反馈历史、非对称 actor/critic 或训练 reward。
 
 ## 验证与限制
+
+本机以 `--support-repeats 3` 实际完成九段退腕、三次移指，结果为 `HOLD / succeeded`，
+土豆最大位移 4.529 mm，报告位于
+`local/outputs/reproduction_20260921/wuji1_regrasp/report.json`。
+一代拇指与小指保留录制首帧的弯曲姿态；三主指单独求解 IK。
+这是一代无刀参考结果，不等于一代切菜或二代姿态修正的验收。
 
 ```bash
 OMP_NUM_THREADS=1 .venv/bin/python -m pytest tests/simulation/test_regrasp_microskill.py -q

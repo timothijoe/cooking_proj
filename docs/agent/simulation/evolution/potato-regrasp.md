@@ -1,7 +1,8 @@
 # 土豆倒手能力与版本边界
 
-更新于 2026-09-20。原项目的切菜倒手与独立微技能源码已迁入当前工作区，
-阶段证据见[改动核查记录](../chronicles/2026-09-20-change-standardization.md)。
+更新于 2026-09-21。原项目的切菜倒手与独立微技能源码已迁入当前工作区，
+当前执行证据见[本机复现记录](../chronicles/2026-09-21-local-reproduction.md)，
+迁入核查见[早期记录](../chronicles/2026-09-20-change-standardization.md)。
 
 ## 当前实现
 
@@ -13,10 +14,19 @@
 | 九段退腕演示 | `show_regrasp_nine.py`、`view_regrasp_nine_3d.py` | 三段退腕后移指，重复三轮；使用一代旧策略，未按新节奏重训 |
 | 二代参考倒手 | `wuji2_regrasp.py`；`run_regrasp_microskill.py --hand-model wuji2` | 官方二代模型安装到左臂，默认九段退腕/三次移指；不用一代权重 |
 | 二代最小 PPO | `wuji2_minimal_control.py`、`wuji2_minimal_rl.py`；同名脚本 | 固定场景、单次倒手、冻结参考；34 维无触觉观测、3 维手指残差 |
+| 二代双臂切菜 | `wuji2_chopping.py`；`run_wuji2_chopping.py` | 独立参考任务，九刀、三次移指、三次跟刀；保留无刀入口，不加载 PPO |
 
 模块在 `packages/cooking_simulation/src/twin_sim/`，脚本在 `scripts/simulation/`。
 `potato_env.py`、`potato_contact.py`、`potato_cli.py` 提供场景、接触及原型任务；
 稳定的 `twin-sim` 子命令列表未因此增加这些实验脚本。
+
+本机安装入口为 `scripts/setup/create_potato_env.sh`，在项目 `.venv` 中补齐土豆任务、
+CPU PyTorch 与视频依赖；不恢复本地模型或缺失权重。
+`scripts/simulation/run_potato_demo.sh wuji1|wuji2` 是直接 Python 脚本的包装：
+一代运行切菜 V1 配方的零残差参考控制，二代运行无刀三轮参考倒手。
+新增 `wuji2-chop` 模式运行[二代双臂切菜](wuji2-chopping.md)，不改变 `wuji2` 的含义。
+默认输出 `local/outputs/potato/demos/<model>_<timestamp>_<pid>/`，支持
+`COOKING_LOCAL_ROOT` 与显式 `--output`；操作见[本机教程](../../../../tutorials/potato_demo_local.md)。
 
 ## 数据流与约束
 
@@ -33,9 +43,15 @@
 - 二代官方资产：`local/assets/wuji-description`；身份见[二代模型](wuji2-simulation.md)。
 - 二代最小策略包：`local/outputs/potato/wuji2_minimal_rl/`，本机有策略、冻结参考、清单和评估报告。
 - 一代 `dynamic_regrasp_angle_gate/policy.zip`、`regrasp_rl_v1/policy.zip` 及 `regrasp_nine/seed_100.json` 本机缺失，旧结果只按迁入证据引用。
-- 原交接引用 `4497280`、`4b1928e` 均不是当前可解析 Git 对象；核查基线为 `d7e86bb` 加工作区改动。
+- 当前复现基线为 `4d6a275` 加未提交工作区；旧交接提交身份的核查保留在编年记录中。
 
-自动回归可验证当前源码，不会补齐历史策略或证明真机迁移。本次未重做历史训练、GUI 或硬件验收。
+本机实测：一代切菜参考完成三轮，但最大位移 8.375 mm 超过 5 mm 门槛，
+`is_success=false`，与归档 reference 一致；一代独立三轮倒手位移 4.529 mm。
+二代修正后的三轮参考位移 2.158 mm，旧单次 PPO 位移 3.920 mm 且验收成功。
+二代拇指/小指默认弯曲避让，旧 PPO 根据冻结参考保留原零位初态，详见相应纪传体。
+
+自动回归不会补齐历史策略或证明真机迁移。本次已导出视频并打开 Viewer 供用户观察，
+未重做历史训练、未连接硬件，也未完成全套 GUI 交互验收。
 原切菜指标见[归档 V1](../chronicles/2026-09-18-potato-regrasp-v1.md)及[证据摘要](../evidence/potato-regrasp-v1.json)。
 
 ## 详细现状与后续工作

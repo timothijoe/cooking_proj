@@ -43,8 +43,8 @@ class MicroSkillConfig:
             raise ValueError('support_repeats must be 1 or 3')
         if not np.isfinite(self.board_height_estimate_m) or not .227 <= self.board_height_estimate_m <= .233:
             raise ValueError('board estimate must be within 3 mm of the calibrated plane')
-        if not np.isfinite(self.retreat_m) or not .004 <= self.retreat_m <= .008:
-            raise ValueError('retreat must be 4–8 mm')
+        if not np.isfinite(self.retreat_m) or not .004 <= self.retreat_m <= .016:
+            raise ValueError('retreat must be 4–16 mm')
 
 
 class RegraspMicroSkill:
@@ -135,6 +135,10 @@ class RegraspMicroSkill:
     def loads(self):
         return np.array([read_contact_patch(self.model, self.data, [f.tip]).normal_force_n for f in self.fingers])
 
+    def retreat_direction(self):
+        """World direction used for the supported backward move."""
+        return np.array([0., 1., 0.])
+
     def _phase(self, phase):
         self.phase, self.elapsed, self.stable = phase, 0., 0.
         self.phase_clock = 0.
@@ -205,10 +209,10 @@ class RegraspMicroSkill:
     def _release_pose(self, u):
         s = u*u*u*(10-15*u+6*u*u)
         self.targets = self.release_targets.copy()
-        self.targets[:, 1] += self.config.retreat_m*s
+        self.targets += self.config.retreat_m*s*self.retreat_direction()
         self.targets[:, 2] += self.lift_height*np.sin(np.pi*u)**2
         self.palm = self.release_palm.copy()
-        self.palm[1, 3] += self.config.retreat_m*.5*s
+        self.palm[:3, 3] += self.config.retreat_m*.5*s*self.retreat_direction()
         self.palm[2, 3] += .005*np.sin(np.pi*u)**2
         return np.radians(30+self.dip_curl_deg*np.sin(np.pi*u)**2)
 
@@ -252,7 +256,10 @@ class RegraspMicroSkill:
                                 self.stable = 0.
                                 return self._integrate()
                             actual = np.array([self.data.geom_xpos[f.tip] for f in self.fingers])
-                            delta = (actual[:, 1]-self.support_tips[:, 1])-(self.data.qpos[self.pq+1]-self.start_potato[1])
+                            direction = self.retreat_direction()
+                            hand_displacement = (actual-self.support_tips) @ direction
+                            object_displacement = (self.data.qpos[self.pq:self.pq+3]-self.start_potato) @ direction
+                            delta = hand_displacement-object_displacement
                             if self.cancelled:
                                 self.reason = 'cancelled'
                                 self._phase('HOLD')
@@ -283,7 +290,7 @@ class RegraspMicroSkill:
                     self.events.append({'time': float(self.data.time), 'phase': 'WRIST_RETREAT_DONE',
                                         'count': self.wrist_retreats, 'round': self.completed+1})
                 self.palm = self.start_palm.copy()
-                self.palm[1, 3] += self.config.retreat_m*.5*s
+                self.palm[:3, 3] += self.config.retreat_m*.5*s*self.retreat_direction()
                 self.targets[:, 2] += np.clip((loads-self.load_target)*.00010, -.00008, .00008)
                 if u >= 1:
                     self.release_targets = self.targets.copy()

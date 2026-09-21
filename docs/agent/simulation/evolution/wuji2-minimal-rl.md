@@ -1,6 +1,6 @@
 # Wuji Hand 2 最小 PPO 链路
 
-更新于 2026-09-20。固定场景、单次倒手、34 维观测与 3 维残差动作；
+更新于 2026-09-21。固定场景、单次倒手、34 维观测与 3 维残差动作；
 训练与部署后端均为仿真。操作步骤见[教程](../../../../tutorials/wuji2_minimal_rl.md)。
 
 ## 控制接口
@@ -37,7 +37,26 @@
 停止与恢复流程。尤其 SDK 电流不能直接视为仿真关节力矩。
 当前只完成仿真侧接口；不可直接把模型关节目标未经映射发到硬件。
 
-## 已保存的验证证据（2026-09-19）
+## 冻结参考的姿态兼容
+
+参考包保存 `joint_names`、`initial_target` 与 `initial_joint_position`。
+`MinimalWuji2Env` 按关节名称提取拇指/小指八个初始目标；全部在 1e-12 rad
+绝对容差内为零时，以 `park_auxiliary=False` 初始化历史姿态，否则使用新避让姿态。
+之后仍检查关节顺序，并在 reset 时以 1e-8 rad 绝对容差核对完整实际初态；
+任意其他不匹配姿态会报错，不会自动改写冻结参考或策略。
+
+新生成参考使用[当前二代避让姿态](wuji2-regrasp.md)。现存 8,192 步策略包继续使用旧零位；
+不能将其回放称为已经应用新手形，也未为新姿态重训该历史策略。
+
+## 最新验证与已有策略证据
+
+2026-09-21 修正后 `test_wuji2_minimal_rl.py` 与 `test_wuji2_regrasp.py` 共
+16 passed，覆盖新参考生成、零残差动力学回放和策略包保存/重新加载。
+另实际加载现存历史包，`success=true`、`reference_complete=true`、`fault` 为空，
+物体位移 3.920 mm、落点误差 1.467 mm，验证旧初态兼容路径。
+过程和输出索引见[本机复现记录](../chronicles/2026-09-21-local-reproduction.md)。
+
+下列训练指标属于 2026-09-19 已保存策略，本次仅复验加载/回放，没有重训：
 
 实际 PPO 训练 8,192 步，训练及导出后评估共约 32.5 秒（不含依赖安装与视频渲染）。
 CPU PyTorch 2.14.0+cpu、Stable-Baselines3 2.9.0、MuJoCo 3.10.0；完整版本保存在清单中。
@@ -53,14 +72,5 @@ CPU PyTorch 2.14.0+cpu、Stable-Baselines3 2.9.0、MuJoCo 3.10.0；完整版本�
 PPO 最大滤波修正 0.00125 rad，确实非零，但性能改善很小。本版主要验收链路。
 独立 `replay --video` 得到与标称评估一致的结果，视频约 14.56 秒。
 
-```bash
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OMP_NUM_THREADS=1 .venv/bin/python -m pytest \
-  tests/simulation/test_wuji2_minimal_rl.py tests/simulation/test_wuji2_regrasp.py \
-  tests/simulation/test_regrasp_microskill.py tests/simulation/test_wuji2.py \
-  tests/simulation/test_regrasp_rl.py -q
-```
-
-结果：35 passed（48.96 s）。覆盖新控制器/策略包/Gym 接口与既有一代、二代回归。
-
-2026-09-20 已核对本地 manifest、evaluation 与 replay 报告，以及权重和参考文件校验值；
-本次未重新训练，回归结果见[整理记录](../chronicles/2026-09-20-change-standardization.md)。
+早期测试与资源核查保留于[整理记录](../chronicles/2026-09-20-change-standardization.md)，
+不能把历史测试数量并入修正后的本次回归。

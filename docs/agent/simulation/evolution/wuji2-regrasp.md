@@ -1,9 +1,12 @@
 # Tianji 左臂与 Wuji Hand 2 连续倒手
 
-2026-09-19。模型基础见 [二代独立仿真](wuji2-simulation.md)，运行步骤见
+更新于 2026-09-21。模型基础见 [二代独立仿真](wuji2-simulation.md)，运行步骤见
 [二代仿真教程](../../../../tutorials/wuji2_simulation.md)。本三轮入口使用参考控制；单次 PPO 为[独立链路](wuji2-minimal-rl.md)。
 
 ## 场景与控制
+
+本文的无刀三轮入口继续保留。新增右臂持刀协同使用[独立双臂任务](wuji2-chopping.md)，
+通过场景构建与子步观察钩子复用本控制器，不改变本入口的默认场景和姿态。
 
 `twin_sim.wuji2_regrasp.Wuji2RegraspSkill` 复用原 `RegraspMicroSkill` 的请求、阶段、
 三段退腕、同步移指和落点验收。原类只提取 `_initialize_pose` 初始化钩子，保持一代路径。
@@ -24,6 +27,26 @@
 保持原 2 ms `implicitfast` 场景物理步、20 ms 控制周期，每次移指前 51 点 IK 预检。
 每轮指尖目标后移 8 mm，支撑退腕 4 mm 分三段，腾空时腕再退 4 mm、轻抬 5 mm。
 物体保持自由体；三轮之间不 reset，辅助两指移开。
+
+## 拇指与小指避让姿态
+
+初始化显式按二代官方关节名称设置 `PARKED_JOINTS_DEG`，目标在整个倒手期间保持。
+它们不参与土豆支撑，也不接收三主指的 IK 或 PPO 残差。
+
+| 手指 | 关节顺序 | 目标角度（度） |
+| --- | --- | --- |
+| 拇指 | CMC flex、CMC abd、MCP、IP | `0, -15, 55, 25` |
+| 小指 | MCP flex、MCP abd、PIP、DIP | `10, 10, 65, 35` |
+
+角度在初始化时转换为弧度并检查模型限位；实际关节由有限力执行器跟踪，
+不能把目标角当成实际反馈。配置与原官方碰撞、惯量、力矩限值共同生效。
+这是二代仿真专用姿态，不是直接复制一代录制角度，也不是硬件标定值。
+
+`Wuji2RegraspSkill(config, *, park_auxiliary=True)` 默认使用该姿态；
+`park_auxiliary=False` 仅保留旧零位初态供历史冻结参考兼容。
+实例 `model_metadata.parked_joint_targets_deg` 记录当前配置，随 `report.json` 导出。
+旧 PPO 包保持其原始姿态，选择逻辑见[最小 RL](wuji2-minimal-rl.md)。
+零位遗漏的原因与修正过程见[本机阶段记录](../chronicles/2026-09-21-local-reproduction.md)。
 
 ## 接触与执行调整
 
@@ -46,19 +69,20 @@
 
 ```bash
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OMP_NUM_THREADS=1 .venv/bin/python -m pytest \
-  tests/simulation/test_wuji2_regrasp.py tests/simulation/test_regrasp_microskill.py \
-  tests/simulation/test_wuji2.py -q
+  tests/simulation/test_wuji2_regrasp.py tests/simulation/test_wuji2_minimal_rl.py -q
 ```
 
-22 项通过（35.67 s）：二代挂载与四个形状（标称、随机 100/101/102）的三轮连续执行、
-末尾两秒保持、请求去重/忙时拒绝、取消与缺反馈保护；另含旧一代参考回归和八种独立模型。
+修正后 16 项通过（87.75 s）：二代挂载与四个形状（标称、随机 100/101/102）的三轮连续执行、
+末尾两秒保持、辅助指目标恒定、请求去重/忙时拒绝、取消与缺反馈保护；
+另含新参考生成/回放、控制器和策略包契约测试。
 每轮检查真实相对物体后移误差 <3 mm，累计物体位移 <5 mm，不以阶段计数替代成功。
 
-标称结果：18.38 s 完成九段退腕/三次移指；完成时土豆累计最大位移 2.098 mm，
-三轮最大绝对落点误差分别为 1.775 / 1.212 / 0.269 mm。
+标称结果：仿真时钟 18.38 s 时完成九段退腕/三次移指；完成时土豆累计最大位移 2.158 mm，
+三轮最大绝对落点误差分别为 1.781 / 1.274 / 0.231 mm。
 手内自碰撞和辅助指土豆接触均为 0 N；最大接触穿透 0.439 mm；执行器最大利用率约 22.7%。
-结果与逐步数据在 `local/outputs/potato/wuji2_regrasp/demo/report.json`，
-视频 `reference.mp4`，已提取画面检查手与臂的实际安装和土豆位置。
+最新结果与逐步数据在 `local/outputs/reproduction_20260921/wuji2_parked_video/report.json`，
+同目录视频 `reference.mp4`，已检查预览并打开修正后的 Viewer 供用户观察。
+此前 2.098 mm 是旧零位姿态的历史结果，保存在编年记录中，不能当作修正后的指标。
 
 四个形状只是小样本，不证明广泛泛化。已另建[二代最小 PPO](wuji2-minimal-rl.md)，但不是本三轮参考控制器的直接 PPO 迁移。
 下一步为传感垫主导接触、三轮策略训练、

@@ -24,3 +24,19 @@
 二代纯 NumPy `JointReplayController` 每 20 ms 接收 27 轴反馈与 3 维动作并输出目标；
 顺序按策略包 `joint_names`，不可假定就是硬件顺序。约束见[最小 RL](../simulation/evolution/wuji2-minimal-rl.md)。
 模型与数据依赖见[倒手说明](../simulation/evolution/potato-regrasp.md)，新操作从[教程](../../../tutorials/regrasp_microskill.md)开始。
+
+## 本机 Demo 包装与姿态兼容
+
+`scripts/setup/create_potato_env.sh` 创建/补齐 `.venv` 仿真及视频依赖；
+`scripts/simulation/run_potato_demo.sh wuji1|wuji2|wuji2-chop [options]` 为 Shell 包装，
+其余参数传给对应 Python 入口。`wuji1 --export`、`wuji2 --video` 默认使用 EGL；
+`--view` 打开交互窗口。它不是 `twin-sim` 子命令，也不连接硬件。
+输出目录与资源约定见[土豆能力说明](../simulation/evolution/potato-regrasp.md)。
+`wuji2-chop` 运行独立 `run_wuji2_chopping.py`，支持 `--view` 或 `--video`；
+只写入尚不存在的输出目录，保存 `report.json`、状态 NPZ 及可选视频。
+完整成功要求九刀、三次移指、三次跟刀及位移/落点验收，失败退出码非零。
+
+实验 Python API `Wuji2RegraspSkill(config, *, park_auxiliary=True)` 默认启用二代
+拇指/小指弯曲避让；`False` 保留旧零位。命名角度、元数据与验收见
+[二代倒手](../simulation/evolution/wuji2-regrasp.md)。`MinimalWuji2Env` 根据冻结参考
+选择兼容初态，再核对完整关节位置；不改写旧策略，见[最小 RL](../simulation/evolution/wuji2-minimal-rl.md)。

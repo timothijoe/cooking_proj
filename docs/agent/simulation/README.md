@@ -8,6 +8,9 @@
 - [土豆倒手能力与版本边界](evolution/potato-regrasp.md)。
 - [独立参考微技能](evolution/regrasp-microskill.md)、[一代 PPO](evolution/regrasp-rl.md)、[九段退腕](evolution/regrasp-nine-demo.md)。
 - [二代模型](evolution/wuji2-simulation.md)、[二代参考倒手](evolution/wuji2-regrasp.md)、[二代最小 PPO](evolution/wuji2-minimal-rl.md)。
+- [二代双臂切菜与左手倒手](evolution/wuji2-chopping.md)，独立于原无刀入口。
+- [单手自适应倒手](evolution/single-hand-adaptive-regrasp.md)，只使用左手和三枚工作指尖观测。
+- [单手自适应倒手开发交接](single-hand-adaptive-handoff.md)，供后续继续实现和验证。
 
 ## 编年体：阶段与证据
 
@@ -15,6 +18,13 @@
 - [2026-09-18 原项目切菜 V1](chronicles/2026-09-18-potato-regrasp-v1.md)。
 - [2026-09-19 倒手迁入与二代仿真链路](chronicles/2026-09-19-regrasp-and-wuji2.md)。
 - [2026-09-20 最近改动核查与文档标准化](chronicles/2026-09-20-change-standardization.md)。
+- [2026-09-21 本机环境复现、Viewer 与二代辅助指姿态修正](chronicles/2026-09-21-local-reproduction.md)。
+- [2026-09-21 二代双臂切菜复现](chronicles/2026-09-21-wuji2-dual-arm-chopping.md)。
+- [2026-09-21 PIP 领先姿态与移指几何门控](chronicles/2026-09-21-wuji2-pip-guidance.md)。
+- [2026-09-21 退腕阶段手指渐进展开需求](chronicles/2026-09-21-wuji2-finger-extension-requirement.md)。
+- [2026-09-21 渐进展开进展、可视化与轨迹勘误](chronicles/2026-09-21-wuji2-extension-progress.md)。
+- [2026-09-21 单手自适应倒手入口](chronicles/2026-09-21-single-hand-adaptive-regrasp.md)。
+- [2026-09-21 单手初始 PIP/DIP 领先修正](chronicles/2026-09-21-single-hand-initial-joint-lead.md)。
 
 ## 约束与设计
 

@@ -15,6 +15,9 @@
 11. [Wuji 二代仿真](wuji2_simulation.md)
 12. [二代最小 RL 训练与回放](wuji2_minimal_rl.md)
 13. [二代真机录制与播放](hardware/wuji2_hand.md)
+14. [本机 Wuji / Wuji2 土豆演示与视频](potato_demo_local.md)
+15. [Wuji2 双臂切菜与左手倒手](wuji2_chopping.md)
+16. [单手自适应倒手](single_hand_adaptive_regrasp.md)
 
 所有命令从仓库根目录运行。第一次接触项目请从 headless 仿真开始；真机章节中的帮助和
 离线预检不等于实际运动许可。ROS 2 暂未接入本教程。

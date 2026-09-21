@@ -25,6 +25,10 @@ def test_mounted_hand_three_rounds_of_real_regrasp(seed):
     assert mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, 'left_palm_link') == -1
     assert mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, 'right_link1') == -1
     assert np.all(s.loads() == 0)
+    auxiliary = np.r_[s.hand.actuator_ids[:4], s.hand.actuator_ids[16:]]
+    parked = d.ctrl[auxiliary].copy()
+    # Both auxiliary fingers must be curled, not the old all-zero rest pose.
+    assert np.all(parked[[2, 3, 6, 7]] > np.radians(20))
     for r in range(3):
         before = d.qpos.copy()
         assert s.request(str(r)) == 'ACCEPTED'
@@ -34,6 +38,7 @@ def test_mounted_hand_three_rounds_of_real_regrasp(seed):
         start = d.time
         for _ in range(1600):
             s.step()
+            np.testing.assert_array_equal(d.ctrl[auxiliary], parked)
             if s.phase in ('HOLD', 'FAULT'):
                 break
         assert s.phase == 'HOLD', s.status()

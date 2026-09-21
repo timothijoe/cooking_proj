@@ -9,7 +9,7 @@ from gymnasium import spaces
 import numpy as np
 
 from twin_sim.regrasp_microskill import MicroSkillConfig
-from twin_sim.wuji2_regrasp import Wuji2RegraspSkill
+from twin_sim.wuji2_regrasp import PARKED_JOINTS_DEG, Wuji2RegraspSkill
 from twin_sim.wuji2 import ASSET_COMMIT
 from twin_sim.wuji2_minimal_control import JointReplayController, PHASES
 
@@ -73,7 +73,12 @@ class MinimalWuji2Env(gym.Env):
             self.reference = {k: data[k].copy() for k in data.files}
         r = self.reference
         self.controller = JointReplayController(r['targets'], r['phases'], r['main_indices'], r['limits'])
-        self.skill = Wuji2RegraspSkill(MicroSkillConfig(support_repeats=3))
+        # Historical bundles froze the auxiliary fingers at zero. Preserve that
+        # initial state when loading them; new references use the parked pose.
+        auxiliary = [list(r['joint_names']).index(n) for n in PARKED_JOINTS_DEG]
+        legacy_zero_pose = np.allclose(r['initial_target'][auxiliary], 0, rtol=0, atol=1e-12)
+        self.skill = Wuji2RegraspSkill(MicroSkillConfig(support_repeats=3),
+                                      park_auxiliary=not legacy_zero_pose)
         if list(r['joint_names']) != actuator_joint_names(self.skill):
             raise ValueError('reference joint order does not match model')
         self.randomize = randomize

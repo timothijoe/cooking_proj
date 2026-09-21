@@ -18,6 +18,21 @@ from twin_sim.regrasp_microskill import MicroSkillConfig, RegraspMicroSkill, bui
 from twin_sim.wuji2 import FINGERS, joint_names, scene_xml
 
 
+# Hand-2-specific parked poses, in its official joint coordinates. These fingers
+# do not support the potato; flex them clear of the three working fingertips.
+# Do not reuse Hand 1 recording angles or alter the official actuator limits.
+PARKED_JOINTS_DEG = {
+    'l_thumb_cmc_flex': 0.,
+    'l_thumb_cmc_abd': -15.,
+    'l_thumb_mcp': 55.,
+    'l_thumb_ip': 25.,
+    'l_pinky_mcp_flex': 10.,
+    'l_pinky_mcp_abd': 10.,
+    'l_pinky_pip': 65.,
+    'l_pinky_dip': 35.,
+}
+
+
 def build_wuji2_regrasp_xml(shape):
     root = ET.fromstring(build_microskill_xml(shape))
     for asset in root.findall('asset'):
@@ -104,6 +119,8 @@ class Wuji2FingerSolver:
 
 
 class Wuji2RegraspSkill(RegraspMicroSkill):
+    _build_scene = staticmethod(build_wuji2_regrasp_xml)
+    _initial_wrist_offset = (.024, .036)
     model_metadata = {
         'hand': 'Wuji Hand 2 Beta 2 left with mount',
         'hand_joint_order': joint_names(),
@@ -115,16 +132,20 @@ class Wuji2RegraspSkill(RegraspMicroSkill):
         'force_limits': 'official bounds retained; no external applied robot force',
         'contact_feedback': 'ideal distal shell plus pad; pad loads also logged separately',
         'policy': 'reference controller; no Hand 1 PPO weights loaded',
+        'parked_joint_targets_deg': PARKED_JOINTS_DEG,
     }
 
-    def __init__(self, config=MicroSkillConfig(support_repeats=3)):
+    def __init__(self, config=MicroSkillConfig(support_repeats=3), *, park_auxiliary=True):
         self.config = config
+        self.park_auxiliary = park_auxiliary
+        self.model_metadata = {**type(self).model_metadata,
+                               'parked_joint_targets_deg': PARKED_JOINTS_DEG.copy() if park_auxiliary else {}}
         rng = np.random.default_rng(config.seed)
         scale = rng.uniform(.95, 1.05, 3) if config.randomize_shape else np.ones(3)
         self.shape = PotatoConfig(radii_m=tuple(np.array([.04, .065, .03])*scale),
                                   mass_kg=.22*float(np.prod(scale)), bottom_cut_m=.003,
                                   shape_seed=config.seed if config.randomize_shape else 0)
-        self.model = m = mujoco.MjModel.from_xml_string(build_wuji2_regrasp_xml(self.shape))
+        self.model = m = mujoco.MjModel.from_xml_string(self._build_scene(self.shape))
         self.data, self.scratch = mujoco.MjData(m), mujoco.MjData(m)
         self.arm = SimulationModel._arm_indices(m, LEFT_ARM)
         ids = np.array([m.joint(n).id for n in joint_names()])
@@ -185,11 +206,17 @@ class Wuji2RegraspSkill(RegraspMicroSkill):
             d.qpos[self.arm.qpos_ids] = rec['left_arm_target_rad'][0]
         # Only the arm seed is reused: hand angles are solved for Hand 2.
         k.qpos[:] = d.qpos
+        for name, degrees in (PARKED_JOINTS_DEG.items() if self.park_auxiliary else ()):
+            joint = m.joint(name)
+            target = np.radians(degrees)
+            if not joint.range[0] <= target <= joint.range[1]:
+                raise ValueError(f'Wuji2 parked joint outside limits: {name}')
+            k.qpos[joint.qposadr[0]] = target
         for f in self.fingers:
             k.qpos[f.qids] = [.6, 0, .8, np.radians(30)]
         self.palm = self.ik.fk(k.qpos[self.arm.qpos_ids])
-        self.palm[1, 3] += .024
-        self.palm[2, 3] += .036
+        self.palm[1, 3] += self._initial_wrist_offset[0]
+        self.palm[2, 3] += self._initial_wrist_offset[1]
         result = self.ik.ik(self.palm, k.qpos[self.arm.qpos_ids])
         if not result.success:
             raise ValueError('Wuji2 initial wrist unreachable')
@@ -197,7 +224,7 @@ class Wuji2RegraspSkill(RegraspMicroSkill):
         mujoco.mj_forward(m, k)
         self.targets = np.array([[.410, -.017, .326], [.434, -.019, .326], [.454, -.013, .326]])
         for f, target in zip(self.fingers, self.targets):
-            f.solve(target, dip_angle=np.radians(30))
+            f.solve(target, dip_angle=np.radians(getattr(self, 'distal_curl_deg', 30)))
         d.qpos[self.qids] = k.qpos[self.qids]
         d.ctrl[:] = d.qpos[self.qids]
         mujoco.mj_forward(m, d)
@@ -213,6 +240,7 @@ class Wuji2RegraspSkill(RegraspMicroSkill):
         potato = m.geom('potato_collision').id
         for _ in range(10):
             mujoco.mj_step(m, d)
+            self._observe_substep()
             force = np.zeros(6)
             for i, contact in enumerate(d.contact):
                 mujoco.mj_contactForce(m, d, i, force)
@@ -235,6 +263,10 @@ class Wuji2RegraspSkill(RegraspMicroSkill):
             self.reason = 'nonfinite_or_excess_motion_load_or_collision'
             self._phase('FAULT')
         return self.status()
+
+    def _observe_substep(self):
+        """Optional diagnostics for composed scenes; standalone behavior unchanged."""
+        pass
 
     def status(self):
         status = super().status()
