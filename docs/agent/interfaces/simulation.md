@@ -13,6 +13,11 @@
 
 以下均为 `scripts/simulation/` 下的直接 Python 脚本，不是新增 `twin-sim` 子命令：
 
+Isaac 原生机器人参考流程另用 `run_isaac_wuji2_chopping.sh` 包装：先通过原模型导出器与独立
+NVIDIA 资产环境生成 USD，再以最小 Kit 启动 `run_isaac_wuji2_chopping.py --exec` 路径。
+控制器接收 PhysX 实际关节/刚体/接触数据；`mj_step` 运行时被禁止。
+环境、输出与独立检查见[Isaac 教程](../../../tutorials/isaac_wuji2_chopping.md)。
+
 | 入口 | 输入/输出与约束 |
 | --- | --- |
 | `run_regrasp_microskill.py` | `--hand-model wuji1/wuji2`，默认一代；`--support-repeats 1/3`；报告在 `--output` |

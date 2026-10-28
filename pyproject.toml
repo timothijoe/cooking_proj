@@ -16,6 +16,7 @@ teleop = []
 hardware = ["wujihandpy>=1.8,<2"]
 dev = ["pytest>=9,<10"]
 potato = ["gymnasium>=1.0,<2", "stable-baselines3>=2.4,<3", "imageio>=2,<3", "imageio-ffmpeg>=0.6,<1"]
+cutting = ["numba>=0.63,<1", "scipy>=1.14,<2", "imageio>=2,<3", "imageio-ffmpeg>=0.6,<1", "Pillow>=10"]
 
 # This root project aggregates independently packaged code under packages/.
 # It intentionally ships no Python package of its own.

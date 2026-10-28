@@ -1,0 +1,9 @@
+DexLab cutting core and material sampling
+Copyright 2026 Kiki Huang and contributors.
+Licensed under the Apache License, Version 2.0.
+Adapted from https://github.com/huangkiki/Dexlab at 55303c2e64b0a45e5f56bcc207942667b7ef79ed.
+Included adaptations: cutting.py, cutting_geometry.py, cutting_surface.py,
+and transfer-graph connectivity from cutting_score.py.
+No third-party robot or apple assets are included.
+Changes: import paths adjusted for twin_sim.cutting; unused scoring code omitted;
+an ellipsoidal potato level set added to the surface reconstruction for display.

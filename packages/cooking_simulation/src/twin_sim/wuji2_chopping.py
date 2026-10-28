@@ -94,9 +94,11 @@ class Wuji2ChoppingDemo:
     checked before every knife movement, and actual geometry/contact is checked
     during integration. The rigid food is deliberately not penetrated.
     """
-    def __init__(self, *, pip_guided=True):
+    def __init__(self, *, pip_guided=True, plant=None):
         self.pip_guided = pip_guided
-        if pip_guided:
+        if plant is not None:
+            self.hand = s = plant
+        elif pip_guided:
             from twin_sim.wuji2_pip_guidance import PipGuidedWuji2Plant
             self.hand = s = PipGuidedWuji2Plant()
         else:

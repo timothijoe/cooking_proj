@@ -19,6 +19,9 @@
 15. [Wuji2 双臂切菜与左手倒手](wuji2_chopping.md)
 16. [单手自适应倒手](single_hand_adaptive_regrasp.md)
 17. [二指自适应倒手与循环播放](two_finger_adaptive_regrasp.md)
+18. [物理切割土豆与香蕉](physical_cutting.md)
+19. [Isaac Sim / PhysX 软体接触探针](isaac_soft_contact_probe.md)
+20. [Isaac / PhysX Tianji 双臂＋Wuji2 切菜与倒手](isaac_wuji2_chopping.md)
 
 所有命令从仓库根目录运行。第一次接触项目请从 headless 仿真开始；真机章节中的帮助和
 离线预检不等于实际运动许可。ROS 2 暂未接入本教程。
