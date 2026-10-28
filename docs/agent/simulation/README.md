@@ -10,6 +10,7 @@
 - [二代模型](evolution/wuji2-simulation.md)、[二代参考倒手](evolution/wuji2-regrasp.md)、[二代最小 PPO](evolution/wuji2-minimal-rl.md)。
 - [二代双臂切菜与左手倒手](evolution/wuji2-chopping.md)，独立于原无刀入口。
 - [单手自适应倒手](evolution/single-hand-adaptive-regrasp.md)，只使用左手和三枚工作指尖观测。
+- [二指自适应倒手](evolution/two-finger-adaptive-regrasp.md)，独立的食指、中指版本，保留原三指入口。
 - [单手自适应倒手开发交接](single-hand-adaptive-handoff.md)，供后续继续实现和验证。
 
 ## 编年体：阶段与证据

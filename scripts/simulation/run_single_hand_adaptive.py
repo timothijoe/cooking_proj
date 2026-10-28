@@ -25,6 +25,8 @@ def jsonable(value):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--view', action='store_true')
+    parser.add_argument('--loop', action='store_true',
+                        help='with --view, repeatedly replay one simulated cycle')
     parser.add_argument('--view-steps', type=int, default=4)
     parser.add_argument('--retreat-repeats', type=int, choices=(1, 3), default=1,
                         help='supported fingertip-fixed retreat segments')
@@ -32,6 +34,8 @@ def main():
     args = parser.parse_args()
     if args.view_steps < 1:
         parser.error('--view-steps must be positive')
+    if args.loop and not args.view:
+        parser.error('--loop requires --view')
     output = args.output or local_root()/'outputs/potato/single_hand_adaptive'/time.strftime('%Y%m%d_%H%M%S')
     output.mkdir(parents=True, exist_ok=False)
     from twin_sim.regrasp_microskill import MicroSkillConfig
@@ -54,31 +58,64 @@ def main():
     try:
         if args.view:
             from mujoco import viewer
+            display_data = data
+            frame = 0
+            hold_frames = 0
+            playback_round = 1
+            if args.loop:
+                for _ in range(1600):
+                    tick()
+                    if skill.phase in ('HOLD', 'FAULT'):
+                        break
+                if skill.phase != 'HOLD' or skill.completed < 1:
+                    raise RuntimeError('Cannot loop an unsuccessful simulation')
+                display_data = mujoco.MjData(model)
+                mujoco.mj_copyData(display_data, model, data)
+                display_data.qpos[:] = qpos[0]
+                display_data.qvel[:] = qvel[0]
+                display_data.time = records[0]['time_s']
+                mujoco.mj_forward(model, display_data)
             paused = [False]
             def key(k):
                 if k == 32:
                     paused[0] = not paused[0]
-            with viewer.launch_passive(model, data, key_callback=key,
+            with viewer.launch_passive(model, display_data, key_callback=key,
                                        show_left_ui=False, show_right_ui=False) as window:
                 window.opt.geomgroup[2] = 0
                 window.cam.lookat[:] = camera.lookat
                 window.cam.distance, window.cam.azimuth, window.cam.elevation = .52, 135, -25
-                print('SINGLE_HAND_ADAPTIVE_READY: SPACE pause; 2 side view; close to exit', flush=True)
+                print('SINGLE_HAND_ADAPTIVE_READY: SPACE pause; close to exit'
+                      + ('; LOOP playback enabled' if args.loop else ''), flush=True)
                 window.user_scn.ngeom = 0
                 while window.is_running():
                     start = time.monotonic()
                     with window.lock():
-                        if not paused[0] and skill.phase not in ('HOLD', 'FAULT'):
+                        if args.loop:
+                            if not paused[0]:
+                                if frame == len(records)-1:
+                                    hold_frames += 1
+                                    if hold_frames >= 50:
+                                        frame, hold_frames = 0, 0
+                                        playback_round += 1
+                                        print(f'LOOP playback cycle {playback_round}', flush=True)
+                                else:
+                                    frame = min(frame+args.view_steps, len(records)-1)
+                            display_data.qpos[:] = qpos[frame]
+                            display_data.qvel[:] = qvel[frame]
+                            display_data.time = records[frame]['time_s']
+                            mujoco.mj_forward(model, display_data)
+                        elif not paused[0] and skill.phase not in ('HOLD', 'FAULT'):
                             for _ in range(args.view_steps):
                                 if skill.phase in ('HOLD', 'FAULT'):
                                     break
                                 tick()
-                    s = skill.status()
+                    s = records[frame] if args.loop else skill.status()
                     window.set_texts([(100, mujoco.mjtGridPos.mjGRID_TOPLEFT,
                         'SINGLE HAND ADAPTIVE | WUJI2\n'+s['phase'],
                         f"loads {np.round(s['adaptive_observation']['fingertip_tactile_n'], 2)} N\n"
                         f"retreats {s['wrist_retreats']} | drift {s['max_drift_mm']:.2f} mm\n"
-                        + ('PAUSED' if paused[0] else 'RUNNING'))])
+                        + ('PAUSED' if paused[0] else 'RUNNING')
+                        + (f' | LOOP {playback_round}' if args.loop else ''))])
                     window.sync()
                     time.sleep(max(0, .02-(time.monotonic()-start)))
         else:

@@ -19,7 +19,14 @@ OMP_NUM_THREADS=1 .venv/bin/python scripts/simulation/run_single_hand_adaptive.p
 # 固定指尖连续观察三段后退，再换落点
 OMP_NUM_THREADS=1 .venv/bin/python scripts/simulation/run_single_hand_adaptive.py \
   --view --view-steps 4 --retreat-repeats 3
+
+# 循环观察同一轮动作；先计算一次仿真，再反复播放该轨迹
+OMP_NUM_THREADS=1 .venv/bin/python scripts/simulation/run_single_hand_adaptive.py \
+  --view --loop --retreat-repeats 3
 ```
+
+`--loop` 仅用于 Viewer：每次播放完成后停留约一秒，再回到轨迹起点；空格暂停/继续。
+循环播放复用一次成功仿真的记录，报告和轨迹也只保存该次仿真，不代表连续多轮倒手验收。
 
 输出默认写入 `local/outputs/potato/single_hand_adaptive/<timestamp>/`，包括 `report.json` 和
 `rollout.npz`。指定的输出目录必须不存在；Viewer 完成后停在最后一帧，关闭窗口才结束进程并写报告。

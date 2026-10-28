@@ -42,6 +42,7 @@ ROS 2 暂不包含在本阶段。模型、厂商 SDK、录制数据和运行输�
 二代新增“右臂持刀、左手倒手”的独立演示见[双臂教程](tutorials/wuji2_chopping.md)，原无刀倒手保留。
 最新工作区复现、二代手形修正与验证见[2026-09-21 记录](docs/agent/simulation/chronicles/2026-09-21-local-reproduction.md)，
 功能现状从[仿真当前状态](docs/agent/simulation/current.md)进入。
+独立的食指、中指倒手与循环播放见[二指倒手教程](tutorials/two_finger_adaptive_regrasp.md)。
 
 希望在其他项目复用同一套整理方法时，复制
 [通用项目文档整理 Prompt](PROMPTS/documentation_organizer.md)并填写开头的项目参数。
