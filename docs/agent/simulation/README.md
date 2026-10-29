@@ -9,7 +9,7 @@
 - [独立参考微技能](evolution/regrasp-microskill.md)、[一代 PPO](evolution/regrasp-rl.md)、[九段退腕](evolution/regrasp-nine-demo.md)。
 - [二代模型](evolution/wuji2-simulation.md)、[二代参考倒手](evolution/wuji2-regrasp.md)、[二代最小 PPO](evolution/wuji2-minimal-rl.md)。
 - [二代双臂切菜与左手倒手](evolution/wuji2-chopping.md)，独立于原无刀入口。
-- [可分离食物的物理切割](evolution/physical-cutting.md)，独立 TLMPM 材料与导向刀任务。
+- [可分离食物的物理切割](evolution/physical-cutting.md)，含独立导向刀和 Tianji＋Wuji2 双向耦合切片。
 - [Isaac Sim / PhysX 软体接触实跑](chronicles/2026-10-28-isaac-physx-probe.md)，独立候选评估，含失败记录。
 - [Isaac / PhysX Tianji＋Wuji2 切菜与倒手](evolution/isaac-wuji2-chopping.md)，真实机器人模型的原生刚体参考流程。
 - [单手自适应倒手](evolution/single-hand-adaptive-regrasp.md)，只使用左手和三枚工作指尖观测。
@@ -18,6 +18,7 @@
 
 ## 编年体：阶段与证据
 
+- [2026-10-29 Tianji＋Wuji2 真正切片初版](chronicles/2026-10-29-robot-physical-slicing.md)。
 - [2026-10-29 机器人流程检查点：真实切割目标未完成](chronicles/2026-10-29-cutting-checkpoint.md)。
 - [2026-07-08 双臂切菜](chronicles/2026-07-08-dual-arm-chopping.md)。
 - [2026-09-18 原项目切菜 V1](chronicles/2026-09-18-potato-regrasp-v1.md)。

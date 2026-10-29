@@ -1,7 +1,37 @@
 # 物理切割土豆与香蕉
 
 该入口会实际推进材料变形和切割，完成后可检查切面及刀面推开的食物。
-本版本使用导向刀，尚未与双臂和手的倒手流程联动。
+独立材料入口使用导向刀。下方另有 Tianji＋Wuji2 的两刀切片入口；完整九刀倒手任务仍待联动。
+
+## Tianji＋Wuji2 实际切片
+
+需要本机已有的 Tianji、Wuji2 模型资源，使用同一个 `.venv-cutting` 环境。
+机器人由 MuJoCo 推进，食材由 TLMPM 推进，接触阻力双向交换。这是合成软食材的平行切片实验。
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl .venv-cutting/bin/python \
+  scripts/simulation/run_robot_slicing.py --cuts 2 --render \
+  --output local/outputs/robot_slicing/my_two_cuts
+
+# 已有结果可单独渲染，不重算物理
+MUJOCO_GL=egl .venv-cutting/bin/python scripts/simulation/run_robot_slicing.py \
+  --output local/outputs/robot_slicing/my_two_cuts --replay-only --render
+
+# 从原始记录独立重评
+.venv-cutting/bin/python scripts/simulation/run_robot_slicing.py \
+  --output local/outputs/robot_slicing/my_two_cuts --score-only
+
+# 半切对照：下刀约一半深度，然后抬刀；应保留一个连接体
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv-cutting/bin/python \
+  scripts/simulation/run_robot_slicing.py --cuts 1 --mode partial \
+  --output local/outputs/robot_slicing/my_partial
+```
+
+输出目录必须为空或尚不存在。CPU 物理通常需要数分钟，默认最多 1200 秒墙钟；
+失败或中断保留完成前缀及错误，不算成功结果。两刀正常结果应有 `components: 3`、
+`progressive_components: [2, 3]`，并通过退刀后接触推动的相对运动检查。
+`robot_slicing.mp4` 是带完整机器人小视角的录像，`final.png` 为最终状态。
+`--mode hover` 和 `--mode no-fracture` 也可作为负对照，其 `success: false` 是预期结果。
 
 ## 环境
 
