@@ -1,0 +1,142 @@
+[
+  {
+    "id": 1,
+    "file": "01 整颗土豆切片再切丝（Isaac Sim）.mp4",
+    "source": "whole_potato/whole_strips/isaac_cutting.mp4",
+    "origin": "旧工程重算",
+    "sha256": "7a03c036c9150ac80348344b1b2330d379ef4d7daa6ceed960565968545f847f"
+  },
+  {
+    "id": 2,
+    "file": "02 双臂九刀 - 切透即分开（Isaac Sim）.mp4",
+    "source": "whole_potato/isaac_nine/isaac_hand_first.mp4",
+    "origin": "旧工程重算",
+    "sha256": "79ba035ed4b3dac3a91239f3a2df26ea15bd4362fe6cf46476e215cf1c56e007"
+  },
+  {
+    "id": 3,
+    "file": "03 双臂九刀 - 三指倒手（MuJoCo）.mp4",
+    "source": "whole_potato/mujoco_v1/hand_first_cutting.mp4",
+    "origin": "旧工程重算",
+    "sha256": "d48aaec3e14e72ad9d24ed9a263ffbe2cb3d3f19a21939310926109c4c4103ce"
+  },
+  {
+    "id": 4,
+    "file": "04 二代手连续切片（MuJoCo）.mp4",
+    "source": "slicing/demo.mp4",
+    "origin": "本项目已有回放",
+    "sha256": "9d51a9e737da12dcc2552e90192c8c02280cece3fc44fb73bc60134421d429d6"
+  },
+  {
+    "id": 5,
+    "file": "05 斜切两刀 - 逐片释放（Isaac Sim）.mp4",
+    "source": "whole_potato/angled/isaac_cutting.mp4",
+    "origin": "旧工程重算",
+    "sha256": "df20801da7f314b1fe14683407bb6df729e3365646d7ec630c52b8f518c5f14c"
+  },
+  {
+    "id": 6,
+    "file": "06 斜切两刀 - 延后释放（Isaac Sim）.mp4",
+    "source": "whole_potato/delayed/isaac_cutting.mp4",
+    "origin": "旧工程重算",
+    "sha256": "fe6318cb27ffe6caae6ef14356ed7c45422a5d866931fbdcc4e8d95c45610d5b"
+  },
+  {
+    "id": 7,
+    "file": "07 带阻力的两刀切割（Isaac Sim）.mp4",
+    "source": "whole_potato/force/isaac_cutting.mp4",
+    "origin": "旧工程重算",
+    "sha256": "1dfe6d8c83f41ba27af8b0139e5b64bfb43f90acd0bb3beab160ab045d1ceb69"
+  },
+  {
+    "id": 8,
+    "file": "08 硬材料受阻对照（Isaac Sim）.mp4",
+    "source": "whole_potato/resistance/isaac_cutting.mp4",
+    "origin": "旧工程重算",
+    "sha256": "108ea37ffe9c6f539a9c4d34cf05094e7043afe8780c1de8665ad4dccf0b7d35"
+  },
+  {
+    "id": 9,
+    "file": "09 双臂切软质土豆（MuJoCo）.mp4",
+    "source": "whole_potato/soft_robot/robot_slicing.mp4",
+    "origin": "旧工程重算",
+    "sha256": "bb52ff4b57b971d1775b7b85d5162dd52c78c3c2adba0913ef43c6ae13c698de"
+  },
+  {
+    "id": 10,
+    "file": "10 软材料切口特写（Blender）.mp4",
+    "source": "whole_potato/studio/cutting_studio.mp4",
+    "origin": "历史轨迹重渲染",
+    "sha256": "50119565338da6e3bc48d8ffecac6eab97073d82929594b7b2d8fdcce7597dbf"
+  },
+  {
+    "id": 11,
+    "file": "11 导向刀切软材料（TLMPM）.mp4",
+    "source": "whole_potato/soft_guided/cutting.mp4",
+    "origin": "旧工程重算",
+    "sha256": "bd71200d99542c89c77fc5161d2d723765367480fe02a3c2b0ca33023ed95ba0"
+  },
+  {
+    "id": 12,
+    "file": "12 双臂九刀 - 延后分开（Isaac Sim）.mp4",
+    "source": "whole_potato/smooth_full/isaac_hand_first_smooth.mp4",
+    "origin": "历史轨迹重渲染",
+    "sha256": "78aad9de3de224ff770a857ca3faf1a1cb89ab3c5610353fae6d1d516984b563"
+  },
+  {
+    "id": 13,
+    "file": "13 九刀拨片 - 40 毫米（Isaac Sim）.mp4",
+    "source": "whole_potato/sweep40/isaac_hand_first.mp4",
+    "origin": "旧工程重算",
+    "sha256": "d92175e1baf12e7fe49393632723cfabae7e3c729b836f971fc1877fe0fb9179"
+  },
+  {
+    "id": 14,
+    "file": "14 三刀拨片 - 65 毫米（Isaac Sim）.mp4",
+    "source": "whole_potato/sweep65/isaac_hand_first.mp4",
+    "origin": "旧工程重算",
+    "sha256": "5a6b3acedb45fffd2d0197fa2eeacc49541d06c2b0565ac76f69bd724134388f"
+  },
+  {
+    "id": 15,
+    "file": "15 双臂四块同切 - 连续两刀（Isaac Sim）.mp4",
+    "source": "11 月工程 local/outputs/isaac_hand_first/batch_four_two_cuts_04/four_targets_two_cuts_cn.mp4",
+    "origin": "仅历史原片",
+    "sha256": "33eccb966493ee365d1de138f0126996539ad4953edd9c8a341925781b9eb213"
+  },
+  {
+    "id": 16,
+    "file": "16 M6Lite 750 双臂九刀 - 手套护指与木柄菜刀（MuJoCo）.mp4",
+    "source": "m6lite750_steel/demo.mp4",
+    "origin": "当前分支仿真",
+    "sha256": "1874771e8b2f1d712f507d67da67eb1b4d78e528759667d4ab450e637d84c69d"
+  },
+  {
+    "id": 17,
+    "file": "17 M6Lite 750 双肘外展斜握刀 - 全景与特写（MuJoCo）.mp4",
+    "source": "m6lite750_outward/demo.mp4",
+    "origin": "当前分支仿真",
+    "sha256": "0222aa24d6ecc42f34ae31a3d0e1fcf5c0aa04c5b93421802104519cefcf0a1d"
+  },
+  {
+    "id": 18,
+    "file": "18 M6Lite 750 双臂斜向切菜 - 固定全景（MuJoCo）.mp4",
+    "source": "m6lite750_full/demo.mp4",
+    "origin": "当前分支仿真",
+    "sha256": "bd6ba049c3c45e2449710b95b405d78c1b159c2158420a70e4f26bca1df7440c"
+  },
+  {
+    "id": 19,
+    "file": "19 M6Lite 750 掌心向下斜握刀 - 固定全景（MuJoCo）.mp4",
+    "source": "m6lite750_palm_down/demo.mp4",
+    "origin": "当前分支仿真",
+    "sha256": "e02eefcfb2b12f1110e7e4266269d43d8d6d4637ff3e9867dfcd9b851e78b82c"
+  },
+  {
+    "id": 20,
+    "file": "20 M6Lite 750 掌心向下斜握刀 - 正面微侧全景（MuJoCo）.mp4",
+    "source": "m6lite750_front/demo.mp4",
+    "origin": "19 号重渲染",
+    "sha256": "648cfa43887d677bc33d2b84586acfec92d43ffd1fad958fc508aadf1685284b"
+  }
+]

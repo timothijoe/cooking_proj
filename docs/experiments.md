@@ -1,0 +1,40 @@
+# 演示编号与实验来源
+
+本机 `~/Desktop/土豆切割视频/` 是平铺的观看副本。下表中除 15 号外，路径均相对 `local/outputs/`。20 个视频与对应源文件的 SHA-256 均已逐一比对，见[文件索引](../manifests/videos.json)。这些编号是观看顺序，不能当作 20 次独立实验。
+
+| 编号 | 名称 | 来源 | 文件 | 判读要点 |
+|---|---|---|---|---|
+| 01 | 整颗土豆切片再切丝（Isaac Sim） | 旧工程重算 | `whole_potato/whole_strips/isaac_cutting.mp4` | 夹具，先三刀分四片，再换向三刀得 16 块 |
+| 02 | 双臂九刀 - 切透即分开（Isaac Sim） | 旧工程重算 | `whole_potato/isaac_nine/isaac_hand_first.mp4` | 旧工程 PhysX 35 项通过，刀板判据见下文 |
+| 03 | 双臂九刀 - 三指倒手（MuJoCo） | 旧工程重算 | `whole_potato/mujoco_v1/hand_first_cutting.mp4` | 一代手九刀，24 项通过 |
+| 04 | 二代手连续切片（MuJoCo） | 本项目已有回放 | `slicing/demo.mp4` | 当前默认右刀，九刀十块 |
+| 05 | 斜切两刀 - 逐片释放（Isaac Sim） | 旧工程重算 | `whole_potato/angled/isaac_cutting.mp4` | 两次斜切，第一片立即释放 |
+| 06 | 斜切两刀 - 延后释放（Isaac Sim） | 旧工程重算 | `whole_potato/delayed/isaac_cutting.mp4` | 两次斜切，延后释放 |
+| 07 | 带阻力的两刀切割（Isaac Sim） | 旧工程重算 | `whole_potato/force/isaac_cutting.mp4` | 合成阻力，完成两刀 |
+| 08 | 硬材料受阻对照（Isaac Sim） | 旧工程重算 | `whole_potato/resistance/isaac_cutting.mp4` | 预期受阻，未切开 |
+| 09 | 双臂切软质土豆（MuJoCo） | 旧工程重算 | `whole_potato/soft_robot/robot_slicing.mp4` | Wuji2 加 TLMPM，两刀三块 |
+| 10 | 软材料切口特写（Blender） | 历史轨迹重渲染 | `whole_potato/studio/cutting_studio.mp4` | 历史几何缓存，用 Blender 重新出片 |
+| 11 | 导向刀切软材料（TLMPM） | 旧工程重算 | `whole_potato/soft_guided/cutting.mp4` | 导向刀，1,256 个材料点 |
+| 12 | 双臂九刀 - 延后分开（Isaac Sim） | 历史轨迹重渲染 | `whole_potato/smooth_full/isaac_hand_first_smooth.mp4` | 旧时序完整轨迹，重新渲染 |
+| 13 | 九刀拨片 - 40 毫米（Isaac Sim） | 旧工程重算 | `whole_potato/sweep40/isaac_hand_first.mp4` | 九刀完成，仅 7/9 片达到 60° |
+| 14 | 三刀拨片 - 65 毫米（Isaac Sim） | 旧工程重算 | `whole_potato/sweep65/isaac_hand_first.mp4` | 仅一轮，3/3 片达到 60° |
+| 15 | 双臂四块同切 - 连续两刀（Isaac Sim） | 仅历史原片 | `11 月工程 local/outputs/isaac_hand_first/batch_four_two_cuts_04/four_targets_two_cuts_cn.mp4` | 支架和左手共同支撑，4 → 8 → 12 |
+| 16 | M6Lite 750 双臂九刀 - 手套护指与木柄菜刀（MuJoCo） | 当前分支仿真 | `m6lite750_steel/demo.mp4` | 钢体凸包，右臂仍有折返 |
+| 17 | M6Lite 750 双肘外展斜握刀 - 全景与特写（MuJoCo） | 当前分支仿真 | `m6lite750_outward/demo.mp4` | 双肘与分屏 |
+| 18 | M6Lite 750 双臂斜向切菜 - 固定全景（MuJoCo） | 当前分支仿真 | `m6lite750_full/demo.mp4` | 固定全景，掌面仍反向 |
+| 19 | M6Lite 750 掌心向下斜握刀 - 固定全景（MuJoCo） | 当前分支仿真 | `m6lite750_palm_down/demo.mp4` | 改掌心方向，固定握持 |
+| 20 | M6Lite 750 掌心向下斜握刀 - 正面微侧全景（MuJoCo） | 19 号重渲染 | `m6lite750_front/demo.mp4` | 同一轨迹，正面微侧全景 |
+
+## 复现范围
+
+- 01–14 由 `whole_potato/index.html` 和离线包 `whole_potato/whole_potato.zip` 收录。11 次调用旧工程或其冻结源码重新计算，2 次重渲染，另有 04 号已有结果。索引 `videos.json`、`validation.json` 与每条录像的独立报告在该实验目录。`highlights.mp4` 是约 107 秒剪辑，部分加速。
+- 01 最初并行试算 `strips` 停在第六刀，最终使用 `whole_strips`，951 帧、23 项检查通过。02 的 3,406 帧状态与旧参考一致，末两刀检测到刀板接触时源网格仍有约 1.13 和 1.26 mm 残余，按该实验判据通过。08 的实验核验成功代表正确停止。12 的独立重算未完成，采用 `smooth_full` 的保存状态重渲染。
+- 13、14 的本机时长分别为 82.12 和 29.74 s，历史分别为 84.94 和 30.90 s。13 有一项倾倒检查不通过。15 与用户提供的飞书文件逐字节一致，源目录在 11 月工程 `local/outputs/isaac_hand_first/`，不能用当前 CLI 重跑这条双臂四目标路线。
+- 16–20 使用 750。`m6lite750_nine` 为更早的薄盒试算。`m6lite750_elbows` 和 `m6lite750_v1` 等空目录不是成功证据。17、18 的姿态记录和 19、20 的握持检查属于额外分析。
+- 多片同步演示另见 `fastcut/demo16/fastcut.mp4` 和 `multicut16/demo.mp4`，两者均为预摆夹具实验。不能用 01 或 15 替代其延迟数据。
+
+## 历史工程线索
+
+9 月参考树的 HEAD 为 `435b885`，保留遥操作、MCAP/NPZ 重定向、两代手工具、真机实验和 PPO 记录。11 月工作树 HEAD 为 `9ca51df`，但尚有大量未提交改动，参考 `docs/guides/current-progress.md`、`experiments/hand_first_cutting`、`experiments/isaac_cutting` 与 `experiments/isaac_hand_first`。单独检出这个提交得不到所有历史入口。当前分支不依赖这些脚本。旧设备实验与学习策略只作为历史信息，未迁入新控制回路。
+
+[观看步骤](../tutorials/recording_and_replay.md) · [证据边界](verification.md) · [编年索引](timeline.md)

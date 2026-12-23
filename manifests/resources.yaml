@@ -1,0 +1,149 @@
+version: 1
+as_of: '2026-12-24'
+resources:
+- id: marvin
+  purpose: M6-S 双臂 689
+  source: ../robotic_utils/MarvinCCS
+  target: local/assets/MarvinCCS
+  required_for:
+  - regrasp
+  - slicing
+  recover: 复制完整模型与 meshes
+  probe: marvin_final_fixed.xml
+  sha256: 94711456b62a5a96a311d3091fa1f43f717991346b0d65af59a834c90c3290f7
+- id: beta2
+  purpose: 二代手 Beta 2
+  source: ../robotic_utils/wuji-description
+  target: local/assets/wuji-description
+  required_for:
+  - regrasp
+  - slicing
+  recover: 取 c2cd7f8d 的 hand2 子树，保留安装件
+  probe: hand2/hand2_beta2/body/mjcf/left_with_mount.xml
+  sha256: 903d80d3fa00ff78efa7f7684cedb768b0a1b960db9f68fdb1d28c03eee3ba22
+- id: legacy
+  purpose: 旧模型与场景
+  source: 11 月工程 local/assets/robot_assets
+  target: local/assets/robot_assets
+  required_for: []
+  recover: 从可信快照按目录恢复
+  probe: mujoco/right_chopping_scene.xml
+  sha256: a10065f5b6a27bbe5db996667e0319e8359be9f6e2b7847b1c82ec38f233c4e2
+- id: tianji
+  purpose: 天机 SDK 参考
+  source: ../robotic_utils/TJ_FX_ROBOT_CONTRL_SDK
+  target: local/vendor/TJ_FX_ROBOT_CONTRL_SDK
+  required_for: []
+  recover: 按厂商目录恢复，无需启动设备程序
+- id: wuji
+  purpose: Wuji 工具集
+  source: ../robotic_utils/wuji-technology
+  target: local/vendor/wuji-technology
+  required_for: []
+  recover: 复制所需工具和一代模型来源，保留许可
+- id: mcut
+  purpose: 运行时几何分割
+  source: https://github.com/cutdigital/mcut/tree/047d75ffe6e33ede572cb25217047a4756188401
+  target: local/vendor/mcut
+  required_for:
+  - slicing
+  - mixed750
+  - multicut
+  - fastcut
+  recover: 保留许可证并在本机以共享库模式编译
+  probe: build/bin/libmcut.so
+  sha256: d04139d3c6d71d8e04252138b25f1fe3385cee9805bf42609b3fe3728e50aecf
+- id: arm750
+  purpose: 左右臂和末端接口
+  source: ../robotic_utils/models/arms/marvin_m6lite/750/hand_interface
+  target: local/assets/m6lite750/arms
+  required_for:
+  - mixed750
+  recover: 复制左右臂完整子树，不能混用 standard
+  probe: left/mjcf/arm.xml
+  sha256: 2271fdbb411d43e97a966490c2a6c1a1c1fdb88a227eda4eca343ba63269059a
+- id: glove
+  purpose: 左手套版，含网格和伺服
+  source: ../robotic_utils/models/hands/wuji_hand_2_2/2026.12.21/wuji_hand2_2_description
+  target: local/assets/m6lite750/wuji_hand2_2_description
+  required_for:
+  - mixed750
+  recover: 复制完整模型包及上级 LICENSE 至相邻 WUJI-LICENSE
+  probe: urdf/left_with_glove.urdf
+  sha256: b2a97e60732fa900dd250f1b9a35465bf1b47e26d6409f4e6c5b93a7b75fe264
+- id: right_hand
+  purpose: 一代右手
+  source: local/vendor/wuji-technology/wuji-description/hand/body
+  target: local/assets/m6lite750/wuji1
+  required_for:
+  - mixed750
+  recover: 复制原厂 body 子树和 wuji-description/LICENSE
+  probe: mjcf/right.xml
+  sha256: 534de028fe93968bcbc8e59ee85eadb1a22c04717efb433221deff3273cd46a6
+- id: cleaver
+  purpose: 原尺寸刀具
+  source: ../robotic_utils/models/tools/kitchen/v1/cleaver
+  target: local/assets/m6lite750/cleaver
+  required_for:
+  - mixed750
+  recover: 保留 GLB 及毫米 STL，首次装配生成本地缓存
+  probe: cleaver.glb
+  sha256: 8591be793a47ecb620d7f7e00b8bf97078868eda96f744d89615b0f7af92e38c
+- id: guard
+  purpose: 中指护具
+  source: ../robotic_utils/models/tools/kitchen/v1/finger_guard
+  target: local/assets/m6lite750/finger_guard
+  required_for:
+  - mixed750
+  recover: 复制 V1，不预先缩放 STL
+  probe: finger_guard_mm.stl
+  sha256: 1e5a544c8855cb2696fa8fc4009fd88def0683edbb55599cbc8f1ac020cf2181
+- id: reference
+  purpose: V1 三轮参考和历史策略
+  source: 11 月工程 local/inputs/hand_first_v1
+  target: local/inputs/hand_first_v1
+  required_for: []
+  recover: 按快照恢复并核对 reference.json 中的来源哈希
+  probe: policy.zip
+  sha256: 618ec57a646d1edffd102b005f819d828482f7d8bce263b4fb1e209aa32f3a04
+- id: recording
+  purpose: 200 Hz 参考录制
+  source: 11 月工程 local/data/recordings
+  target: local/data/recordings
+  required_for: []
+  recover: 从备份恢复，保持录制来源与权限
+  probe: recorded_hand_guarded_chop_200hz_latest.npz
+  sha256: 5e451d23c56cbc01b7745ed9da828832452c05b6a7f59ef4fc83c57a5f132662
+- id: outputs
+  purpose: 20 号展示和原始数据
+  source: 本机 19 号动作与 20 号机位
+  target: local/outputs/m6lite750_front
+  required_for:
+  - replay20
+  recover: 从快照 work/local/outputs 恢复相同目录及模型
+  probe: rollout.npz
+  sha256: 914c4bb66df444e1e9b838a361911d4aa93c9e7627f61c073ffa8a8af86fa145
+- id: sdk
+  purpose: Isaac Sim 5.1.0
+  source: 本机共享安装或授权的独立安装
+  target: ~/simulators/isaac-sim-5.1.0
+  required_for:
+  - fastcut
+  recover: 安装 SDK，设置 ISAAC_CUTTING_RUNTIME，重建项目专用环境
+  probe: VERSION
+  sha256: 3608df6c48e6857e9cdcf9cedb5ddf23d3ce76c46bc87b0f6ab3a5241ef5e5e7
+- id: blender
+  purpose: 旧轨迹高清展示
+  source: 共享工具入口
+  target: ~/simulators/blender-4.5.16
+  required_for: []
+  recover: 恢复原软件及软链接目标，历史渲染还需旧脚本和 OptiX
+additional_checks:
+  local/assets/m6lite750/arms/right/mjcf/arm.xml: 28b9bc94336abe4085ef273dce0925401c7aebf2e4d19fcd26082834d55a25a9
+  local/assets/m6lite750/cleaver/cleaver_mm.stl: eb4a52f00bdcd7bc68be01600c21e41860ed9e3697e1b0f603b944218b180af7
+  local/assets/m6lite750/wuji_hand2_2_description/mjcf/left_with_glove.xml: 6834a5e25ec390fbd8d03c77fbb71990625c23724c9241b10844d0e4ea5733f7
+  local/inputs/hand_first_v1/reference_3cycles/reference.npz: 00c04f8b351258378ac0633a20d7540b1e65776aed8ad343e06547422fb35ea4
+  local/outputs/m6lite750_front/demo.mp4: 648cfa43887d677bc33d2b84586acfec92d43ffd1fad958fc508aadf1685284b
+  local/outputs/m6lite750_front/display.xml: 208c6241c390aa217beecefea3c092a2ca8ba27c1e40e31a05e8827641342f78
+  local/outputs/m6lite750_front/report.json: b6e895314d7929e189639dc532229d7b85b329057e962b6291c529d329c939fe
+  local/outputs/m6lite750_front/grip_check.json: fac6e234b275b95bb7bb4e2fbab2068f4fbe2b1e92d3105885d53dec111678d1

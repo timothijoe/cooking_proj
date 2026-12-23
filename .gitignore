@@ -36,3 +36,11 @@ dist/
 build/
 coverage/
 .coverage
+
+.venv/
+/runs
+
+.venv-isaac/
+
+# Local models, vendor SDKs, recordings and generated outputs
+/local/

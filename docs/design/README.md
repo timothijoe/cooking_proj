@@ -1,0 +1,12 @@
+# 设计索引
+
+- [文档职责与维护](documentation-system.md)
+- [系统架构与证据边界](architecture.md)
+- [候选模型与运行资产分离](../agent/assets/decisions/001-storage.md)
+- [隔离求解和运行状态](../agent/simulation/decisions/001-state-isolation.md)
+- [切面和力学分层](../agent/cutting/decisions/001-geometry.md)
+- [双手和默认工具分开装配](../agent/cutting/decisions/002-grip.md)
+- [并行几何和有序提交](../agent/fastcut/decisions/001-batch.md)
+- [记录和回放分离](../agent/replay/decisions/001-separate.md)
+
+[开发文档首页](../README.md)

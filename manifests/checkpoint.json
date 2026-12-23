@@ -1,0 +1,244 @@
+{
+  "as_of": "2026-12-24",
+  "branch": "chop_wok_version_01_branch",
+  "base_commit": "2cc5bdb5c4587692d12b22ea5c01dbd439fa8c70",
+  "uncommitted_worktree": true,
+  "backup": "../bak/chop_wok_20_20261224_0216",
+  "source_tar_sha256": "fea930ef277740a35c6d4ff4d0a73179890e0b4cf8328b3026fef07108fc50a9",
+  "archive_files_hashed": 5503,
+  "demo": "20",
+  "motion_source": "19",
+  "outputs": {
+    "display.xml": "208c6241c390aa217beecefea3c092a2ca8ba27c1e40e31a05e8827641342f78",
+    "report.json": "b6e895314d7929e189639dc532229d7b85b329057e962b6291c529d329c939fe",
+    "rollout.npz": "914c4bb66df444e1e9b838a361911d4aa93c9e7627f61c073ffa8a8af86fa145",
+    "demo.mp4": "648cfa43887d677bc33d2b84586acfec92d43ffd1fad958fc508aadf1685284b",
+    "grip_check.json": "fac6e234b275b95bb7bb4e2fbab2068f4fbe2b1e92d3105885d53dec111678d1"
+  },
+  "same_as_19": {
+    "display.xml": true,
+    "report.json": true,
+    "rollout.npz": true,
+    "demo.mp4": false,
+    "grip_check.json": true
+  },
+  "video": {
+    "width": 1280,
+    "height": 840,
+    "r_frame_rate": "25/1",
+    "duration": "37.840000",
+    "nb_read_frames": "946"
+  },
+  "restore_arrays_equal": {
+    "phase": true,
+    "time_s": true,
+    "qpos": true,
+    "qvel": true,
+    "poses": true,
+    "names": true,
+    "loads_n": true
+  },
+  "report": {
+    "mode": "dual",
+    "cycles": 3,
+    "events": [
+      {
+        "time_s": 5.999999999999561,
+        "pieces": 2,
+        "edge": [
+          0.43300758425386887,
+          -0.06400383656741049,
+          0.23017240120802718
+        ],
+        "bottom_m": 0.22985445601750948,
+        "volume_error": 1.7763568394002505e-15,
+        "peak_drag_n": 0.5506486144246947
+      },
+      {
+        "time_s": 8.849999999999625,
+        "pieces": 3,
+        "edge": [
+          0.4330153774778685,
+          -0.05900398859104073,
+          0.2301863519304309
+        ],
+        "bottom_m": 0.22984117366459933,
+        "volume_error": 1.3322676295501878e-15,
+        "peak_drag_n": 0.6253219689346772
+      },
+      {
+        "time_s": 11.700000000000577,
+        "pieces": 4,
+        "edge": [
+          0.43302171554238733,
+          -0.0540040336603395,
+          0.2301976130591431
+        ],
+        "bottom_m": 0.2298627667269361,
+        "volume_error": 4.440892098500626e-15,
+        "peak_drag_n": 0.6869912830705829
+      },
+      {
+        "time_s": 17.43000000000122,
+        "pieces": 5,
+        "edge": [
+          0.4330279666739054,
+          -0.04900402169305272,
+          0.23020867577834625
+        ],
+        "bottom_m": 0.22985068667619696,
+        "volume_error": 1.1102230246251565e-15,
+        "peak_drag_n": 0.7405280054302689
+      },
+      {
+        "time_s": 20.27999999999964,
+        "pieces": 6,
+        "edge": [
+          0.4330327508060803,
+          -0.04400416462059664,
+          0.23021716189328173
+        ],
+        "bottom_m": 0.22988761079471035,
+        "volume_error": 7.993605777301127e-15,
+        "peak_drag_n": 0.7863314565586859
+      },
+      {
+        "time_s": 23.12999999999806,
+        "pieces": 7,
+        "edge": [
+          0.43303757376661717,
+          -0.03900402143600779,
+          0.2302256407060172
+        ],
+        "bottom_m": 0.22984471724847041,
+        "volume_error": 4.884981308350689e-15,
+        "peak_drag_n": 0.8290459443989895
+      },
+      {
+        "time_s": 28.679999999994983,
+        "pieces": 8,
+        "edge": [
+          0.4330414114128731,
+          -0.03400415661850792,
+          0.23023239760255632
+        ],
+        "bottom_m": 0.22986634329983766,
+        "volume_error": 2.220446049250313e-15,
+        "peak_drag_n": 0.8629231259660003
+      },
+      {
+        "time_s": 31.529999999993404,
+        "pieces": 9,
+        "edge": [
+          0.43304541522942464,
+          -0.02900373555783085,
+          0.2302392138369612
+        ],
+        "bottom_m": 0.22985763993923192,
+        "volume_error": 2.220446049250313e-15,
+        "peak_drag_n": 0.8969941215963857
+      },
+      {
+        "time_s": 34.37999999999605,
+        "pieces": 10,
+        "edge": [
+          0.43304872168703973,
+          -0.024003488703799956,
+          0.2302449294956206
+        ],
+        "bottom_m": 0.229843092544497,
+        "volume_error": 1.887379141862766e-15,
+        "peak_drag_n": 0.9232546068488825
+      }
+    ],
+    "pieces": 10,
+    "min_knife_hand_y_mm": 18.733162623663898,
+    "peak_stock_drift_mm": 0.5924706814195305,
+    "assembly": {
+      "min_downward_palm_angle_deg": 34.07061022042801,
+      "min_elbow_outward_mm_left_right": [
+        109.92174357960518,
+        127.39897905187422
+      ],
+      "clearance_threshold_mm": 40,
+      "mount_twist_deg": 0.0,
+      "palm_rpy_from_reference_deg": [
+        -34.0,
+        -47.0,
+        10.0
+      ],
+      "torso_yaw_deg": -34.22043153742395,
+      "base_m": [
+        -0.15272336806713363,
+        0.3402986321173732,
+        0.6302683387600414
+      ],
+      "arm": "Marvin M6S-Lite CCS 750 DexHand L+R",
+      "driver_count": 54,
+      "left": "WUJI Hand 2.2 left_with_glove.urdf",
+      "right": "WUJI Hand 1 right.xml",
+      "guard": "finger_guard_mm.stl",
+      "guard_scale_xyz": [
+        1.2,
+        1.0,
+        1.2
+      ],
+      "guard_mount": "left middle finger, fixed",
+      "knife": "cleaver.glb",
+      "knife_scale": 1.0,
+      "grasp": "fixed palm constraint and actuated fingers on box proxy",
+      "min_contact_fingers_during_strokes": 5,
+      "edge_model": "STL steel convex hull contacts; MCUT plane at the lowest point of the curved edge",
+      "food_model": "MCUT rigid geometry with synthetic drag"
+    },
+    "success": true,
+    "duration_s": 37.83,
+    "cuts": 9
+  },
+  "grip": {
+    "all_frames": 3792,
+    "palm_up_frames": 0,
+    "stroke_min_median_max": {
+      "palm_elevation_deg": [
+        -34.09,
+        -34.08,
+        -34.071
+      ],
+      "index_base_right_mm": [
+        14.317,
+        14.317,
+        14.317
+      ],
+      "thumb_distal_left_mm": [
+        20.27,
+        20.282,
+        20.305
+      ],
+      "wrist_behind_grip_mm": [
+        68.6,
+        68.6,
+        68.6
+      ],
+      "forearm_yaw_to_handle_deg": [
+        21.6,
+        27.297,
+        32.873
+      ],
+      "elbow_to_right_mm": [
+        74.607,
+        99.522,
+        123.28
+      ],
+      "web_proxy_from_handle_butt_mm": [
+        72.72,
+        72.743,
+        72.752
+      ],
+      "handle_above_knuckles_mm": [
+        -9.726,
+        -9.726,
+        -9.726
+      ]
+    }
+  }
+}
