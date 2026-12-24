@@ -4,7 +4,7 @@
 
 | 想做的事 | 打开 |
 |---|---|
-| 查看 20 号或找到 01–20 | [录像、回放与追踪刀次](recording_and_replay.md) |
+| 观看 35a 或查找历次录像 | [录像、回放与追踪刀次](recording_and_replay.md) |
 | 在新机器上准备 Python、模型和 MCUT | [环境安装](environment_setup.md) |
 | 快速试跑一次 | [第一次倒手](quickstart.md) |
 | 换食材高度、分段退腕 | [单手操作](simulation.md) |

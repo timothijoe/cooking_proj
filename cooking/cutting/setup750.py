@@ -396,8 +396,11 @@ class Slicer750(Slicer):
             raise RuntimeError("Elbow crossed the outward margin")
         super().before_step()
 
+    def motion(self, cycles):
+        return super().run(cycles)
+
     def run(self, cycles=3):
-        for phase in super().run(cycles):
+        for phase in self.motion(cycles):
             self.max_palm_z = max(self.max_palm_z, float(self.palm_normal()[2]))
             if self.max_palm_z > -0.35:
                 raise RuntimeError("Palm rotated away from the top of the grip")

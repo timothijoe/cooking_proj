@@ -2,6 +2,8 @@
 
 按日期、领域及领域内的阶段顺序排列。同日跨领域记录可能并行。旧资料只作背景。新增事件时同步本表和领域索引。
 
+双臂切片的阶段摘要见[从装配到残差 PPO](agent/cutting/chronicles/README.md)。如需判断当前该复现哪一版，见[按能力与目的选择](agent/cutting/evolution/README.md)。
+
 | 日期 | 领域 | 阶段 |
 |---|---|---|
 | 2026-08-30 | 运动学与单手倒手 | [旧护手切菜与手势联动](agent/simulation/chronicles/2026-08-30-guarded-chop.md) |
@@ -24,5 +26,25 @@
 | 2026-12-24 | 双臂切割与工具装配 | [20 号正面微侧全景](agent/cutting/chronicles/2026-12-24-front.md) |
 | 2026-12-24 | 记录、回放与实验溯源 | [从分散目录到桌面编号](agent/replay/chronicles/2026-12-24-index.md) |
 | 2026-12-24 | 记录、回放与实验溯源 | [保留 20 号基线并建立文档体系](agent/replay/chronicles/2026-12-24-checkpoint.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [21–22 号护指跟刀与倒手节奏修正](agent/cutting/chronicles/2026-12-24-guard-guided.md) |
+| 2026-12-24 | 记录、回放与实验溯源 | [23 号刀面与护指器同步回放](agent/replay/chronicles/2026-12-24-contact.md) |
+| 2026-12-24 | 记录、回放与实验溯源 | [23 号阶段版本总结](agent/replay/chronicles/2026-12-24-version-23.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [24 号组内连续跟刀](agent/cutting/chronicles/2026-12-24-continuous.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [25 号切片学习可行性实验](agent/cutting/chronicles/2026-12-24-learning.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [26 号定节拍切片](agent/cutting/chronicles/2026-12-24-cadence.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [27 号学习提速](agent/cutting/chronicles/2026-12-24-retime.md) |
+| 2026-12-24 | 记录、回放与实验溯源 | [27 号提速实验保存点](agent/replay/chronicles/2026-12-24-checkpoint27.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [28 号神经网络模仿与残差 PPO](agent/cutting/chronicles/2026-12-24-residual-ppo.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [28 号倒手耗时与复测](agent/cutting/chronicles/2026-12-24-reseat-review.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [29 号左手学习调力与支撑判断](agent/cutting/chronicles/2026-12-24-learned-touch.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [30 号快速提刀与换指](agent/cutting/chronicles/2026-12-24-fast-lift.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [31 号左手快速换指](agent/cutting/chronicles/2026-12-24-finger-transfer.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [32 号带压退腕](agent/cutting/chronicles/2026-12-24-loaded-retreat.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [33 号带压退腕再次提速](agent/cutting/chronicles/2026-12-24-faster-loaded-retreat.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [33 号阶段总结](agent/cutting/chronicles/2026-12-24-version-33.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [34 号刀具升降提速](agent/cutting/chronicles/2026-12-24-faster-knife.md) |
+| 2026-12-24 | 记录、回放与实验溯源 | [34 号独立保存点](agent/replay/chronicles/2026-12-24-checkpoint34.md) |
+| 2026-12-24 | 双臂切割与工具装配 | [35 号双手协同 PPO](agent/cutting/chronicles/2026-12-24-coordination.md) |
+| 2026-12-24 | 记录、回放与实验溯源 | [真人切菜动作资料整理](agent/replay/chronicles/2026-12-24-motion-library.md) |
 
 [按现行能力阅读](agent/README.md) · [视频与实验](experiments.md) · [返回总目录](README.md)

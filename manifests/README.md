@@ -1,6 +1,20 @@
 # 资源清单与本机恢复
 
-[20 号保存点、工件哈希与测量摘要](checkpoint.json) · [01–20 视频来源与校验值](videos.json)
+[34 号刀具提速参数](tempo34.json)配合 33 号带压退腕和 31 号换指配置，使用原有网络。
+
+[31 号左手配置](hand31.json)与 30 号时间参数同时使用，不修改厂商模型。
+
+[30 号时间参数](tempo30.json)配合 28 号请求和 29 号调力权重使用。控制步为 10 ms，节拍与重叠时长还会受到 PPO 动作修正。
+
+29 号双输出网络在 `local/outputs/learned29/touch.json`，SHA-256 为 `442279ade3226be0ed3fc90cc49d91d9f2b90acd327db15aec992c3cc88eca32`。执行还需下方 28 号请求。
+
+28 号的训练权重及种子请求在本机 `local/outputs/learning28/sample.json`，SHA-256 为 `991d0437244149f1904c7c28c782f2cecc56fb416153b73d70d2affc3a206e4e`。权重、录像、可选 PyTorch 依赖均由 local 忽略规则覆盖。[训练与重建](../tutorials/cutting.md)。
+
+[27 号提速参数](retime27.json)沿用 26 号空间控制参数，仅改变动作时长。
+
+[26 号定节拍策略](cadence26.json)包含克隆参数、节拍及落指补偿，配套 750 模型，见[运行方法](../tutorials/cutting.md)。
+
+[20 号保存点、工件哈希与测量摘要](checkpoint.json) · [01–35 视频来源与校验值](videos.json)
 
 [resources.yaml](resources.yaml) 是声明式清单，不会自动下载或执行。`source` 是来源，`target` 默认相对仓库根，`~` 代表当前用户主目录。`required_for` 列出任务，空列表表示参考或历史用途。`probe` 是目标下的文件，`sha256` 验证对应文件，不能代替全树校验。`additional_checks` 补齐右臂、钢体、左手驱动、策略参考和 20 号展示文件。重编库的字节可能随工具链改变，需重跑功能检查。
 

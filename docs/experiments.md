@@ -1,6 +1,6 @@
 # 演示编号与实验来源
 
-本机 `~/Desktop/土豆切割视频/` 是平铺的观看副本。下表中除 15 号外，路径均相对 `local/outputs/`。20 个视频与对应源文件的 SHA-256 均已逐一比对，见[文件索引](../manifests/videos.json)。这些编号是观看顺序，不能当作 20 次独立实验。
+本机 `~/Desktop/土豆切割视频/` 是平铺的观看副本。下表中除 15 号外，路径均相对 `local/outputs/`。35 个编号视频、21a 预览及 32a、33a、34a 对比、35a 末轮策略与对应源文件的 SHA-256 均已逐一比对，见[文件索引](../manifests/videos.json)。这些编号是观看顺序，不能据此推算独立实验次数。
 
 | 编号 | 名称 | 来源 | 文件 | 判读要点 |
 |---|---|---|---|---|
@@ -24,13 +24,33 @@
 | 18 | M6Lite 750 双臂斜向切菜 - 固定全景（MuJoCo） | 当前分支仿真 | `m6lite750_full/demo.mp4` | 固定全景，掌面仍反向 |
 | 19 | M6Lite 750 掌心向下斜握刀 - 固定全景（MuJoCo） | 当前分支仿真 | `m6lite750_palm_down/demo.mp4` | 改掌心方向，固定握持 |
 | 20 | M6Lite 750 掌心向下斜握刀 - 正面微侧全景（MuJoCo） | 19 号重渲染 | `m6lite750_front/demo.mp4` | 同一轨迹，正面微侧全景 |
+| 21 | M6Lite 750 护指跟刀 - 左手定距 5mm 九刀（MuJoCo） | 当前分支仿真 | `m6lite750_guide21/demo.mp4` | 每刀移指，保留作对照 |
+| 21a | M6Lite 750 左手定距 4mm - 三刀预览（MuJoCo） | 当前分支仿真 | `check21_4/demo.mp4` | 4 mm 三刀预览，仍为每刀移指 |
+| 22 | M6Lite 750 指尖固定 - 三次退腕一次移指（MuJoCo） | 当前分支仿真 | `m6lite750_anchor22_4.25/demo.mp4` | 同一锚点三次退腕，第三刀后移指 |
+| 23 | M6Lite 750 刀面与护指器 - 三视角同步回放（MuJoCo） | 22 号重渲染 | `m6lite750_anchor22_4.25/contact.mp4` | 侧看、全景和俯视同步，金圈标几何接触 |
+| 24 | M6Lite 750 连续跟刀 - 三刀后让位（MuJoCo） | 新轨迹 | `m6lite750_flow24/contact.mp4` | 前两刀提起后跟随护指器，第三刀后才让位 |
+| 25 | M6Lite 750 学习试验 - 提速候选（精度下降，MuJoCo） | 学习试验 | `learning25/validation-7/contact.mp4` | 九刀提速，间距误差增大，保留行为克隆 |
+| 26 | M6Lite 750 定节拍切片 - 倒手前后 3.75 秒一刀（MuJoCo） | 定节拍复算 | `cadence26/evaluation/contact.mp4` | 八个间隔均为 3.75 秒，首次换指在第 15.63 秒 |
+| 27 | M6Lite 750 学习提速 - 3.14 秒一刀（MuJoCo） | 提速实验 | `fast27a/evaluation/contact.mp4` | 每刀 3.14 秒，间距误差增加 |
+| 28 | M6Lite 750 神经网络模仿与残差PPO - 提刀退腕同步（MuJoCo） | 模仿学习与残差 PPO | `retest28/sample/evaluation/contact.mp4` | 3.09 秒一刀，固定抽样示例，观察提刀末段与退腕重叠 |
+| 29 | M6Lite 750 左手学习调力与支撑预测（MuJoCo） | 左手学习调力 | `learned29/evaluation/contact.mp4` | 观察第 14、23 秒的落指后判断，固定种子 28019 |
+| 30 | M6Lite 750 快速提刀与换指 - 2.20 秒一刀（MuJoCo） | 快速提刀换指 | `tempo30b/evaluation/contact.mp4` | 2.20 秒一刀，速度提高，间距误差增大 |
+| 31 | M6Lite 750 左手快速换指 - 保留刀具节拍（MuJoCo） | 左手换指 | `hand31/evaluation/contact.mp4` | 140 ms 换位指令，2.20 秒刀距 |
+| 32 | M6Lite 750 指尖压稳 - 两次快速退腕（MuJoCo） | 组内退腕 | `pressed32/evaluation/contact.mp4` | 保持指尖支撑，三刀之间两次快速退腕 |
+| 32a | 指尖不离开 - 31与32两次退腕同步对比（MuJoCo） | 组内退腕 | `pressed32/evaluation/comparison.mp4` | 31 与 32 号同一时刻的左腕实际退距对照 |
+| 33 | M6Lite 750 指尖保持支撑 - 两次退腕 0.36 秒（MuJoCo） | 组内退腕 | `pressed33/evaluation/contact.mp4` | 保持指尖支撑，三刀之间两次快速退腕 |
+| 33a | 两次带压退腕 - 32与33原速同步对比（MuJoCo） | 组内退腕 | `pressed33/evaluation/comparison.mp4` | 32 与 33 号同一时刻的左腕实际退距对照 |
+| 34 | M6Lite 750 快速升降 - 1.86 秒一刀（MuJoCo） | 刀具提速 | `knife34/evaluation/contact.mp4` | 右刀升降提速，固定抽样 1.86 秒一刀 |
+| 34a | 刀速对比 - 33与34原速同步（MuJoCo） | 刀具提速 | `knife34/evaluation/comparison.mp4` | 33 与 34 号从 5.60 秒起原速同步播放 |
+| 35 | M6Lite 750 双手协同 PPO 九刀训练样本（MuJoCo） | 双手协同 | `recheck35/evaluation/contact.mp4` | 第二轮更新后抽样，九刀 22.17 秒，换底层种子后仅 1/10 完成 |
+| 35a | M6Lite 750 双手协同 PPO 末轮策略（MuJoCo） | 双手协同 | `greedy35_5/evaluation/contact.mp4` | 第五轮更新后取最大概率动作，九刀 22.21 秒，换底层种子后 6/10 完成 |
 
 ## 复现范围
 
 - 01–14 由 `whole_potato/index.html` 和离线包 `whole_potato/whole_potato.zip` 收录。11 次调用旧工程或其冻结源码重新计算，2 次重渲染，另有 04 号已有结果。索引 `videos.json`、`validation.json` 与每条录像的独立报告在该实验目录。`highlights.mp4` 是约 107 秒剪辑，部分加速。
 - 01 最初并行试算 `strips` 停在第六刀，最终使用 `whole_strips`，951 帧、23 项检查通过。02 的 3,406 帧状态与旧参考一致，末两刀检测到刀板接触时源网格仍有约 1.13 和 1.26 mm 残余，按该实验判据通过。08 的实验核验成功代表正确停止。12 的独立重算未完成，采用 `smooth_full` 的保存状态重渲染。
 - 13、14 的本机时长分别为 82.12 和 29.74 s，历史分别为 84.94 和 30.90 s。13 有一项倾倒检查不通过。15 与用户提供的飞书文件逐字节一致，源目录在 11 月工程 `local/outputs/isaac_hand_first/`，不能用当前 CLI 重跑这条双臂四目标路线。
-- 16–20 使用 750。`m6lite750_nine` 为更早的薄盒试算。`m6lite750_elbows` 和 `m6lite750_v1` 等空目录不是成功证据。17、18 的姿态记录和 19、20 的握持检查属于额外分析。
+- 16–35 使用 750。`m6lite750_nine` 为更早的薄盒试算。`m6lite750_elbows` 和 `m6lite750_v1` 等空目录不是成功证据。17、18 的姿态记录和 19、20 的握持检查属于额外分析。
 - 多片同步演示另见 `fastcut/demo16/fastcut.mp4` 和 `multicut16/demo.mp4`，两者均为预摆夹具实验。不能用 01 或 15 替代其延迟数据。
 
 ## 历史工程线索

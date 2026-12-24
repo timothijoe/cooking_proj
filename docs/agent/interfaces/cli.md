@@ -5,8 +5,19 @@
 | 模块 | 参数组合及默认值 | 成功产物 |
 |---|---|---|
 | [cooking](../../../cooking/__main__.py) | `--height-mm 52`，`--segments 1` 可换 3，`--dual` 增加静止右臂，`--video`、`--view` 可同时选 | 单手一轮，报告和轨迹，可选 MP4 |
-| [cooking.cutting](../../../cooking/cutting/__main__.py) | `--cycles` 取 1、2 或 3 默认 3，`--batch N` 取 1–16，`--replay DIR` 三选一。`--m6lite750` 只能配新建双臂任务 | 新建任务增加 display.xml。回放读取原目录 |
+| [cooking.cutting](../../../cooking/cutting/__main__.py) | `--cycles` 取 1、2 或 3 默认 3，`--batch N` 取 1–16，`--replay DIR` 三选一。`--m6lite750`、`--guard-guided` 只用于新建双臂任务。后者自动选用 750，支持 `--stride-mm` 12–15，默认 12.75，每组三次退腕，切完三刀后移指一次 | 新建任务增加 display.xml。回放读取原目录 |
+| [cooking.learning](../../../cooking/learning.py) | 默认录制示范、行为克隆、3 轮九刀策略搜索、落指补偿扫描并复测。可选 `--expert FILE` 复用示范或 `--policy FILE` 仅做九刀评估。默认 `--seed 26 --workers 4` | 新目录含训练记录与选择结果，评估模式写 evaluation.result.json |
+| [cooking.retime](../../../cooking/retime.py) | 默认从 26 号参数学习时间分配，`--seed 26 --iterations 3 --population 8 --workers 4`，`--wide` 切换到探索范围 | 新建目录，保存基线、试验、训练记录和候选复测 |
+| [cooking.ppo](../../../cooking/ppo.py) | 可选 PyTorch 训练入口。默认重新录制 27 号，或用 `--expert FILE` 复用指令。默认四轮、每轮十个样本、六个进程 | 网络、抽样、每轮策略与价值网络，满足筛选条件时输出 sample.json |
+| [cooking.coupled](../../../cooking/coupled.py) | 请求 JSON 加 `--output DIR` 新建九刀仿真。用 `--greedy` 选择最大概率动作。无需训练依赖 | episode.json，成功时生成 evaluation 轨迹目录 |
+| [cooking.touch](../../../cooking/touch.py) | 默认读取 28 号 sample.json，训练双输出网络再执行九刀。可用 `--model FILE` 跳过训练，`--request FILE` 更换 PPO 请求，`--seed N` 覆盖抽样种子，`--timing FILE` 覆盖动作时长，`--finger-transfer FILE` 单独配置左手换指轨迹，`--loaded-retreat-ms` 压缩组内两次退腕，`--follow-limit-mm-s` 配套调整刀面横向跟随速度上限 | touch.json、episode.json，完成时生成 evaluation 子目录 |
+| [cooking.coordination](../../../cooking/coordination.py) | 必填 `--output DIR` 指向新目录。无模型时跑 34 号对照，`--train 5 --workers 10` 训练，`--model FILE` 推理。默认取最大概率，`--seed N` 改为抽样，`--samples K` 连续抽 K 次。仅评估时可用 `--base-seed N` 改底层种子 | [训练与评估产物](data-formats.md)，单次成功写 evaluation |
+| [cooking.hand_speed](../../../cooking/hand_speed.py) | 给定回放目录读取三指速度，或用 `--inertia` 重建 30 号首次移指并比较两种模型 | 终端输出，惯量试验需 MCUT |
 | [cooking.fastcut](../../../cooking/fastcut/__main__.py) | 不带模式执行 Isaac 16 片，`--benchmark` 执行七组计时，`--finish` 使用指定的已有目录 | 演示核验和 fastcut.mp4，或计时汇总 summary.json |
+
+新建任务加 `--continuous` 自动启用 750 护指跟刀，并在每组三刀之间连续跟随。单用 `--guard-guided` 保留 22 号动作。回放按保存的轨迹播放，不能追加运动参数。
+
+护指跟刀任务或其回放可用 `--contact-view` 输出三视角 contact.mp4，自带视频导出。已有同名文件会被拒绝，普通 `--video` 仍导出 demo.mp4。
 
 通用 `--output DIR` 接收显式路径，相对路径以调用时工作目录为准。未指定时在 `local/outputs/` 产生含时间戳的新目录。切割的 `--replay` 禁止同时指定 `--output`，默认打开循环 Viewer，若仅加 `--video` 则在原目录编码并拒绝同名 demo.mp4。`--view --video` 先编码再打开窗口。单手入口没有 `--replay`。
 

@@ -11,3 +11,7 @@
 - [MCUT 切面、状态继承与批量切割](evolution/topology.md)
 - [双臂时序、接触与刀路](evolution/dual.md)
 - [750 混合双手、虎口与双肘](evolution/mixed-hands.md)
+- [左手定距与护指跟刀](evolution/guard-guided.md)
+- [切片动作的模仿学习与强化学习](evolution/learning.md)
+- [神经网络模仿与残差 PPO](evolution/residual-ppo.md)
+- [重新落指后的学习控制](evolution/learned-touch.md)

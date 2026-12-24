@@ -8,5 +8,5 @@
 
 ## 能力边界与细则
 
-- [动态拓扑回放和固定全景](evolution/display.md)
+- [动态拓扑回放、固定全景与三视角](evolution/display.md)
 - [多版本实验与历史边界](evolution/provenance.md)

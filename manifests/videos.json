@@ -138,5 +138,145 @@
     "source": "m6lite750_front/demo.mp4",
     "origin": "19 号重渲染",
     "sha256": "648cfa43887d677bc33d2b84586acfec92d43ffd1fad958fc508aadf1685284b"
+  },
+  {
+    "id": 21,
+    "file": "21 M6Lite 750 护指跟刀 - 左手定距 5mm 九刀（MuJoCo）.mp4",
+    "source": "m6lite750_guide21/demo.mp4",
+    "origin": "当前分支仿真",
+    "sha256": "c382d93c11190876eb3e4285458e6dbc388bf3e8754b2ea44f4169043ebcf106"
+  },
+  {
+    "id": "21a",
+    "file": "21a M6Lite 750 左手定距 4mm - 三刀预览（MuJoCo）.mp4",
+    "source": "check21_4/demo.mp4",
+    "origin": "当前分支仿真",
+    "sha256": "176ae6f8b13d2c2463ffc342d2deb514f0cbe4d390c2305fee6240d64d8f45f3"
+  },
+  {
+    "id": 22,
+    "file": "22 M6Lite 750 指尖固定 - 三次退腕一次移指（MuJoCo）.mp4",
+    "source": "m6lite750_anchor22_4.25/demo.mp4",
+    "origin": "当前分支仿真",
+    "sha256": "be74680477a4e726c3336098ace056fd5619825097e342549123ce1ff3a8593e"
+  },
+  {
+    "id": 23,
+    "file": "23 M6Lite 750 刀面与护指器 - 三视角同步回放（MuJoCo）.mp4",
+    "source": "m6lite750_anchor22_4.25/contact.mp4",
+    "origin": "22 号三视角重渲染",
+    "sha256": "dc4922eb400cd0c669f1038be4ea6f7350c25955ead7d856e21df5c195976bd2"
+  },
+  {
+    "id": 24,
+    "file": "24 M6Lite 750 连续跟刀 - 三刀后让位（MuJoCo）.mp4",
+    "source": "m6lite750_flow24/contact.mp4",
+    "origin": "连续跟刀仿真",
+    "sha256": "fa733b5cdccc9e4e2b1fc20d4592feecc981ddbd06fa1c5eb4ec64623d90401a"
+  },
+  {
+    "id": 25,
+    "file": "25 M6Lite 750 学习试验 - 提速候选（精度下降，MuJoCo）.mp4",
+    "source": "learning25/validation-7/contact.mp4",
+    "origin": "强化学习采样的最快九刀候选，未采用",
+    "sha256": "34b82978ed83bc60459d5988c7dac0d901a0cf9530ecd72bec749490428e35c7"
+  },
+  {
+    "id": 26,
+    "file": "26 M6Lite 750 定节拍切片 - 倒手前后 3.75 秒一刀（MuJoCo）.mp4",
+    "source": "cadence26/evaluation/contact.mp4",
+    "origin": "定节拍九刀，九刀奖励与落指补偿标定",
+    "sha256": "0ba5dfd593515ea50176726424adc3dd5e0e31eb18bded844233a7020f111f01"
+  },
+  {
+    "id": 27,
+    "file": "27 M6Lite 750 学习提速 - 3.14 秒一刀（MuJoCo）.mp4",
+    "source": "fast27a/evaluation/contact.mp4",
+    "origin": "学习升降与进给时长，九刀复测",
+    "sha256": "780e15cec552fed81b623fb4ca48cac9bc007ce45808332f6c038c60f009b8b0"
+  },
+  {
+    "id": 28,
+    "file": "28 M6Lite 750 神经网络模仿与残差PPO - 提刀退腕同步（MuJoCo）.mp4",
+    "source": "retest28/sample/evaluation/contact.mp4",
+    "origin": "第一次 PPO 更新后的固定抽样示例，种子 28019",
+    "sha256": "dd53a5e25209fa69480c4531b3692b47b74fa8cb937d0fb7d9d0bd35119a223c"
+  },
+  {
+    "id": 29,
+    "file": "29 M6Lite 750 左手学习调力与支撑预测（MuJoCo）.mp4",
+    "source": "learned29/evaluation/contact.mp4",
+    "origin": "28 号固定抽样加学习调力与支撑预测",
+    "sha256": "c9b13c76ad0789a409458775f7b77f6630a8d1805934a22ba6b3d391178da8af"
+  },
+  {
+    "id": 30,
+    "file": "30 M6Lite 750 快速提刀与换指 - 2.20 秒一刀（MuJoCo）.mp4",
+    "source": "tempo30b/evaluation/contact.mp4",
+    "origin": "29 号学习权重与新的时间参数，固定种子提速试验",
+    "sha256": "b9a6740e14bef3522a15b70cbdf6eef072d7a7c0ccb4f93553cd0addde24756f"
+  },
+  {
+    "id": 31,
+    "file": "31 M6Lite 750 左手快速换指 - 保留刀具节拍（MuJoCo）.mp4",
+    "source": "hand31/evaluation/contact.mp4",
+    "origin": "保留 30 号刀具参数，左手提前换指",
+    "sha256": "72391ca028995179a8f82a478b5e7817e51d2d2ae139602f8528da889cc74345"
+  },
+  {
+    "id": 32,
+    "file": "32 M6Lite 750 指尖压稳 - 两次快速退腕（MuJoCo）.mp4",
+    "source": "pressed32/evaluation/contact.mp4",
+    "origin": "保持指尖支撑，三刀之间两次快速退腕",
+    "sha256": "ea526a283daed1afcf7e700dd4c82b23c49d75be546329d5684fabd9fc9f011f"
+  },
+  {
+    "id": "32a",
+    "file": "32a 指尖不离开 - 31与32两次退腕同步对比（MuJoCo）.mp4",
+    "source": "pressed32/evaluation/comparison.mp4",
+    "origin": "31 与 32 号同一时刻的左腕实际退距对照",
+    "sha256": "e32549b1b4dd8937593d6a864683a8c467ce6a49ebcd38aa348a3d946700eaec"
+  },
+  {
+    "id": 33,
+    "file": "33 M6Lite 750 指尖保持支撑 - 两次退腕 0.36 秒（MuJoCo）.mp4",
+    "source": "pressed33/evaluation/contact.mp4",
+    "origin": "保持指尖支撑，三刀之间两次快速退腕",
+    "sha256": "5bf89b0409c7a243389828cb3dfb012294893b637dc83b5a6e643f418c5cc945"
+  },
+  {
+    "id": "33a",
+    "file": "33a 两次带压退腕 - 32与33原速同步对比（MuJoCo）.mp4",
+    "source": "pressed33/evaluation/comparison.mp4",
+    "origin": "32 与 33 号同一时刻的左腕实际退距对照",
+    "sha256": "d1d990d5f695f3e3f80b7c0f2e10fbccd5172d5d932bdc203ece87ce58446f94"
+  },
+  {
+    "id": 34,
+    "file": "34 M6Lite 750 快速升降 - 1.86 秒一刀（MuJoCo）.mp4",
+    "source": "knife34/evaluation/contact.mp4",
+    "origin": "右刀升降提速，固定抽样 1.86 秒一刀",
+    "sha256": "59367c932f16afe692c5b14c1b696386118c28a93bda7821fdc04e13a6593309"
+  },
+  {
+    "id": "34a",
+    "file": "34a 刀速对比 - 33与34原速同步（MuJoCo）.mp4",
+    "source": "knife34/evaluation/comparison.mp4",
+    "origin": "33 与 34 号从 5.60 秒起原速同步播放",
+    "sha256": "70a82887081e0cba366e894270dad1378b765f6e9d8eee49db70aad76c049957"
+  },
+  {
+    "id": 35,
+    "file": "35 M6Lite 750 双手协同 PPO 九刀训练样本（MuJoCo）.mp4",
+    "source": "recheck35/evaluation/contact.mp4",
+    "origin": "第二轮更新后抽样，九刀 22.17 秒，换底层种子后仅 1/10 完成",
+    "sha256": "731edfc03e552050739ee5c20ba9ee1cd2362554e28732c6d4215f1e6a417b27"
+  },
+  {
+    "id": "35a",
+    "file": "35a M6Lite 750 双手协同 PPO 末轮策略（MuJoCo）.mp4",
+    "source": "greedy35_5/evaluation/contact.mp4",
+    "origin": "第五轮更新后取最大概率动作，九刀 22.21 秒，换底层种子后 6/10 完成",
+    "sha256": "70b4817b999a9ffa619ea4bda7a1d5f34fee1aa7be056160216c6826a3916bad"
   }
 ]

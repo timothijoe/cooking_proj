@@ -1,5 +1,7 @@
 """Contact-driven, single-hand regrasp. The task has no food height input."""
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from .scene import HOME, TABLE
@@ -12,6 +14,28 @@ BACK = np.array([0.0, 1.0, 0.0])
 
 def smooth(x):
     return x * x * (3 - 2 * x)
+
+
+@dataclass(frozen=True)
+class FingerTransfer:
+    """Optional left-hand lift profile. Shift limits use the original 150-step phase scale."""
+
+    steps: int
+    shift_start: float
+    shift_end: float
+    lift_mm: float
+    landing_mm: float
+
+    def __post_init__(self):
+        if (
+            type(self.steps) is not int
+            or not 12 <= self.steps <= 23
+            or not 0 <= self.shift_start < self.shift_end <= 150
+            or not 50 <= self.shift_end - self.shift_start <= 80
+            or not 8 <= self.lift_mm <= 13
+            or not 0 <= self.landing_mm <= 2
+        ):
+            raise ValueError("Invalid left-hand transfer profile")
 
 
 class Regrasp:
@@ -27,6 +51,8 @@ class Regrasp:
         self.hand = r.fingers(home, r.d.qpos[r.hand.q], START, np.full(3, CURL))
         r.reset(self.arm, self.hand)
         self.loads = np.zeros(3)
+        self.reseat_policy = None
+        self.transfer_profile = None
         self.phase = "READY"
 
     def observe(self):
@@ -57,6 +83,8 @@ class Regrasp:
         arm, hand = self.plan() if targets is None else targets
         self.r.command(left=arm, hand=hand)
         self.loads = self.r.step()
+        if self.reseat_policy is not None:
+            self.reseat_policy.observe(self.loads)
         if self.phase in ("SUPPORT_RETREAT", "HOLD") and np.min(self.loads) < 0.08:
             raise RuntimeError("Lost support")
         if np.any(self.loads > 3):
@@ -104,22 +132,62 @@ class Regrasp:
             raise RuntimeError("No food detected")
         yield from self.settle("ESTABLISH_SUPPORT")
 
-    def move(self):
+    def hold_xy(self, anchor, gain=0.12):
+        """Correct compliance without changing the target normal load."""
+        error = anchor - self.r.d.site_xpos[self.r.tips, :2]
+        self.tips[:, :2] += np.clip(gain * error, -0.00004, 0.00004)
+
+    def move(
+        self,
+        *,
+        second_segment_extra=0.0,
+        segment_steps=None,
+        transfer_steps=150,
+        hold_steps=100,
+        loaded_retreat_steps=None,
+    ):
+        # Shift a fraction of the full retreat from the third segment to the
+        # second while keeping the total wrist travel and final posture fixed.
+        if not 0 <= second_segment_extra < 1 / 3 or (second_segment_extra and self.segments != 3):
+            raise ValueError("Redistribution requires three forward segments")
+        profile = self.transfer_profile
+        if profile is not None:
+            transfer_steps = profile.steps
         self.phase = "SUPPORT_RETREAT"
         start = self.pos.copy()
         anchor = self.r.d.site_xpos[self.r.tips, :2].copy()
         nominal = self.tips[:, :2].copy()
-        for i in range(1, 241):
-            segment, local = divmod((i - 1) * self.segments, 240)
-            u = (segment + smooth((local + self.segments) / 240)) / self.segments
-            self.pos = start + u * (self.retreat * BACK + [0, 0, 0.006])
-            self.curl = CURL + (OPEN - CURL) * u
-            # Compensate horizontal compliance while regulating normal load separately.
-            error = anchor - self.r.d.site_xpos[self.r.tips, :2]
-            self.tips[:, :2] += np.clip(0.12 * error, -0.00004, 0.00004)
-            self.regulate()
-            self.tick()
-            yield self.phase
+        if segment_steps is None:
+            segment_steps = (240 // self.segments,) * self.segments
+        if (
+            len(segment_steps) != self.segments
+            or min(segment_steps) < 1
+            or transfer_steps < 1
+            or hold_steps < 1
+        ):
+            raise ValueError("Invalid regrasp timing")
+        active = loaded_retreat_steps
+        if active is not None and (
+            self.segments != 3 or type(active) is not int or not 1 <= active <= min(segment_steps[1:])
+        ):
+            raise ValueError("Loaded retreat must fit both inter-cut segments")
+        for segment, steps in enumerate(segment_steps):
+            # Only the two moves between cuts use the shorter wrist trajectory.
+            # Keep regulating pressure at its endpoint until the next stroke.
+            motion_steps = active if segment > 0 and active is not None else steps
+            for i in range(1, steps + 1):
+                local = smooth(min(i / motion_steps, 1.0))
+                u = (segment + local) / self.segments
+                if segment == 1:
+                    u += second_segment_extra * local
+                elif segment == 2:
+                    u += second_segment_extra * (1 - local)
+                self.pos = start + u * (self.retreat * BACK + [0, 0, 0.006])
+                self.curl = CURL + (OPEN - CURL) * u
+                self.hold_xy(anchor)
+                self.regulate()
+                self.tick()
+                yield self.phase
 
         if np.max(np.abs(self.r.profile_angles())) > 6:
             raise RuntimeError("Finger alignment failed before liftoff")
@@ -127,24 +195,40 @@ class Regrasp:
         # Check the entire unsupported path before releasing the potato.
         path = []
         origin = self.tips.copy()
-        for i in range(1, 151):
-            u = smooth(i / 150)
-            shift = smooth(np.clip((i - 40) / 70, 0, 1))
+        for index in range(1, transfer_steps + 1):
+            i = index * 150 / transfer_steps
+            if profile is None:
+                u = smooth(i / 150)
+                shift = smooth(np.clip((i - 40) / 70, 0, 1))
+                lift = 0.011 * np.sin(np.pi * u) ** 2
+            else:
+                # Start lifting earlier, finish the horizontal shift before landing,
+                # and let the learned reseating controller close the last gap.
+                u = i / 150
+                shift = smooth(
+                    np.clip((i - profile.shift_start) / (profile.shift_end - profile.shift_start), 0, 1)
+                )
+                lift = (
+                    profile.lift_mm * 0.001 * np.sin(np.pi * u) ** 2 + profile.landing_mm * 0.001 * shift
+                )
             self.pos = start + (self.retreat + (self.stride - self.retreat) * shift) * BACK
             self.pos[2] += 0.006 * (1 - shift) + 0.007 * np.sin(np.pi * u) ** 2
             self.curl = OPEN + (CURL - OPEN) * shift
             self.tips = origin + self.stride * BACK * shift
             self.tips[:, :2] += (nominal - origin[:, :2]) * shift
-            self.tips[:, 2] += 0.011 * np.sin(np.pi * u) ** 2
+            self.tips[:, 2] += lift
             path.append(self.plan())
         for i, targets in enumerate(path, 1):
             self.tick(targets)
-            if 55 <= i <= 95 and np.max(self.loads) > 0.05:
+            if 55 <= i * 150 / transfer_steps <= 95 and np.max(self.loads) > 0.05:
                 raise RuntimeError("Fingers still loaded during transfer")
             yield self.phase
+        if self.reseat_policy is not None:
+            yield from self.reseat_policy.reseat(self, hold_steps)
+            return
         yield from self.settle("RESEAT")
         self.phase = "HOLD"
-        for _ in range(100):
+        for _ in range(hold_steps):
             self.regulate()
             self.tick()
             yield self.phase

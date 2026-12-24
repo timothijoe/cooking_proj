@@ -49,6 +49,8 @@ def knife_scene(models, height):
 
 
 class Slicer(Robot):
+    stroke_high = HIGH
+
     def build(self, models, *, dual, height):
         self.root = knife_scene(models, height)
         return compile_scene(self.root)
@@ -174,13 +176,21 @@ class Slicer(Robot):
         """Optionally refine the last millimetre under measured feedback."""
         return ()
 
+    def heights(self, descending):
+        bottom = TABLE + 0.00015
+        if descending:
+            for i in range(1, 106):
+                yield self.stroke_high + (bottom - self.stroke_high) * smooth(min(1, i / 95))
+        else:
+            for i in range(1, 76):
+                yield bottom + (self.stroke_high - TABLE - 0.00015) * smooth(i / 75)
+
     def stroke(self):
         self.peak = 0.0
         mesh = self.world()
         self.section = Section(mesh.vertices, mesh.triangles, plane_frame([0, 1, 0]), self.y)
         try:
-            for i in range(1, 106):
-                z = HIGH + (TABLE + 0.00015 - HIGH) * smooth(min(1, i / 95))
+            for z in self.heights(descending=True):
                 self.advance(self.y, z)
                 yield "CUT_DOWN"
             yield from self.finish_descent()
@@ -189,8 +199,7 @@ class Slicer(Robot):
             self.d.qfrc_applied.fill(0.0)
         self.separate()
         yield "SPLIT"
-        for i in range(1, 76):
-            z = TABLE + 0.00015 + (HIGH - TABLE - 0.00015) * smooth(i / 75)
+        for z in self.heights(descending=False):
             self.advance(self.y, z)
             yield "CUT_UP"
 

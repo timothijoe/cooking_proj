@@ -1,0 +1,14 @@
+{
+  "period_steps": 176,
+  "down": 54,
+  "up": 20,
+  "hold": 5,
+  "overlap": 1,
+  "window": 18,
+  "window_step": 4,
+  "transfer_steps": 23,
+  "clearance_steps": 17,
+  "ramp_pct": 20,
+  "descent_mix_pct": 70,
+  "lift_mix_pct": 70
+}
