@@ -25,6 +25,7 @@ BUNDLES = {
     'runtime': 'runtime-minimal', 'videos': 'videos-optional',
     'simulation_v02': 'simulation_v02', 'teleop_v02': 'teleop_v02',
     'models_v02': 'models_v02', 'research_v02': 'research_v02',
+    'sponge_data_v1': 'sponge_data_v1',
 }
 
 
@@ -47,6 +48,10 @@ def pinned_entries(project, kind):
 
     if kind == 'videos':
         return [(None, 'local/media/videos/' + name) for name in VIDEOS]
+    if kind == 'sponge_data_v1':
+        # Optional companion to essential deltas for machines with the previous full packages.
+        return [row for k in ('simulation_v02', 'research_v02') for row in pinned_entries(project, k)
+                if row[1].startswith(('local/baseline/sponge_v1/', 'local/research/datasets/sponge_v1/'))]
     if kind == 'models_v02':
         return read(kind, ('local/essential/extended',))
     if kind == 'research_v02':

@@ -1,5 +1,7 @@
 # 换机与精简恢复
 
+旧版全量包如需海绵 V1，另按[海绵升级](sponge.md#旧版换机)更新源码及资产。
+
 ## Version 02
 
 已有资产时按[版本与增量教程](asset_updates.md)操作。首次安装在 `local/transfer/version_02_layers/` 中选择主包。旧 `version_02/` 保留了平铺目录的源码和资产，使用新工具恢复旧资产时会映射到新路径。每个包连同同名 `.sha256` 一起复制。只跑切菜仿真选 `simulation_v02`，只做真机与遥操作的离线复验选 `teleop_v02`。两者可合并。扩展模型 `models_v02` 和研究样本 `research_v02` 均搭配仿真包使用。详见[资产清单](../manifests/README.md)与[复验结果](../docs/agent/assets/chronicles/2026-12-28-bundles.md)。只在授权设备上恢复。

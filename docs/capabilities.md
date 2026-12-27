@@ -4,6 +4,7 @@
 
 | 任务 | 模块和选项 | 证据 | 限制与详情 |
 |---|---|---|---|
+| 海绵压缩与回弹 | `cooking.sponge` | 两种载荷、两档步长，四份轨迹一致 | [首项 Sim2Real 任务](agent/simulation/evolution/sponge.md)，待实物标定 |
 | 真机与遥操作 | `cooking.real`、`ros2/arm_delta_cmd` | 手柄控制逻辑测试、11 段灵巧手腕指协同记录回放 | [离线复验](../tutorials/omi_offline.md)，未验证真机带刀切割 |
 | 单手扶持、退腕、移指 | `cooking` | 测试、无窗口、Viewer 开窗 | [平底土豆，三种高度](agent/simulation/evolution/regrasp.md) |
 | 无特权接触输入倒手 | `cooking.proprio_regrasp` | 八组闭环运行、真实载荷独立验收、评估通道篡改复核 | [39 号](design/proprioceptive-regrasp.md)，监督学习负载代理，未重训整套切菜 PPO |

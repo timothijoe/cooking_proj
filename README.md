@@ -1,5 +1,7 @@
 # Chop Wok · 单手倒手与双臂切片
 
+**Sim2Real 首项任务**　[白色海绵压缩与回弹](tutorials/sponge.md) · [仿真与实测边界](docs/agent/simulation/evolution/sponge.md)
+
 [资产版本与增量更新](tutorials/asset_updates.md) · [新机器交接](docs/handoff.md)
 
 [Version 02 本机恢复记录](docs/agent/assets/chronicles/2026-12-28-restore.md) · [资产位置](docs/agent/assets/evolution/storage.md) · [换机步骤](tutorials/migrate.md)

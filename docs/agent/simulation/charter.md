@@ -10,3 +10,4 @@
 
 - [场景、运动学与伺服](evolution/kinematics.md)
 - [三指闭环支撑与重新落点](evolution/regrasp.md)
+- [海绵 V1 压缩与回弹](evolution/sponge.md)

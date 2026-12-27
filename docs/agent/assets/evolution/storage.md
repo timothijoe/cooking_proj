@@ -1,5 +1,7 @@
 # 共享运行时与本地数据分层
 
+海绵 V1 之后 core 为 352 项、ID 前缀 `1aebf818ae80`，extended 为 620 项、ID 前缀 `67e136213ffd`。teleop 仍为 `7520192788ea`。下方保留初版值，详见[增量记录](../../simulation/chronicles/2026-12-28-sponge.md)。
+
 ## 按层管理资产版本
 
 | 分层 | local/essential 下的实体文件 | vendor/essential 下的实体文件 | 初始版本前缀 |

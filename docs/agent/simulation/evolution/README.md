@@ -8,3 +8,4 @@
 - [MIT_V2 目标位置偏差探触与真机验证接口](../../../design/mit-v2-contact-probe.md)
 - [MIT_V2 空载跟踪补偿与受阻停止](../../../design/mit-v2-tracking.md)
 - [无特权接触输入的学习估计倒手](../../../design/proprioceptive-regrasp.md)
+- [海绵 V1 压缩与回弹](sponge.md)

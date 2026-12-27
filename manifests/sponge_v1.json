@@ -1,0 +1,149 @@
+{
+  "source": "白色海绵 V1 交接文档",
+  "source_date": "2026-12-28",
+  "inventory_sha256": "b855a5dba4c1c97549c1080511fe4e47dbde319e8f5407bd549aaf9af0f82789",
+  "calibration_status": "assumed_material_not_measured",
+  "reference": {
+    "uniform": {
+      "trace_sha256": "c109265f4013a4b5c97381a81bb1853cbd18c326dbaff6c7c6cfb24b10272503",
+      "states": [
+        {
+          "phase": "rest",
+          "command": 0.0,
+          "normal_N": 0.0,
+          "compression_mm": 0.0
+        },
+        {
+          "phase": "hold1",
+          "command": 0.5,
+          "normal_N": 3.5873546605764,
+          "compression_mm": 1.259746544579496
+        },
+        {
+          "phase": "hold2",
+          "command": 1,
+          "normal_N": 7.1747093211528,
+          "compression_mm": 2.7121321265236134
+        },
+        {
+          "phase": "hold3",
+          "command": 1.5,
+          "normal_N": 10.762063981729197,
+          "compression_mm": 4.4794023827793445
+        },
+        {
+          "phase": "recovered",
+          "command": 0.0,
+          "normal_N": 0.0,
+          "compression_mm": 7.832878785052344e-05
+        }
+      ]
+    },
+    "uniform_half": {
+      "trace_sha256": "67616c616be4cfca599e385cc30b83d3d4b4f0d29f841390ccd992306b1d10e5",
+      "states": [
+        {
+          "phase": "rest",
+          "command": 0.0,
+          "normal_N": 0.0,
+          "compression_mm": 0.0
+        },
+        {
+          "phase": "hold1",
+          "command": 0.5,
+          "normal_N": 3.5873546605764006,
+          "compression_mm": 1.260245376421068
+        },
+        {
+          "phase": "hold2",
+          "command": 1,
+          "normal_N": 7.174709321152801,
+          "compression_mm": 2.713535325520951
+        },
+        {
+          "phase": "hold3",
+          "command": 1.5,
+          "normal_N": 10.762063981729197,
+          "compression_mm": 4.4821844549053935
+        },
+        {
+          "phase": "recovered",
+          "command": 0.0,
+          "normal_N": 0.0,
+          "compression_mm": 7.29282456610747e-05
+        }
+      ]
+    },
+    "local": {
+      "trace_sha256": "c321f5642a327981e1de35f4da81c69526c0569a8eac8bd7177d635745731988",
+      "states": [
+        {
+          "phase": "rest",
+          "command": 0.0,
+          "normal_N": 0.0,
+          "compression_mm": 0.0
+        },
+        {
+          "phase": "hold1",
+          "command": 0.7,
+          "normal_N": 0.6381866017496217,
+          "compression_mm": 2.047529119392756
+        },
+        {
+          "phase": "hold2",
+          "command": 1.4,
+          "normal_N": 1.300910192041017,
+          "compression_mm": 3.832600871023949
+        },
+        {
+          "phase": "hold3",
+          "command": 2.4,
+          "normal_N": 2.254903102767986,
+          "compression_mm": 6.035887980232577
+        },
+        {
+          "phase": "recovered",
+          "command": 0.0,
+          "normal_N": 0.0,
+          "compression_mm": 8.278551867491046e-05
+        }
+      ]
+    },
+    "local_half": {
+      "trace_sha256": "d98e68bdde2bdcaf9eec9a3a61666ae0b1b598615effae4d00538cf61de8306c",
+      "states": [
+        {
+          "phase": "rest",
+          "command": 0.0,
+          "normal_N": 0.0,
+          "compression_mm": 0.0
+        },
+        {
+          "phase": "hold1",
+          "command": 0.7,
+          "normal_N": 0.6381975550150824,
+          "compression_mm": 2.0475871479016057
+        },
+        {
+          "phase": "hold2",
+          "command": 1.4,
+          "normal_N": 1.3009170983212772,
+          "compression_mm": 3.832689534453774
+        },
+        {
+          "phase": "hold3",
+          "command": 2.4,
+          "normal_N": 2.2549130710826706,
+          "compression_mm": 6.035962181599977
+        },
+        {
+          "phase": "recovered",
+          "command": 0.0,
+          "normal_N": 0.0,
+          "compression_mm": 7.649963440314878e-05
+        }
+      ]
+    }
+  },
+  "asset_root": "local/essential/core/meshes/sponge_v1"
+}

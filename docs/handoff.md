@@ -1,5 +1,7 @@
 # 新机器恢复交接单
 
+**海绵 V1**　下方初版交接包需配合新版源码和[海绵增量](../tutorials/sponge.md#旧版换机)。运行台架仅需 3.51 MB 核心增量，另建独立 Python 3.11 环境。
+
 ## Version 02 交接
 
 已装资产先用 `python3 tools/asset_versions.py status` 查看各层 ID，按[增量教程](../tutorials/asset_updates.md)只传变化。若另一台机器已有旧版平铺资产，可在更新源码后本地转换，不必重传模型。

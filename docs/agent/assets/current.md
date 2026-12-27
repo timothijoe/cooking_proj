@@ -1,5 +1,7 @@
 # 资产与环境 · 当前摘要
 
+[海绵 V1](../simulation/evolution/sponge.md)已纳入核心和扩展层，真机与遥操作层不变。旧机见[增量升级](../../../tutorials/sponge.md#旧版换机)。
+
 `core`、`extended`、`teleop` 已分目录并独立计算版本。用 `python3 tools/asset_versions.py status` 读取本机 ID。[版本规则](evolution/storage.md) · [增量迁移](../../../tutorials/asset_updates.md) · [空目录与回退验证](chronicles/2026-12-28-layers.md)
 
 Version 02 已恢复 dec27_2026 的 1,848 个文件，并合入旧机的实验、训练、录像与备菜台资源。[本机布局](evolution/storage.md#version-02-本机目录)区分运行资产、历史记录和独立备份。[迁移与复验](chronicles/2026-12-28-restore.md)记录验证范围。

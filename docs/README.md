@@ -1,5 +1,7 @@
 # Chop Wok 开发文档
 
+**海绵 V1 · Sim2Real 首项任务**　[纪传体](agent/simulation/evolution/sponge.md) · [四组基线与复验证据](agent/simulation/chronicles/2026-12-28-sponge.md) · [操作教程](../tutorials/sponge.md)
+
 **资产版本**　[查看各层 ID 和迁移增量](../tutorials/asset_updates.md) · [当前目录与版本规则](agent/assets/evolution/storage.md) · [本次分层和增量验证](agent/assets/chronicles/2026-12-28-layers.md)
 
 ## Version 02 当前进展

@@ -11,3 +11,4 @@
 - [37 号 MIT_V2 位置偏差探触](2026-12-25-mit-v2-probe.md)
 - [38 号 MIT_V2 空载补偿与受阻停止](2026-12-25-mit-v2-tracking.md)
 - [39 号无特权接触输入的学习估计倒手](2026-12-25-proprio-regrasp.md)
+- [海绵 V1 接入与 Sim2Real 起点](2026-12-28-sponge.md)
