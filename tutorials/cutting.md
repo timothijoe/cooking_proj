@@ -2,7 +2,7 @@
 
 ## 食材物理 V1
 
-从项目根目录执行。需要原工程的 MuJoCo、NumPy 和 MCUT 动态库。土豆直接复用切菜版平底网格。另八件默认读取 `local/outputs/mesh_assets_v5/<名称>/<名称>_m.ply`，可用 `--mesh-root` 指向相同布局的目录。双臂还需要原 750、Wuji 和刀具资产。
+从项目根目录执行。需要原工程的 MuJoCo、NumPy 和 MCUT 动态库。土豆直接复用切菜版平底网格。另八件默认读取 `local/essential/core/meshes/mesh_assets_v5/<名称>/<名称>_m.ply`，可用 `--mesh-root` 指向相同布局的目录。双臂还需要原 750、Wuji 和刀具资产。
 
 ```bash
 # 每个对照均从同一块标称土豆独立开始
@@ -16,7 +16,7 @@
 .venv/bin/python -m cooking.food --arm --cycles 1 --set fracture_j_m2=8
 ```
 
-每次在 `local/outputs/` 新建带时间的目录，也可指定尚不存在的 `--output DIR`。先看生成的 `index.html`。双臂运行用原回放入口 `.venv/bin/python -m cooking.cutting --replay DIR`，图形环境中可再加 `--view`。本机首轮结果在 `local/outputs/food_physics_v1/` 下的 `potato/`、`foods/` 和 `arm/`。
+每次在 `local/research/experiments/` 新建带时间的目录，也可指定尚不存在的 `--output DIR`。先看生成的 `index.html`。双臂运行用原回放入口 `.venv/bin/python -m cooking.cutting --replay DIR`，图形环境中可再加 `--view`。本机首轮结果在 `local/research/experiments/food_physics_v1/` 下的 `potato/`、`foods/` 和 `arm/`。
 
 - 参数名见[物理参数表](../manifests/food_physics_v1.json)。单件或双臂用可重复的 `--set FIELD=VALUE` 改初值，批量更改用 `--catalog FILE` 指定完整表。单件的每个 `--compare` 只覆盖最终样本的一个字段，多项不会叠加。
 - 试验台用 `--fractions .25 .5 .75` 指定包围盒内的相对切位，`--speed-mm-s 50` 指定刀速，`--push-n .55` 指定独立滑移试验的水平力。`--scale X Y Z` 的各轴范围为 0.5 至 1.5。加 `--seed N` 后各轴再浮动 ±4%，摩擦 ±10%，模量 ±20%，泊松比 ±0.01，断裂能 ±15%，质量随体积调整。单件与批量使用相同类别和种子可复现同一参数。
@@ -30,7 +30,7 @@
 
 ```bash
 work=$(mktemp -d)
-uv run --locked python -m cooking.coordination --model local/outputs/ppo35/actor2.json --seed 35024 --output "$work/demo"
+uv run --locked python -m cooking.coordination --model local/research/experiments/ppo35/actor2.json --seed 35024 --output "$work/demo"
 MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/demo/evaluation" --contact-view
 ```
 
@@ -38,7 +38,7 @@ MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/demo/eva
 
 ```bash
 work=$(mktemp -d)
-uv run --locked python -m cooking.coordination --model local/outputs/ppo35/actor5.json --output "$work/demo"
+uv run --locked python -m cooking.coordination --model local/baseline/cutting_v43/ppo35/actor5.json --output "$work/demo"
 ```
 
 重训需要 28 号 sample.json、29 号 touch.json、31 和 34 号参数，以及下文所列可选 PyTorch 环境。先运行不带模型的 34 号对照，再训练五轮并用十个相同种子比较初始策略和末轮策略。
@@ -46,7 +46,7 @@ uv run --locked python -m cooking.coordination --model local/outputs/ppo35/actor
 ```bash
 work=$(mktemp -d)
 uv run --locked python -m cooking.coordination --output "$work/control"
-PYTHONPATH=local/learning/torch_cpu uv run --locked python -m cooking.coordination --train 5 --workers 10 --output "$work/train"
+PYTHONPATH=local/runtime/learning/torch_cpu uv run --locked python -m cooking.coordination --train 5 --workers 10 --output "$work/train"
 for model in round0/model actor5; do
   uv run --locked python -m cooking.coordination --model "$work/train/$model.json" --seed 36000 --samples 10 --workers 10 --output "$work/check-$model"
 done
@@ -56,11 +56,11 @@ done
 
 ## 34 号刀具升降提速
 
-用 `ffplay -an -loop 0 local/outputs/knife34/evaluation/comparison.mp4` 查看 33、34 号同步对照。完整三视角为同目录 contact.mp4。按 Q 退出。复算沿用 33 号所需资产和模型。
+用 `ffplay -an -loop 0 local/research/experiments/knife34/evaluation/comparison.mp4` 查看 33、34 号同步对照。完整三视角为同目录 contact.mp4。按 Q 退出。复算沿用 33 号所需资产和模型。
 
 ```bash
 work=$(mktemp -d)
-uv run --locked python -m cooking.touch --model local/outputs/learned29/touch.json --timing manifests/tempo34.json --finger-transfer manifests/hand31.json --loaded-retreat-ms 360 --follow-limit-mm-s 18.5 --output "$work/run"
+uv run --locked python -m cooking.touch --model local/baseline/cutting_v43/learned29/touch.json --timing manifests/tempo34.json --finger-transfer manifests/hand31.json --loaded-retreat-ms 360 --follow-limit-mm-s 18.5 --output "$work/run"
 MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/evaluation" --contact-view
 ```
 
@@ -68,11 +68,11 @@ MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/eval
 
 ## 33 号指尖保持支撑时的两次退腕
 
-用 `ffplay -an -loop 0 local/outputs/pressed33/evaluation/comparison.mp4` 对照 32、33 号同一时刻的退腕进度。按 Q 关闭。复算沿用 32 号的模型、网络和刀具节拍。
+用 `ffplay -an -loop 0 local/research/experiments/pressed33/evaluation/comparison.mp4` 对照 32、33 号同一时刻的退腕进度。按 Q 关闭。复算沿用 32 号的模型、网络和刀具节拍。
 
 ```bash
 work=$(mktemp -d)
-uv run --locked python -m cooking.touch --model local/outputs/learned29/touch.json --timing manifests/tempo30.json --finger-transfer manifests/hand31.json --loaded-retreat-ms 360 --follow-limit-mm-s 18.5 --output "$work/run"
+uv run --locked python -m cooking.touch --model local/baseline/cutting_v43/learned29/touch.json --timing manifests/tempo30.json --finger-transfer manifests/hand31.json --loaded-retreat-ms 360 --follow-limit-mm-s 18.5 --output "$work/run"
 uv run --locked python -m cooking.hand_speed "$work/run/evaluation"
 MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/evaluation" --contact-view
 ```
@@ -84,25 +84,25 @@ MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/eval
 先播放本机同步对比。左边是 31 号，右边是 32 号。下方两条进度条显示手腕实际走过的距离占各自该段总位移的比例。按 Q 退出。完整三视角保存在同目录的 contact.mp4。
 
 ```bash
-ffplay -an -loop 0 local/outputs/pressed32/evaluation/comparison.mp4
+ffplay -an -loop 0 local/research/experiments/pressed32/evaluation/comparison.mp4
 ```
 
 复用 31 号配置并指定主动退腕时长。查看 loaded_retreats 中 wrist 的 central_ms 和最低指腹载荷。原刀次节拍不变。
 
 ```bash
 work=$(mktemp -d)
-uv run --locked python -m cooking.touch --model local/outputs/learned29/touch.json --timing manifests/tempo30.json --finger-transfer manifests/hand31.json --loaded-retreat-ms 540 --output "$work/run"
+uv run --locked python -m cooking.touch --model local/baseline/cutting_v43/learned29/touch.json --timing manifests/tempo30.json --finger-transfer manifests/hand31.json --loaded-retreat-ms 540 --output "$work/run"
 uv run --locked python -m cooking.hand_speed "$work/run/evaluation"
 MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/evaluation" --contact-view
 ```
 
 ## 31 号只调整左手
 
-用 `ffplay -an -loop 0 local/outputs/hand31/evaluation/contact.mp4` 观察第 11.6 和 18.2 秒。下面的命令复用 30 号的刀具时序和本机 28、29 号网络。省略 `--finger-transfer` 可复算 30 号。
+用 `ffplay -an -loop 0 local/research/experiments/hand31/evaluation/contact.mp4` 观察第 11.6 和 18.2 秒。下面的命令复用 30 号的刀具时序和本机 28、29 号网络。省略 `--finger-transfer` 可复算 30 号。
 
 ```bash
 work=$(mktemp -d)
-uv run --locked python -m cooking.touch --model local/outputs/learned29/touch.json --timing manifests/tempo30.json --finger-transfer manifests/hand31.json --output "$work/run"
+uv run --locked python -m cooking.touch --model local/baseline/cutting_v43/learned29/touch.json --timing manifests/tempo30.json --finger-transfer manifests/hand31.json --output "$work/run"
 uv run --locked python -m cooking.hand_speed "$work/run/evaluation"
 MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/evaluation" --contact-view
 ```
@@ -111,11 +111,11 @@ move_ms 是移指指令时长，total_ms 含重新压稳。central_ms 是指腹 
 
 ## 30 号快速提刀与换指
 
-用 `ffplay -an -loop 0 local/outputs/tempo30b/evaluation/contact.mp4` 查看已有视频，重点看第 11–14 秒。下列命令需要本机 28 号请求、29 号调力网络和原有切割环境。省略 `--timing` 可使用 29 号时序。
+用 `ffplay -an -loop 0 local/research/experiments/tempo30b/evaluation/contact.mp4` 查看已有视频，重点看第 11–14 秒。下列命令需要本机 28 号请求、29 号调力网络和原有切割环境。省略 `--timing` 可使用 29 号时序。
 
 ```bash
 work=$(mktemp -d)
-uv run --locked python -m cooking.touch --model local/outputs/learned29/touch.json --timing manifests/tempo30.json --output "$work/run"
+uv run --locked python -m cooking.touch --model local/baseline/cutting_v43/learned29/touch.json --timing manifests/tempo30.json --output "$work/run"
 MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/evaluation" --contact-view
 ```
 
@@ -123,11 +123,11 @@ MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/eval
 
 ## 29 号左手学习调力
 
-本机播放用 `ffplay -an -loop 0 local/outputs/learned29/evaluation/contact.mp4`。观察首次换位后的第 14 秒。以下命令复用 28 号请求和已保存的调力网络，用相同模型和 MCUT 重新计算。输出到新目录。
+本机播放用 `ffplay -an -loop 0 local/research/experiments/learned29/evaluation/contact.mp4`。观察首次换位后的第 14 秒。以下命令复用 28 号请求和已保存的调力网络，用相同模型和 MCUT 重新计算。输出到新目录。
 
 ```bash
 work=$(mktemp -d)
-uv run --locked python -m cooking.touch --model local/outputs/learned29/touch.json --output "$work/run"
+uv run --locked python -m cooking.touch --model local/baseline/cutting_v43/learned29/touch.json --output "$work/run"
 MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/evaluation" --contact-view
 ```
 
@@ -136,7 +136,7 @@ MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/eval
 如需重训，先准备 28 号的 PyTorch 环境和本机 touch.json 的 sources 所列 16 份轨迹。使用以下命令。Ctrl+C 可终止。
 
 ```bash
-PYTHONPATH=local/learning/torch_cpu uv run --locked python -m cooking.touch
+PYTHONPATH=local/runtime/learning/torch_cpu uv run --locked python -m cooking.touch
 ```
 
 ## 28 号神经网络模仿与残差 PPO
@@ -144,23 +144,23 @@ PYTHONPATH=local/learning/torch_cpu uv run --locked python -m cooking.touch
 先准备 27 号的 MuJoCo、MCUT 和资产。仅播放或用保存的权重执行无需 PyTorch。样本已保存在本机。以下命令播放 28 号，再用同一组权重和种子从头计算九刀。
 
 ```bash
-ffplay -an -loop 0 local/outputs/retest28/sample/evaluation/contact.mp4
+ffplay -an -loop 0 local/research/experiments/retest28/sample/evaluation/contact.mp4
 work=$(mktemp -d)
-uv run --locked python -m cooking.coupled local/outputs/learning28/sample.json --output "$work/run"
+uv run --locked python -m cooking.coupled local/baseline/cutting_v43/learning28/sample.json --output "$work/run"
 MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/evaluation" --contact-view
 ```
 
-按 Q 退出播放器。初次重建或本机缺少 sample.json 时，需要先训练。本机训练依赖已在 `local/learning/torch_cpu`。新环境用以下命令安装到独立目录，不更改项目默认环境。版本对应本机 Linux 与 CPython 3.12。
+按 Q 退出播放器。初次重建或本机缺少 sample.json 时，需要先训练。本机训练依赖已在 `local/runtime/learning/torch_cpu`。新环境用以下命令安装到独立目录，不更改项目默认环境。版本对应本机 Linux 与 CPython 3.12。
 
 ```bash
-uv pip install --target local/learning/torch_cpu --index-url https://download.pytorch.org/whl/cpu --no-deps 'torch==2.14.1+cpu'
-uv pip install --target local/learning/torch_cpu filelock sympy networkx jinja2 setuptools
+uv pip install --target local/runtime/learning/torch_cpu --index-url https://download.pytorch.org/whl/cpu --no-deps 'torch==2.14.1+cpu'
+uv pip install --target local/runtime/learning/torch_cpu filelock sympy networkx jinja2 setuptools
 ```
 
-运行训练，在程序打印的新目录里查找 history.json 和 sample.json。可用 `--expert local/outputs/learning28/expert.npz` 跳过录制。Ctrl+C 可中断，已完成的轮次保留。
+运行训练，在程序打印的新目录里查找 history.json 和 sample.json。可用 `--expert local/research/experiments/learning28/expert.npz` 跳过录制。Ctrl+C 可中断，已完成的轮次保留。
 
 ```bash
-PYTHONPATH=local/learning/torch_cpu uv run --locked python -m cooking.ppo --seed 28 --workers 6 --batch 10 --rounds 4
+PYTHONPATH=local/runtime/learning/torch_cpu uv run --locked python -m cooking.ppo --seed 28 --workers 6 --batch 10 --rounds 4
 ```
 
 没有样本通过筛选时不会生成 sample.json。请求换种子或启用 `--greedy` 可能触发保护，此时检查 episode.json 的 reason，勿绕过检查。仅供仿真。
@@ -187,7 +187,7 @@ uv run --locked python -m cooking.retime --seed 26 --iterations 3 --population 8
 
 ## 26 号定节拍九刀
 
-已有视频用 `ffplay -an -loop 0 local/outputs/cadence26/evaluation/contact.mp4`。看第 14–19 秒的首次换指。下面的命令用保存的策略重新计算，再导出三视角。需与 24 号相同的模型、MCUT 和 EGL 环境。
+已有视频用 `ffplay -an -loop 0 local/research/experiments/cadence26/evaluation/contact.mp4`。看第 14–19 秒的首次换指。下面的命令用保存的策略重新计算，再导出三视角。需与 24 号相同的模型、MCUT 和 EGL 环境。
 
 ```bash
 work=$(mktemp -d)
@@ -203,13 +203,13 @@ MUJOCO_GL=egl uv run --locked python -m cooking.cutting --replay "$work/run/eval
 
 ```bash
 uv run --locked python -m cooking.learning --workers 6 --iterations 3 --seed 26
-uv run --locked python -m cooking.learning --policy local/outputs/learning25/selected.json
+uv run --locked python -m cooking.learning --policy local/research/experiments/learning25/selected.json
 ```
 
-若已有示范，训练时可加 `--expert local/outputs/learning25/expert.npz`。普通 rollout.npz 缺少控制指令。查看 summary.json 的 improved，只有同时达标才替换克隆策略。Ctrl+C 可停止训练，未完成的目录不能用作验收。25 号录像供比较最快候选的精度代价。
+若已有示范，训练时可加 `--expert local/research/experiments/learning25/expert.npz`。普通 rollout.npz 缺少控制指令。查看 summary.json 的 improved，只有同时达标才替换克隆策略。Ctrl+C 可停止训练，未完成的目录不能用作验收。25 号录像供比较最快候选的精度代价。
 
 ```bash
-ffplay -an -loop 0 local/outputs/learning25/validation-7/contact.mp4
+ffplay -an -loop 0 local/research/experiments/learning25/validation-7/contact.mp4
 ```
 
 ## 24 号组内连续跟刀

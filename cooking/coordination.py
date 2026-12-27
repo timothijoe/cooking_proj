@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .assets import OUTPUTS, PROJECT
+from .assets import CUTTING, PROJECT
 from .coupled import Coupled, layers, predict
 from .cutting.guided import HOVER
 from .cutting.run import dual, save
@@ -50,11 +50,11 @@ def read(path):
 
 
 def baseline():
-    req = read(OUTPUTS / "learning28/sample.json")
+    req = read(CUTTING / "learning28/sample.json")
     return {
         "policy": configure_timing(req["policy"], read(PROJECT / "manifests/tempo34.json")),
         "seed": req["seed"],
-        "touch": read(OUTPUTS / "learned29/touch.json"),
+        "touch": read(CUTTING / "learned29/touch.json"),
         "profile": read(PROJECT / "manifests/hand31.json"),
         "actions": [asdict(a) for a in ACTIONS],
     }

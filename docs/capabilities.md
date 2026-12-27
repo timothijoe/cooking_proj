@@ -4,6 +4,7 @@
 
 | 任务 | 模块和选项 | 证据 | 限制与详情 |
 |---|---|---|---|
+| 真机与遥操作 | `cooking.real`、`ros2/arm_delta_cmd` | 手柄控制逻辑测试、11 段灵巧手腕指协同记录回放 | [离线复验](../tutorials/omi_offline.md)，未验证真机带刀切割 |
 | 单手扶持、退腕、移指 | `cooking` | 测试、无窗口、Viewer 开窗 | [平底土豆，三种高度](agent/simulation/evolution/regrasp.md) |
 | 无特权接触输入倒手 | `cooking.proprio_regrasp` | 八组闭环运行、真实载荷独立验收、评估通道篡改复核 | [39 号](design/proprioceptive-regrasp.md)，监督学习负载代理，未重训整套切菜 PPO |
 | 无真实接触力反馈的九刀与倒手 | `cooking.proprio_cutting` | 原版配对、基准九刀、五个留出种子、零审计隔离复核 | [40 号](design/proprioceptive-cutting.md)，瞬时载荷和弱接触漏判尚未解决 |
@@ -27,6 +28,7 @@
 | 34 号刀具提速 | `cooking.touch` 配合 tempo34.json 与 33 号左手参数 | 复算轨迹、十个底层种子 | [固定样本每刀 1.86 秒](agent/cutting/chronicles/2026-12-24-faster-knife.md)，额外复测九次完成 |
 | 35 与 35a 逐刀调速 | `cooking.coordination` | 五轮训练、最大概率动作与两种抽样复测 | [末轮策略](agent/cutting/chronicles/2026-12-24-coordination.md)在十个底层种子中六次完成，均未通过节拍筛选 |
 | 预摆 1–16 片 | `cooking.cutting --batch 16` | 测试、无窗口、录像 | [夹具和示意刀](agent/cutting/evolution/topology.md) |
+| 双手九刀与落片 | `bash cooking/fastcut/swapped.sh` | Isaac 左刀右扶，九片倾倒 | [运动学刀路与动态切片](agent/fastcut/evolution/natural-tilt.md) |
 | 原生 16 片 | `cooking.fastcut` | Isaac 原生仿真与 RTX 录像 | [非机器人任务](agent/fastcut/evolution/native.md) |
 | 增量更新耗时 | `cooking.fastcut --benchmark` | 70 个事件 | [受控负载](agent/fastcut/evolution/latency.md) |
 | 模型与厨具 | 工程外共享库、本地实体包 | 文件哈希、单体、组合仿真 | [型号](agent/assets/evolution/library.md)和[几何](agent/assets/evolution/utensils.md) |

@@ -7,13 +7,13 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from .assets import ROOT
+from .assets import HANDS, ROOT
 
 
 @dataclass(frozen=True)
 class Models:
     arm: Path = ROOT / "MarvinCCS/marvin_final_fixed.xml"
-    hand: Path = ROOT / "wuji-description/hand2/hand2_beta2/body/mjcf/left_with_mount.xml"
+    hand: Path = HANDS / "wuji-description/hand2/hand2_beta2/body/mjcf/left_with_mount.xml"
     mount_pos: str = "-0.00030011 0.003 0.0665"
     mount_quat: str = "0 1 -1 0"
 

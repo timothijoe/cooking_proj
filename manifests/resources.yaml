@@ -1,10 +1,10 @@
 version: 1
-as_of: '2026-12-24'
+as_of: '2026-12-28'
 resources:
 - id: marvin
   purpose: M6-S 双臂 689
   source: ../robotic_utils/MarvinCCS
-  target: local/assets/MarvinCCS
+  target: local/essential/core/robots/MarvinCCS
   required_for:
   - regrasp
   - slicing
@@ -14,7 +14,7 @@ resources:
 - id: beta2
   purpose: 二代手 Beta 2
   source: ../robotic_utils/wuji-description
-  target: local/assets/wuji-description
+  target: local/essential/core/hands/wuji-description
   required_for:
   - regrasp
   - slicing
@@ -24,7 +24,7 @@ resources:
 - id: legacy
   purpose: 旧模型与场景
   source: 11 月工程 local/assets/robot_assets
-  target: local/assets/robot_assets
+  target: local/essential/extended/robots/robot_assets
   required_for: []
   recover: 从可信快照按目录恢复
   probe: mujoco/right_chopping_scene.xml
@@ -32,19 +32,19 @@ resources:
 - id: tianji
   purpose: 天机 SDK 参考
   source: ../robotic_utils/TJ_FX_ROBOT_CONTRL_SDK
-  target: local/vendor/TJ_FX_ROBOT_CONTRL_SDK
+  target: vendor/archive/legacy_v1/TJ_FX_ROBOT_CONTRL_SDK
   required_for: []
   recover: 按厂商目录恢复，无需启动设备程序
 - id: wuji
   purpose: Wuji 工具集
   source: ../robotic_utils/wuji-technology
-  target: local/vendor/wuji-technology
+  target: vendor/archive/legacy_v1/wuji-technology
   required_for: []
   recover: 复制所需工具和一代模型来源，保留许可
 - id: mcut
   purpose: 运行时几何分割
   source: https://github.com/cutdigital/mcut/tree/047d75ffe6e33ede572cb25217047a4756188401
-  target: local/vendor/mcut
+  target: vendor/essential/core/mcut
   required_for:
   - slicing
   - mixed750
@@ -56,7 +56,7 @@ resources:
 - id: arm750
   purpose: 左右臂和末端接口
   source: ../robotic_utils/models/arms/marvin_m6lite/750/hand_interface
-  target: local/assets/m6lite750/arms
+  target: local/essential/core/robots/m6lite750/arms
   required_for:
   - mixed750
   recover: 复制左右臂完整子树，不能混用 standard
@@ -65,7 +65,7 @@ resources:
 - id: glove
   purpose: 左手套版，含网格和伺服
   source: ../robotic_utils/models/hands/wuji_hand_2_2/2026.12.21/wuji_hand2_2_description
-  target: local/assets/m6lite750/wuji_hand2_2_description
+  target: local/essential/core/robots/m6lite750/wuji_hand2_2_description
   required_for:
   - mixed750
   recover: 复制完整模型包及上级 LICENSE 至相邻 WUJI-LICENSE
@@ -73,8 +73,8 @@ resources:
   sha256: b2a97e60732fa900dd250f1b9a35465bf1b47e26d6409f4e6c5b93a7b75fe264
 - id: right_hand
   purpose: 一代右手
-  source: local/vendor/wuji-technology/wuji-description/hand/body
-  target: local/assets/m6lite750/wuji1
+  source: vendor/archive/legacy_v1/wuji-technology/wuji-description/hand/body
+  target: local/essential/core/robots/m6lite750/wuji1
   required_for:
   - mixed750
   recover: 复制原厂 body 子树和 wuji-description/LICENSE
@@ -83,7 +83,7 @@ resources:
 - id: cleaver
   purpose: 原尺寸刀具
   source: ../robotic_utils/models/tools/kitchen/v1/cleaver
-  target: local/assets/m6lite750/cleaver
+  target: local/essential/core/robots/m6lite750/cleaver
   required_for:
   - mixed750
   recover: 保留 GLB 及毫米 STL，首次装配生成本地缓存
@@ -92,7 +92,7 @@ resources:
 - id: guard
   purpose: 中指护具
   source: ../robotic_utils/models/tools/kitchen/v1/finger_guard
-  target: local/assets/m6lite750/finger_guard
+  target: local/essential/core/robots/m6lite750/finger_guard
   required_for:
   - mixed750
   recover: 复制 V1，不预先缩放 STL
@@ -101,7 +101,7 @@ resources:
 - id: reference
   purpose: V1 三轮参考和历史策略
   source: 11 月工程 local/inputs/hand_first_v1
-  target: local/inputs/hand_first_v1
+  target: local/research/datasets/hand_first_v1
   required_for: []
   recover: 按快照恢复并核对 reference.json 中的来源哈希
   probe: policy.zip
@@ -109,7 +109,7 @@ resources:
 - id: recording
   purpose: 200 Hz 参考录制
   source: 11 月工程 local/data/recordings
-  target: local/data/recordings
+  target: local/research/recordings
   required_for: []
   recover: 从备份恢复，保持录制来源与权限
   probe: recorded_hand_guarded_chop_200hz_latest.npz
@@ -117,7 +117,7 @@ resources:
 - id: outputs
   purpose: 20 号展示和原始数据
   source: 本机 19 号动作与 20 号机位
-  target: local/outputs/m6lite750_front
+  target: local/research/experiments/m6lite750_front
   required_for:
   - replay20
   recover: 从快照 work/local/outputs 恢复相同目录及模型
@@ -139,11 +139,11 @@ resources:
   required_for: []
   recover: 恢复原软件及软链接目标，历史渲染还需旧脚本和 OptiX
 additional_checks:
-  local/assets/m6lite750/arms/right/mjcf/arm.xml: 28b9bc94336abe4085ef273dce0925401c7aebf2e4d19fcd26082834d55a25a9
-  local/assets/m6lite750/cleaver/cleaver_mm.stl: eb4a52f00bdcd7bc68be01600c21e41860ed9e3697e1b0f603b944218b180af7
-  local/assets/m6lite750/wuji_hand2_2_description/mjcf/left_with_glove.xml: 6834a5e25ec390fbd8d03c77fbb71990625c23724c9241b10844d0e4ea5733f7
-  local/inputs/hand_first_v1/reference_3cycles/reference.npz: 00c04f8b351258378ac0633a20d7540b1e65776aed8ad343e06547422fb35ea4
-  local/outputs/m6lite750_front/demo.mp4: 648cfa43887d677bc33d2b84586acfec92d43ffd1fad958fc508aadf1685284b
-  local/outputs/m6lite750_front/display.xml: 208c6241c390aa217beecefea3c092a2ca8ba27c1e40e31a05e8827641342f78
-  local/outputs/m6lite750_front/report.json: b6e895314d7929e189639dc532229d7b85b329057e962b6291c529d329c939fe
-  local/outputs/m6lite750_front/grip_check.json: fac6e234b275b95bb7bb4e2fbab2068f4fbe2b1e92d3105885d53dec111678d1
+  local/essential/core/robots/m6lite750/arms/right/mjcf/arm.xml: 28b9bc94336abe4085ef273dce0925401c7aebf2e4d19fcd26082834d55a25a9
+  local/essential/core/robots/m6lite750/cleaver/cleaver_mm.stl: eb4a52f00bdcd7bc68be01600c21e41860ed9e3697e1b0f603b944218b180af7
+  local/essential/core/robots/m6lite750/wuji_hand2_2_description/mjcf/left_with_glove.xml: 6834a5e25ec390fbd8d03c77fbb71990625c23724c9241b10844d0e4ea5733f7
+  local/research/datasets/hand_first_v1/reference_3cycles/reference.npz: 00c04f8b351258378ac0633a20d7540b1e65776aed8ad343e06547422fb35ea4
+  local/research/experiments/m6lite750_front/demo.mp4: 648cfa43887d677bc33d2b84586acfec92d43ffd1fad958fc508aadf1685284b
+  local/research/experiments/m6lite750_front/display.xml: 208c6241c390aa217beecefea3c092a2ca8ba27c1e40e31a05e8827641342f78
+  local/research/experiments/m6lite750_front/report.json: b6e895314d7929e189639dc532229d7b85b329057e962b6291c529d329c939fe
+  local/research/experiments/m6lite750_front/grip_check.json: fac6e234b275b95bb7bb4e2fbab2068f4fbe2b1e92d3105885d53dec111678d1

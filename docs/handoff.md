@@ -1,4 +1,31 @@
-# 新机器恢复交接单：43 号切菜与食材 V4
+# 新机器恢复交接单
+
+## Version 02 交接
+
+已装资产先用 `python3 tools/asset_versions.py status` 查看各层 ID，按[增量教程](../tutorials/asset_updates.md)只传变化。若另一台机器已有旧版平铺资产，可在更新源码后本地转换，不必重传模型。
+
+首次安装从项目根的 `local/transfer/version_02_layers/` 选包。每个 `.tar.gz` 都要带上同名 `.sha256`，整目录交接时附上 `index.json`、`SHA256SUMS` 和说明文件。当前分支基于 `118cbcd`，该提交早于整合改动。没有匹配工作树时使用 `source_v02.tar.gz`，其中源码和文档以打包时为准。
+
+| 需要做的事 | 要带的资产 | 压缩后合计 |
+|---|---|---:|
+| 复算右刀、豆腐、左刀轨迹或载入 V7 | `simulation_v02` | 132.50 MB |
+| 单独复验真机与遥操作的历史记录 | `teleop_v02` | 21.25 MB |
+| 同时开发上面两项 | 两个主包 | 153.75 MB |
+| 在仿真基础上编辑备菜台、完整手模或 V5 展示资产 | `simulation_v02` + `models_v02` | 698.48 MB |
+| 在仿真基础上复核训练样本或工作站拟合输入 | `simulation_v02` + `research_v02` | 433.15 MB |
+| 恢复全部选定输入 | 四个资产包 | 1,020.38 MB |
+
+表中另计源码，实际字节数见 index.json。完整目录含源码、各包、索引和校验文件，约 1.024 GB。SDK、实拍图像和现场记录仅交接至授权设备。
+
+1. 在目标机器上按[换机教程](../tutorials/migrate.md#version-02)校验所选包，在空目录准备源码，逐包运行 `python3 tools/local_bundle.py restore`。旧 dec27 运行包与新包有重叠，分开恢复。
+2. 重建 [Python 与仿真环境](../tutorials/environment_setup.md)，清除旧机器的模型路径覆盖。目标机器无需 `old_local/`、`runs`、数据盘帧缓存或旧虚拟环境。Isaac Sim、FFmpeg 和可选训练依赖按需安装。
+3. 核对[独立恢复验收项](agent/assets/chronicles/2026-12-28-bundles.md)。仿真验收看九刀与豆腐报告。真机与遥操作按[离线流程](../tutorials/omi_offline.md)复验，设备标定需另行核实。
+
+若机器上已恢复两个分层主包，补齐所有新增 essential 文件只需加 `models_v02`。[资产差异](agent/assets/evolution/migration.md#相比-tj-增加的模型)列出具体型号、格式与大小。视频、原始备份和完整历史实验按需另存。
+
+## 以下为旧版 c472411a 的归档说明
+
+仅在恢复对应旧源码时使用。下表链接指向 Version 02 归档，原机命令和包校验值保留。
 
 这份文档是交接总入口，按顺序执行即可。资产包不内嵌进 Markdown，放在文档旁，通过下表链接访问。下面按 **Ubuntu 22.04/24.04、x86_64、Bash** 编写；已做本机异目录恢复验证，尚未验证其他系统或真机。
 
@@ -12,13 +39,13 @@
 
 | 文件 | 大小/用途 | 是否必需 |
 |---|---|---|
-| [runtime-minimal.tar.gz](../local/transfer/minimal-v43-food-v4/runtime-minimal.tar.gz) | 60.53 MB；运行模型、权重、标定、少量参考指令、MCUT | 是 |
-| [runtime-minimal.tar.gz.sha256](../local/transfer/minimal-v43-food-v4/runtime-minimal.tar.gz.sha256) | 运行包校验值，必须与包同目录 | 是 |
-| [videos-optional.tar.gz](../local/transfer/minimal-v43-food-v4/videos-optional.tar.gz) | 18.12 MB；两段 43 号视频和一段豆腐 V4 视频 | 否 |
-| [videos-optional.tar.gz.sha256](../local/transfer/minimal-v43-food-v4/videos-optional.tar.gz.sha256) | 视频包校验值 | 拷视频时需要 |
-| [PACKAGE_INDEX.json](../local/transfer/minimal-v43-food-v4/PACKAGE_INDEX.json) | 版本、精确字节数和哈希 | 建议一起拷 |
-| [verification.json](../local/transfer/minimal-v43-food-v4/verification.json) | 原机的异目录恢复验证记录 | 建议一起拷 |
-| [runtime-manifest.json](../local/transfer/minimal-v43-food-v4/runtime-manifest.json)、[videos-manifest.json](../local/transfer/minimal-v43-food-v4/videos-manifest.json) | 逐文件清单 | 按需查看 |
+| [runtime-minimal.tar.gz](../local/archive/previous/transfer/minimal-v43-food-v4/runtime-minimal.tar.gz) | 60.53 MB；运行模型、权重、标定、少量参考指令、MCUT | 是 |
+| [runtime-minimal.tar.gz.sha256](../local/archive/previous/transfer/minimal-v43-food-v4/runtime-minimal.tar.gz.sha256) | 运行包校验值，必须与包同目录 | 是 |
+| [videos-optional.tar.gz](../local/archive/previous/transfer/minimal-v43-food-v4/videos-optional.tar.gz) | 18.12 MB；两段 43 号视频和一段豆腐 V4 视频 | 否 |
+| [videos-optional.tar.gz.sha256](../local/archive/previous/transfer/minimal-v43-food-v4/videos-optional.tar.gz.sha256) | 视频包校验值 | 拷视频时需要 |
+| [PACKAGE_INDEX.json](../local/archive/previous/transfer/minimal-v43-food-v4/PACKAGE_INDEX.json) | 版本、精确字节数和哈希 | 建议一起拷 |
+| [verification.json](../local/archive/previous/transfer/minimal-v43-food-v4/verification.json) | 原机的异目录恢复验证记录 | 建议一起拷 |
+| [runtime-manifest.json](../local/archive/previous/transfer/minimal-v43-food-v4/runtime-manifest.json)、[videos-manifest.json](../local/archive/previous/transfer/minimal-v43-food-v4/videos-manifest.json) | 逐文件清单 | 按需查看 |
 
 压缩包没有上传 GitHub；上述资产链接在原机文档或交接目录副本中使用。新机器须先收到文件，不能只克隆代码。运行包的 SHA-256 为：
 

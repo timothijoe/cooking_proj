@@ -1,12 +1,14 @@
 # 备菜台与 Wuji 两代左右手
 
-**看四只手**，打开 `/home/linux/chop_wok_ws/prep_station_v1/isaac_sim/wuji_four_hands/preview/FourHands.mp4`。从左到右是一代左手、一代右手、二代左手、二代右手。第 0 秒看手背，第 2 秒看侧面，第 4 秒看掌面，第 6 秒看拇指侧。
+**看四只手**，打开 `local/essential/extended/hands/wuji_four_hands/preview/FourHands.mp4`。从左到右是一代左手、一代右手、二代左手、二代右手。第 0 秒看手背，第 2 秒看侧面，第 4 秒看掌面，第 6 秒看拇指侧。
 
-**恢复整个工程**，见 [2026-12-25 17:33 保存点](../chronicles/2026-12-25-prep-station.md)。模型和录像保存在本机独立工程，Git 仓库只记录索引与验证方法。
+**恢复整个工程**，见 [2026-12-25 17:33 保存点](../chronicles/2026-12-25-prep-station.md)。Version 02 另已在项目内恢复模型和录像。
+
+换机时，运行切菜所需的四个手套 GLB 已含在仿真包中。若要编辑独立四手或备菜台场景，另加[扩展模型包](migration.md)。本机的 MP4 预览链接和历史 ZIP 不随模型包迁移。
 
 ## 选哪个文件
 
-以下路径相对 `/home/linux/chop_wok_ws/prep_station_v1/isaac_sim/`。通过 SSH 工作时，这些文件位于远程主机。
+四手展示工程相对 `local/essential/extended/hands/`，场景路径相对 `local/essential/extended/environments/`，原始 ZIP 位于 `local/archive/previous/versions/`。
 
 | 用途 | 文件或目录 | 使用方式 |
 |---|---|---|

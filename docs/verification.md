@@ -1,5 +1,25 @@
 # 基线与证据
 
+[Version 02 本机复验](agent/assets/chronicles/2026-12-28-restore.md)记录双仿真与腕指回放。[空目录复验](agent/assets/chronicles/2026-12-28-bundles.md)核对主包独立运行与四包合并。[TJ 资产对照](agent/assets/chronicles/2026-12-28-essential-diff.md)按相对路径和 SHA-256 检查原始文件、新增模型与重复内容。
+
+[灵巧手腕指协同离线复核](agent/replay/chronicles/omi-wrist-2026-12-27.md)涵盖 13,146 个采样点。[指标定义与适用范围](agent/replay/evolution/omi-wrist.md)区分腕部跟踪、手指动力学和模型推算的指尖偏差。
+
+[核心资源分层后的本地仿真与异目录复验](agent/assets/chronicles/resource-layout-2026-12-27.md)覆盖 43 号、豆腐 V4、Isaac 两刀、左刀重定向与 V7 加载。
+
+## 左刀九刀验收
+
+下表保留 2026-12-27 原机 `run-20261227-212426` 的结果。此节文件链接指向 12 月 28 日同一刀路的复验文件，见[本机报告](../local/research/experiments/wuji21-symmetric/run-20261228-001101/report.json)。[源码及输入归档](agent/interfaces/local-resources.md#左刀九刀归档)记录未提交脚本。此次整理复核已有产物，未重跑 Isaac。
+
+| 核验项 | 保留版结果 |
+|---|---|
+| 分工与换位 | 左 Wuji1 持刀，右 Wuji2.2 倒手 3 次，每次三指的 ΔY 均 < −5 mm。`sweep_mm=0`。 |
+| 切断 | 从 0 计帧，依次为 163、207、250、296、340、384、429、473、517。切面 Y 依次为 54.80、50.12、46.89、41.85、36.92、33.55、28.63、23.32、20.05 mm。 |
+| 几何与倾倒 | 9 片加 1 块余料，网格均闭合，相对体积误差 < 10⁻⁶。每片末帧位移 > 5 mm，倾角 ≥ 60° 且在板内。见[判据与局限](agent/fastcut/evolution/natural-tilt.md)。 |
+| 护指器 | [交点记录](../local/research/experiments/wuji21-symmetric/run-20261228-001101/guard_contact.json)有 199 个非空主片样本，9 个切断帧全部非空。 |
+| 录像 | [八段 MP4](agent/replay/evolution/display.md#左刀三视角)均由 FFmpeg 完整解码至 `progress=end`。全景调整前后对照 `run-20261227-211443`，刚体轨迹与 A 点 JSON 分别逐字节相同。 |
+
+[运行日志](../local/research/experiments/wuji21-symmetric/run-20261228-001101.log)有插值缺相邻样本、删除旧碰撞体使 PhysX 张量视图失效的警告。脚本在切分后重建刀具视图并检查逐帧刚体数和位姿有效性。原机归档时 32 项 SHA-256 一致，九片从生成帧到第 549 帧的位姿记录均连续。证据覆盖单样本仿真和离线回放。没有 GUI 操作、真机运动、握刀力闭环或跨样本成功率验证。
+
 ## 20 号保存点
 
 - 上海时间 2026-12-24，分支 `chop_wok_version_01_branch`。基线 `2cc5bdb5c4587692d12b22ea5c01dbd439fa8c70` 只跟踪原三文件。整理时实现尚未提交，随后 20 号基线以 `fc61500` 提交并推送。文档编写前的独立保存点是 `../bak/chop_wok_20_20261224_0216/`。
@@ -28,7 +48,7 @@
 
 ## 22 号三次退腕后移指
 
-2026-12-24 在同一台机器复算。命令见[教程](../tutorials/cutting.md)。下表使用 `local/outputs/m6lite750_anchor22_*` 中的 report.json。目录后缀为换位目标除以三，首刀端头不计入八个相邻切面间距。
+2026-12-24 在同一台机器复算。命令见[教程](../tutorials/cutting.md)。下表使用 `local/research/experiments/m6lite750_anchor22_*` 中的 report.json。目录后缀为换位目标除以三，首刀端头不计入八个相邻切面间距。
 
 | 每组指尖换位目标 | 目录后缀 | 九刀最大指尖漂移 | 土豆中心线间距范围 | 入料下刀阶段刀面受力占比 |
 |---|---|---|---|---|
@@ -44,7 +64,7 @@
 
 ## 23 号三视角展示版本
 
-2026-12-24 复核[阶段版本](agent/replay/chronicles/2026-12-24-version-23.md)。目录为 `local/outputs/m6lite750_anchor22_4.25/`。22 号全景与 23 号三视角共用以下三份输入，各自与 `local/outputs/anchor22_verify/` 下已有的独立复算文件逐字节相同。
+2026-12-24 复核[阶段版本](agent/replay/chronicles/2026-12-24-version-23.md)。目录为 `local/research/experiments/m6lite750_anchor22_4.25/`。22 号全景与 23 号三视角共用以下三份输入，各自与 `local/research/experiments/anchor22_verify/` 下已有的独立复算文件逐字节相同。
 
 | 输入文件 | SHA-256 |
 |---|---|
@@ -63,25 +83,25 @@ find cooking -type f -name '*.py' -print0 | LC_ALL=C sort -z | xargs -0 sha256su
 
 ## 24 号连续跟刀
 
-`uv run --locked python -m cooking.cutting --continuous --contact-view` 对应本机 `local/outputs/m6lite750_flow24/`。九刀十块。三视角视频 1,048 帧、25 fps、41.92 s，桌面副本与来源一致。用两个版本的 display.xml 与 rollout.npz 逐帧恢复刃口和护指器位置，独立复算六段衔接的最大反向位移和间隙，与 24 号报告吻合。[对比数据与时间窗口](agent/cutting/chronicles/2026-12-24-continuous.md)。
+`uv run --locked python -m cooking.cutting --continuous --contact-view` 对应本机 `local/research/experiments/m6lite750_flow24/`。九刀十块。三视角视频 1,048 帧、25 fps、41.92 s，桌面副本与来源一致。用两个版本的 display.xml 与 rollout.npz 逐帧恢复刃口和护指器位置，独立复算六段衔接的最大反向位移和间隙，与 24 号报告吻合。[对比数据与时间窗口](agent/cutting/chronicles/2026-12-24-continuous.md)。
 
 `uv run --locked pytest -q` 共 16 项通过。新增回归检查第一次和第二次提刀后连续跟随、第三刀后高位让刀、三指支撑、刀面重新接触与组内反向位移。未验证其他食材和真机。
 
 ## 25 号学习可行性
 
-[学习实验结果](agent/cutting/chronicles/2026-12-24-learning.md)使用 24 号场景，未连接真机。按阶段运行了示范录制、拟合、策略搜索、候选复测和结果汇总。用最终的 `--policy` 入口加载 `local/outputs/learning25/selected.json`，重算的 rollout.npz 与 24 号逐字节一致。相同场景上的重复验证不能推断独立工况下的成功率。
+[学习实验结果](agent/cutting/chronicles/2026-12-24-learning.md)使用 24 号场景，未连接真机。按阶段运行了示范录制、拟合、策略搜索、候选复测和结果汇总。用最终的 `--policy` 入口加载 `local/research/experiments/learning25/selected.json`，重算的 rollout.npz 与 24 号逐字节一致。相同场景上的重复验证不能推断独立工况下的成功率。
 
 `uv run --locked pytest -q` 共 19 项通过。新增测试覆盖独立示例的参数拟合与数据切分、回报对采样分布的影响、速度与误差筛选。25 号视频为最快候选的三视角回放，959 帧、25 fps、38.36 s。候选仿真用时 38.34 s。桌面副本已按内容比对。
 
 ## 26 号定节拍复算
 
-按[26 号实验记录](agent/cutting/chronicles/2026-12-24-cadence.md)分阶段汇总。策略搜索保存在 `local/outputs/learning26/`，标定原始数据在 `local/outputs/learn26pilot/`。通过 `--policy manifests/cadence26.json` 重新运行的 `cadence26/evaluation/rollout.npz` 与标定入选轨迹逐字节一致。未对其余候选全部重复运行。
+按[26 号实验记录](agent/cutting/chronicles/2026-12-24-cadence.md)分阶段汇总。策略搜索保存在 `local/research/experiments/learning26/`，标定原始数据在 `local/research/experiments/learn26pilot/`。通过 `--policy manifests/cadence26.json` 重新运行的 `cadence26/evaluation/rollout.npz` 与标定入选轨迹逐字节一致。未对其余候选全部重复运行。
 
 从记录中分别提取 CUT_DOWN 的首帧和 SPLIT 事件。两者均有九个时刻，各自八个间隔均为 3.75 s。每刀下行 105 个控制步，含底部保持。第一次换指从 15.63 s 开始，重新落指后第 4 刀于 17.33 s 开始下降、18.37 s 切开。三次 RELEASE_MOVE 中刃口最低点距台面约 84 mm。视频为 973 帧、25 fps、38.92 s，仿真时间为 38.90 s。仅同场景复算，无法外推到其他尺寸或真机。
 
 ## 27 号动作提速
 
-[时间参数学习记录](agent/cutting/chronicles/2026-12-24-retime.md)使用两批完整九刀搜索。原始记录在 `local/outputs/learning27/` 和 `local/outputs/retime27/`。按记录的采样种子与真实试验回报复算，策略分布和训练记录一致。首选参数单独重算的九刀指标与训练记录一致，轨迹保存于 `local/outputs/fast27a/evaluation/`。原速视频 835 帧、25 fps、33.40 s，桌面副本已逐字节比对。
+[时间参数学习记录](agent/cutting/chronicles/2026-12-24-retime.md)使用两批完整九刀搜索。原始记录在 `local/research/experiments/learning27/` 和 `local/research/experiments/retime27/`。按记录的采样种子与真实试验回报复算，策略分布和训练记录一致。首选参数单独重算的九刀指标与训练记录一致，轨迹保存于 `local/research/experiments/fast27a/evaluation/`。原速视频 835 帧、25 fps、33.40 s，桌面副本已逐字节比对。
 
 SPLIT 时刻为 6.85、9.99、13.13、16.27、19.41、22.55、25.69、28.83、31.97 秒。每组第三刀之后移指。最大指尖漂移 0.556 mm，组内最大回撤 0.0224 mm。没有跨食材、跨设备或真机验证。
 
@@ -89,7 +109,7 @@ SPLIT 时刻为 6.85、9.99、13.13、16.27、19.41、22.55、25.69、28.83、31
 
 27 号[本地快照](agent/replay/chronicles/2026-12-24-checkpoint27.md)约 420 MB。Git bundle 和清单校验通过。work 内共 1,569 个文件，独立加载 54 轴模型、3,346 条轨迹记录与快照的 MCUT 共享库。
 
-28 号[主实验](agent/cutting/chronicles/2026-12-24-residual-ppo.md)在 `local/outputs/learning28/`。用 PyTorch 2.14.1+cpu 重算两张模仿网络，并按原始观测、行动和回报重放四轮 PPO 更新，导出的权重逐项一致。独立复算入选样本至 `local/outputs/retest28/sample/`，轨迹与 round1/9 相同。十个额外种子为 53000–53009。入选视频为 826 帧、25 fps、33.04 s，与桌面副本一致。
+28 号[主实验](agent/cutting/chronicles/2026-12-24-residual-ppo.md)在 `local/research/experiments/learning28/`。用 PyTorch 2.14.1+cpu 重算两张模仿网络，并按原始观测、行动和回报重放四轮 PPO 更新，导出的权重逐项一致。独立复算入选样本至 `local/research/experiments/retest28/sample/`，轨迹与 round1/9 相同。十个额外种子为 53000–53009。入选视频为 826 帧、25 fps、33.04 s，与桌面副本一致。
 
 两个独立的辅助试验未用于主实验样本选择。加快升降的 `ppo28b` 三轮共 21 次均触发保护。基础周期改为 3.08 秒的 `ppo28c` 三轮共 24 次，3 次完成，没有更新后样本满足全部筛选条件。主实验和辅助试验均为同一台机器、同一食材。未连接真机。
 
@@ -101,35 +121,35 @@ SPLIT 时刻为 6.85、9.99、13.13、16.27、19.41、22.55、25.69、28.83、31
 
 ## 29 号左手调力和支撑判断
 
-[29 号记录](agent/cutting/chronicles/2026-12-24-learned-touch.md)对应本机 `local/outputs/learned29/`，额外十个种子保存在 `local/outputs/holdout29/`。16 份轨迹构成 6,162 条单指训练样本，重复训练权重相同。另用保存模型重新执行，`episode.json` 与 `evaluation/rollout.npz` 分别逐字节相同。首次换位结束前，28 号和 29 号前 1,421 帧的关节位置相同。
+[29 号记录](agent/cutting/chronicles/2026-12-24-learned-touch.md)对应本机 `local/research/experiments/learned29/`，额外十个种子保存在 `local/research/experiments/holdout29/`。16 份轨迹构成 6,162 条单指训练样本，重复训练权重相同。另用保存模型重新执行，`episode.json` 与 `evaluation/rollout.npz` 分别逐字节相同。首次换位结束前，28 号和 29 号前 1,421 帧的关节位置相同。
 
 固定种子三次放行，额外十次试验合计十二次放行，合计 15 次。逐次检查评分、当前载荷及随后 20 帧载荷，均未发现目标区间越界。不能由此估计其他场景的可靠性。第九刀后额外复核至第 20 帧，最终仿真 33.05 秒。三视角视频 827 帧、25 fps、33.08 秒。含可选 PyTorch 环境的 33 项测试通过。
 
 ## 30 号快速提刀与换指
 
-[固定样本的各段时间与复测](agent/cutting/chronicles/2026-12-24-fast-lift.md)来自 `local/outputs/tempo30b/evaluation/`。独立执行保存的时间参数，rollout.npz 与筛选样本逐字节一致。实测 9 次刃口从切开到台面上方 57 mm 的时间均为 0.25 秒。两次跨组节拍均为 2.20 秒。三次支撑预测后的 20 个实测步均满足三指载荷条件。额外复测在 `local/outputs/holdout30/`。视频 635 帧、25 fps、25.40 秒，已核对桌面副本。只验证本机仿真。
+[固定样本的各段时间与复测](agent/cutting/chronicles/2026-12-24-fast-lift.md)来自 `local/research/experiments/tempo30b/evaluation/`。独立执行保存的时间参数，rollout.npz 与筛选样本逐字节一致。实测 9 次刃口从切开到台面上方 57 mm 的时间均为 0.25 秒。两次跨组节拍均为 2.20 秒。三次支撑预测后的 20 个实测步均满足三指载荷条件。额外复测在 `local/research/experiments/holdout30/`。视频 635 帧、25 fps、25.40 秒，已核对桌面副本。只验证本机仿真。
 
 ## 31 号左手换指
 
-[试算与验证](agent/cutting/chronicles/2026-12-24-finger-transfer.md)使用 `local/outputs/hand31/` 与 `holdout31/`。入选配置独立复算后与试算的 rollout.npz 逐字节相同。三视角视频 634 帧、25 fps，原速 25.36 秒，桌面副本和源文件一致。附加惯量对照先复算原模型的 23 个控制步，最大关节位置误差为零，再切换厂商模型的附加惯量参数。39 项测试通过。
+[试算与验证](agent/cutting/chronicles/2026-12-24-finger-transfer.md)使用 `local/research/experiments/hand31/` 与 `holdout31/`。入选配置独立复算后与试算的 rollout.npz 逐字节相同。三视角视频 634 帧、25 fps，原速 25.36 秒，桌面副本和源文件一致。附加惯量对照先复算原模型的 23 个控制步，最大关节位置误差为零，再切换厂商模型的附加惯量参数。39 项测试通过。
 
 ## 32 号带压退腕
 
-[两次退腕对照](agent/cutting/chronicles/2026-12-24-loaded-retreat.md)在 `local/outputs/pressed32/`。用最终入口复算至 check_pressed32，rollout.npz 逐字节相同。两版的 FEED_GUARD 与 HOLD_GUARD 共 666 帧，32 号其中 324 帧为主动退腕。RELEASE_MOVE 仍为 42 帧。三视角视频 633 帧，32a 为首组 6.00–11.44 s 的原速对照，共 136 帧。两条视频均为 25 fps，桌面副本与源文件一致。
+[两次退腕对照](agent/cutting/chronicles/2026-12-24-loaded-retreat.md)在 `local/research/experiments/pressed32/`。用最终入口复算至 check_pressed32，rollout.npz 逐字节相同。两版的 FEED_GUARD 与 HOLD_GUARD 共 666 帧，32 号其中 324 帧为主动退腕。RELEASE_MOVE 仍为 42 帧。三视角视频 633 帧，32a 为首组 6.00–11.44 s 的原速对照，共 136 帧。两条视频均为 25 fps，桌面副本与源文件一致。
 
 ## 33 号带压退腕提速
 
-[33 号](agent/cutting/chronicles/2026-12-24-faster-loaded-retreat.md)位于 `local/outputs/pressed33/evaluation/`。正式入口的 rollout.npz 与 `local/outputs/pressed33_trials/36_185_0/rollout.npz` 逐字节一致，SHA-256 为 `6d4f29e94f1d01fffb898531c3129cae9754fa826e743fdb04d90fc5859aa56c`。与 32 号对比，FEED_GUARD 从 324 步缩到 216 步，9 次分割时刻相同，抬指换位仍共 42 步。额外种子保存在 holdout33。三视角 634 帧，原速同步对照 136 帧。含可选训练依赖的 46 项测试通过。
+[33 号](agent/cutting/chronicles/2026-12-24-faster-loaded-retreat.md)位于 `local/research/experiments/pressed33/evaluation/`。正式入口的 rollout.npz 与 `local/research/experiments/pressed33_trials/36_185_0/rollout.npz` 逐字节一致，SHA-256 为 `6d4f29e94f1d01fffb898531c3129cae9754fa826e743fdb04d90fc5859aa56c`。与 32 号对比，FEED_GUARD 从 324 步缩到 216 步，9 次分割时刻相同，抬指换位仍共 42 步。额外种子保存在 holdout33。三视角 634 帧，原速同步对照 136 帧。含可选训练依赖的 46 项测试通过。
 
 [33 号阶段复核](agent/cutting/chronicles/2026-12-24-version-33.md)按已有记录重新计算六次带压退腕的位移、用时和载荷。两版的主动退腕与到位保持均合计 666 个控制步。33 号与 33a 的帧数、桌面副本和[清单哈希](../manifests/videos.json)均已核对。控制时刻按轨迹采样，录像按 25 fps 取帧。
 
 ## 34 号刀具升降提速
 
-[刀速对比](agent/cutting/chronicles/2026-12-24-faster-knife.md)使用 `local/outputs/knife34/evaluation/`。正式入口和入选试算的 rollout.npz 逐字节一致。主动退腕和抬指换位累计分别为 216 和 42 步，与 33 号相同。到位保持由 450 步降到 342 步。额外种子位于 holdout34，固定目标诊断在 steady34pilot。三视角 562 帧，33、34 号原速对照 420 帧，均为 25 fps。视频与桌面副本一致，48 项测试通过。
+[刀速对比](agent/cutting/chronicles/2026-12-24-faster-knife.md)使用 `local/research/experiments/knife34/evaluation/`。正式入口和入选试算的 rollout.npz 逐字节一致。主动退腕和抬指换位累计分别为 216 和 42 步，与 33 号相同。到位保持由 450 步降到 342 步。额外种子位于 holdout34，固定目标诊断在 steady34pilot。三视角 562 帧，33、34 号原速对照 420 帧，均为 25 fps。视频与桌面副本一致，48 项测试通过。
 
 ## 35 号双手协同 PPO
 
-[实验记录](agent/cutting/chronicles/2026-12-24-coordination.md)的各路径以 `local/outputs/` 为起点。control35 与 knife34 的 rollout.npz 中七个数组逐项相等。训练原始回合与五次导出在 ppo35，逐轮最大概率测试为 greedy35_1 至 greedy35_5。recheck35 单独重算了 round2/4，全部 metrics 一致。pre35 和 post35 为调度器抽样的配对试验，holdout34、holdout35、finalhold35 为底层种子的配对试验。
+[实验记录](agent/cutting/chronicles/2026-12-24-coordination.md)的各路径以 `local/research/experiments/` 为起点。control35 与 knife34 的 rollout.npz 中七个数组逐项相等。训练原始回合与五次导出在 ppo35，逐轮最大概率测试为 greedy35_1 至 greedy35_5。recheck35 单独重算了 round2/4，全部 metrics 一致。pre35 和 post35 为调度器抽样的配对试验，holdout34、holdout35、finalhold35 为底层种子的配对试验。
 
 35 和 35a 的三视角录像为 1600 × 1020、25 fps，分别为 555 和 556 帧，完整解码通过。已核对桌面副本和[视频清单](../manifests/videos.json)。含训练依赖的 52 项测试通过，新增[逐刀调速测试](../tests/test_coordination.py)覆盖动作切换、同组锚点时序、奖励、间隔和 PPO 权重更新。
 
@@ -147,7 +167,7 @@ SPLIT 时刻为 6.85、9.99、13.13、16.27、19.41、22.55、25.69、28.83、31
 
 ## 2026-12-25 · 食材物理 V1
 
-[首轮试验](agent/cutting/chronicles/2026-12-25-food-physics.md)给出九种食材的 27 个切面、随机种子 42、土豆单参数对照、双臂九刀及中断结果。原 750 九刀路径在重构前后的报告、回放 XML、轨迹文件逐字节一致。默认环境全套测试 106 项通过，另两项依赖 Torch 的测试使用 `PYTHONPATH=local/learning/torch_cpu` 单独复验均通过。新增 [18 项食材测试](../tests/test_food.py)覆盖分层、空隙、切割不可逆、停止条件、滑移与参数复现等。尚无实物标定。
+[首轮试验](agent/cutting/chronicles/2026-12-25-food-physics.md)给出九种食材的 27 个切面、随机种子 42、土豆单参数对照、双臂九刀及中断结果。原 750 九刀路径在重构前后的报告、回放 XML、轨迹文件逐字节一致。默认环境全套测试 106 项通过，另两项依赖 Torch 的测试使用 `PYTHONPATH=local/runtime/learning/torch_cpu` 单独复验均通过。新增 [18 项食材测试](../tests/test_food.py)覆盖分层、空隙、切割不可逆、停止条件、滑移与参数复现等。尚无实物标定。
 
 ## 41 号弱接触、落指与可动黑色手套
 
@@ -159,14 +179,26 @@ SPLIT 时刻为 6.85、9.99、13.13、16.27、19.41、22.55、25.69、28.83、31
 
 ## 2026-12-26 · 食材物理 V4
 
-[三刀记录与固定压力对照](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md)对应 `local/outputs/food_physics_v4/tapered/{nominal,fine}/`。两组从首次贴刀起均有 9,577 个正法向力采样，零失联。换指期间至少两指支撑，三次下刀均保持三指支撑。加密网格最大局部压缩从固定压力对照的 12.50% 降到 11.94%，尚无实物损伤标定。验收见 [V4 回归测试](../tests/test_food_v4.py)，命令见[复算说明](agent/cutting/evolution/food-physics-v4.md#复算)。
+[三刀记录与固定压力对照](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md)对应 `local/research/experiments/food_physics_v4/tapered/{nominal,fine}/`。两组从首次贴刀起均有 9,577 个正法向力采样，零失联。换指期间至少两指支撑，三次下刀均保持三指支撑。加密网格最大局部压缩从固定压力对照的 12.50% 降到 11.94%，尚无实物损伤标定。验收见 [V4 回归测试](../tests/test_food_v4.py)，命令见[复算说明](agent/cutting/evolution/food-physics-v4.md#复算)。
 
 ## 43 号空载标定与含误差训练
 
 [完整结果](design/proprioceptive-calibration43.md)：112 段整动作划分的训练/验证数据；冻结后完成相同 86 项复测。58 次闭环初始物理条件逐值一致，28 次空载实际关节观测和指令逐值一致。空载误报采样比例 14.33%→0.18%；九刀三次倒手完成 14/58→17/58，但全部独立检查通过 8/58→3/58。15 项相关测试通过，带摩擦的审计清零复算保持九刀轨迹与新特征逐值一致。未操作真机。
 
-43 号两段三视角回放均完整解码通过：1600×1060、25 fps、672 帧、26.88 秒，无音轨。视频时长包含首次倒手慢放，不等于仿真用时。分别标注全部检查通过和护指接触占比未达标，来源轨迹哈希见 `local/outputs/proprio43-video/*/video_report.json`，[路径和报告](design/proprioceptive-calibration43.md#新版三视角视频)。
+43 号两段三视角回放均完整解码通过：1600×1060、25 fps、672 帧、26.88 秒，无音轨。视频时长包含首次倒手慢放，不等于仿真用时。分别标注全部检查通过和护指接触占比未达标，来源轨迹哈希见 `local/research/experiments/proprio43-video/*/video_report.json`，[路径和报告](design/proprioceptive-calibration43.md#新版三视角视频)。
 
 ## 2026-12-27 · 精简迁移复验
 
 [迁移记录](agent/assets/chronicles/2026-12-27-minimal-migration.md)与[恢复方法](../tutorials/migrate.md)。原目录基础/学习 119 项、食材扩展 12 项、打包恢复 8 项通过；新目录仅用小包资产加载默认模型、两种 750、食材和 MCUT，通过九刀三次倒手样本并重建黑色手套蒙皮。异目录相关测试 36 项通过、2 项因未携带历史轨迹跳过。附带 MCUT 源码重编及分块检查通过。Python 环境仍需在目标机安装，未验证其他平台或真机。
+
+## 新机双仿真复验
+
+2026-12-27 上海时间，[新机安装记录](agent/assets/chronicles/2026-12-27-new-host.md)，代码基线 `118cbcd`。本机重新运行以下项目，原机测试总数另见上节。
+
+| 验证范围 | 本次结果 | 证据 |
+|---|---|---|
+| MuJoCo 3.10.0 | 43 号同一种子两次均为九刀、三次倒手、22.88 s，8 项通过。豆腐 V4 单独三刀通过 | [参数与报告](agent/cutting/chronicles/2026-12-27-mujoco.md) |
+| Isaac Sim 5.1.0 | 无渲染 3 → 5 块，RTX 演示 16 → 32 → 48 块，均通过，保留 PhysX 和 Fabric 警告 | [结果与限制](agent/fastcut/chronicles/2026-12-27-isaac.md) |
+| 两段视频 | 完整解码和抽帧检查通过 | [路径](agent/replay/evolution/display.md#新机录像) · [校验值](agent/replay/chronicles/2026-12-27-videos.md) |
+
+仅覆盖上述无界面仿真与录像。未复验整批鲁棒性、完整性能基准、交互式 GUI 或真机。

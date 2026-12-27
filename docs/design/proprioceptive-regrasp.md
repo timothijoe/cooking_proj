@@ -63,26 +63,26 @@ FK/IK、已知台面高度和机器人模型仍保留；关节标记点是机器
 
 ```bash
 # 生成参考示范与无食材对照。
-OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_regrasp collect local/outputs/proprio39-data-new --workers 3
+OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_regrasp collect local/research/experiments/proprio39-data-new --workers 3
 
 # 本机已有可选 PyTorch；基础执行环境无需安装 PyTorch。
-PYTHONPATH=local/learning/torch_cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --locked python -m cooking.proprio_regrasp train local/outputs/proprio39-data-new/model.json --data local/outputs/proprio39-data-new
+PYTHONPATH=local/runtime/learning/torch_cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --locked python -m cooking.proprio_regrasp train local/research/experiments/proprio39-data-new/model.json --data local/research/experiments/proprio39-data-new
 
 # 冻结模型，运行八组闭环测试。
-OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_regrasp test local/outputs/proprio39-evaluation-new --model local/outputs/proprio39-data-new/model.json
+OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_regrasp test local/research/experiments/proprio39-evaluation-new --model local/research/experiments/proprio39-data-new/model.json
 
 # 只读轨迹制作原速演示。
-MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_regrasp_film local/outputs/proprio39-evaluation-new/student-0
+MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_regrasp_film local/research/experiments/proprio39-evaluation-new/student-0
 ```
 
 采集、模型和执行输出均需新目录；视频渲染会写入所选学生记录目录。默认单次 `student` 为 52 mm，可用 `--spec` 提供环境参数 JSON。
 
 本机已完成的工件：
 
-- `local/outputs/proprio39-data/`：示范、无食材对照、模型 `model.json`、训练曲线和数据来源。
-- `local/outputs/proprio39-evaluation/`：八组学生运行、`summary.json` 和 `verification.json`。
+- `local/research/experiments/proprio39-data/`：示范、无食材对照、模型 `model.json`、训练曲线和数据来源。
+- `local/research/experiments/proprio39-evaluation/`：八组学生运行、`summary.json` 和 `verification.json`。
 - `student-0/proprio_regrasp.mp4`：49 mm 场景原速倒手；蓝条为参与控制的估计载荷，橙条为仅作评估的参考载荷。
-- `local/outputs/proprio39-zero-audit/`：篡改评估读数后的整段隔离复核。
-- `local/outputs/proprio39-empty/`：真正移走食材后的闭环负对照。
+- `local/research/experiments/proprio39-zero-audit/`：篡改评估读数后的整段隔离复核。
+- `local/research/experiments/proprio39-empty/`：真正移走食材后的闭环负对照。
 
 [输入与隔离测试](../../tests/test_proprio_regrasp.py) · [原倒手阶段](../agent/simulation/evolution/regrasp.md)

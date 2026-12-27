@@ -7,7 +7,7 @@ from copy import deepcopy
 import mujoco as mj
 import numpy as np
 
-from ..assets import ROOT
+from ..assets import encode_asset_paths, resolve_asset_paths
 from .batch import Batch, batch_scene
 from .dual import Slicer
 from .stock import add_mesh
@@ -93,7 +93,7 @@ def save(folder, root, meshes, rows, report):
         for name, p in row[4].items():
             poses[i, ids[name]] = p
     phases, times, q, v, _, forces = zip(*rows)
-    xml = ET.tostring(root, encoding="unicode").replace(str(ROOT.resolve()) + "/", "@ASSETS@/")
+    xml = encode_asset_paths(ET.tostring(root, encoding="unicode"))
     (folder / "display.xml").write_text(xml)
     np.savez_compressed(
         folder / "rollout.npz",
@@ -111,7 +111,7 @@ def save(folder, root, meshes, rows, report):
 
 
 def load(folder):
-    xml = (folder / "display.xml").read_text().replace("@ASSETS@/", str(ROOT.resolve()) + "/")
+    xml = resolve_asset_paths((folder / "display.xml").read_text())
     model = mj.MjModel.from_xml_string(xml)
     with np.load(folder / "rollout.npz") as a:
         trace = dict(a)

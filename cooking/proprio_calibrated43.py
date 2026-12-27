@@ -11,7 +11,7 @@ import sys
 import mujoco as mj
 import numpy as np
 
-from .assets import OUTPUTS
+from .assets import CUTTING, OUTPUTS
 from .proprio_calibration import CalibratedResidual, collect_empty_calibration
 from .proprio_cutting import observations, contact_audit, run
 from .proprio_cutting41 import OptimizedCut, UpdatedURDFCut
@@ -19,9 +19,9 @@ from .proprio_regrasp import LoadProxy, history_features, sequence_features, rea
 from .proprio_robustness import ErrorMixin, SPECS, HAND, GUARD, detection_metrics
 
 
-CALIBRATIONS = OUTPUTS / 'proprio43-calibration'
+CALIBRATIONS = CUTTING / 'proprio43-calibration'
 DATA = OUTPUTS / 'proprio43-data'
-MODEL = OUTPUTS / 'proprio43-hand.json'
+MODEL = CUTTING / 'proprio43-hand.json'
 
 
 class CalibratedProxy:
@@ -64,7 +64,7 @@ def calibrated_class(variant, spec, calibration_root=CALIBRATIONS):
 
 def calibrate(variant, spec, output):
     from .proprio_robustness import robot_class
-    r = robot_class(variant, spec)(read(OUTPUTS / 'ppo35/actor5.json'), None)
+    r = robot_class(variant, spec)(read(CUTTING / 'ppo35/actor5.json'), None)
     r.attach(read(HAND), read(GUARD))
     result, arrays = collect_empty_calibration(r)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -81,7 +81,7 @@ def replay(output, variant, spec, source, empty, model=None, calibration_root=CA
     audit = read(source / 'inputs.audit.json')
     phases = np.array([row[8] for row in audit])[4::5]
     assert len(phases) == len(signals['commands'])
-    cfg = read(OUTPUTS / 'ppo35/actor5.json')
+    cfg = read(CUTTING / 'ppo35/actor5.json')
     r = calibrated_class(variant, spec, calibration_root)(cfg, None)
     r.attach(model, read(GUARD))
     m, d = r.m, r.d
@@ -233,10 +233,10 @@ def train(folder, output):
 
 def evaluate(output, workers, model_path):
     output.mkdir(parents=True, exist_ok=False)
-    jobs = read(OUTPUTS / 'proprio42-robustness/protocol.json')['jobs']
+    jobs = read(CUTTING / 'proprio42-robustness/protocol.json')['jobs']
     files = [model_path, GUARD, Path(__file__), Path(__file__).with_name('proprio_calibration.py'),
              Path(__file__).with_name('proprio_cutting.py'), Path(__file__).with_name('proprio_robustness.py'),
-             Path(__file__).with_name('proprio_cutting41.py'), OUTPUTS / 'ppo35/actor5.json']
+             Path(__file__).with_name('proprio_cutting41.py'), CUTTING / 'ppo35/actor5.json']
     files += sorted(CALIBRATIONS.glob('*/*.json'))
     write(output / 'protocol.json', {'jobs': jobs, 'same_conditions_as': 'proprio42-robustness',
           'frozen_sha256': {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
@@ -283,11 +283,11 @@ def main():
         for split, seed in [('train', 53001), ('validation', 53003)]:
             for empty in (False, True):
                 replay(a.output / split / a.variant / spec.name / ('empty' if empty else 'food'),
-                       a.variant, spec, OUTPUTS / 'proprio40-teacher' / str(seed), empty)
+                       a.variant, spec, CUTTING / 'proprio40-teacher' / f'seed_{seed}', empty)
     elif a.action == 'train': train(a.data, a.output)
     elif a.action == 'batch': evaluate(a.output, a.workers, a.model)
     elif a.action == 'full': full_case(a.output, a.variant, spec, a.seed, a.model)
-    else: replay(a.output, a.variant, spec, OUTPUTS / 'proprio41-evaluation2' / a.variant / '53006', True, read(a.model))
+    else: replay(a.output, a.variant, spec, CUTTING / 'proprio41-evaluation2' / a.variant / 'seed_53006', True, read(a.model))
 
 
 if __name__ == '__main__': main()

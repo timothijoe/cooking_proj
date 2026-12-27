@@ -1,6 +1,19 @@
 # 750 混合双手、虎口与双肘
 
-## 当前组合
+## 左刀右扶
+
+Isaac 九刀场景使用两只各 20 轴的原生手。表中 URDF 相对 `local/essential/core/robots/m6lite750/`，黑色手套相对 `local/essential/core/hands/wuji_four_hands/models/`。
+
+| 手与任务 | 运动链 | 外观 |
+|---|---|---|
+| 左 Wuji1 持刀，刀相对掌固定 | `wuji1/urdf/left.urdf` | `wuji1_left_glove.glb` |
+| 右 Wuji2.2 扶料和倒手，护指器固定在 `r_middle_finger_middle` | `wuji_hand2_2_description/urdf/right_with_glove.urdf` | `wuji2_2_right_glove.glb` |
+
+[retarget.py](../../../../cooking/fastcut/retarget.py)读取 43 号场景和轨迹，关于 Y=0 反射任务目标，用双臂正运动学及原生手的指尖约束拟合关节姿态。模型保留各自的左右手结构。[glove_visuals.py](../../../../cooking/glove_visuals.py)读取手套与 `docs/handedness.json` 的参考姿态，[native_gloves.py](../../../../cooking/fastcut/native_gloves.py)用 UsdSkel 驱动黑色蒙皮。外观不参与接触求解。
+
+从[独立 Isaac 入口](../../fastcut/evolution/natural-tilt.md)运行。保留样本在第 3、6、9 刀后各换指一次，三指每次沿 −Y 移动约 11–12 mm。手和刀按给定轨迹运动，不能据此判定自主抓握或 43 号控制器在换手后通过闭环验收。见[换手经过](../chronicles/2026-12-27-swapped.md)和[手指慢放](../../replay/evolution/display.md#左刀三视角)。
+
+## MuJoCo 750 默认组合
 
 [setup750.py](../../../../cooking/cutting/setup750.py) 装配两台 M6S-Lite CCS 750 DexHand、两只各 20 轴的手和 V1 厨具，共 54 个执行器。`--m6lite750` 直接启用这套装配，`--guard-guided` 和 `--continuous` 也会自动选用它。基座中心约 (−0.153, 0.340, 0.630) m，左右安装点沿肩轴偏移约 ±40 mm，偏航 −34.22°。这些是仿真解。两侧结构内第 5、7 连杆碰撞体在腕内重叠，显式排除这一对。伺服增益经过调整，仍受原关节限力约束。
 

@@ -25,11 +25,11 @@
 | `legacy` | 原切菜装配、惯量、碰撞和执行器保留 | Wuji1 右手 V3、Wuji2.2 左手 V2 可动黑色蒙皮 |
 | `urdf` | 两代手从当前配套 URDF 导入，保留既有执行器和反射惯量配置 | 同一套可动黑色蒙皮 |
 
-配套文件为 `local/assets/m6lite750/wuji1/urdf/right.urdf` 和 `local/assets/m6lite750/wuji_hand2_2_description/urdf/left_with_glove.urdf`。左手仍为用户确认的 **Hand 2.2**。原左手本来就从 URDF 导入；本次 `urdf` 主要补充一代右手直接导入及其固定末端链接。没有把固定手势 GLB 误称为厂商新版可动 URDF，也没有升级到 Hand 2.3。
+配套文件为 `local/essential/core/robots/m6lite750/wuji1/urdf/right.urdf` 和 `local/essential/core/robots/m6lite750/wuji_hand2_2_description/urdf/left_with_glove.urdf`。左手仍为用户确认的 **Hand 2.2**。原左手本来就从 URDF 导入；本次 `urdf` 主要补充一代右手直接导入及其固定末端链接。没有把固定手势 GLB 误称为厂商新版可动 URDF，也没有升级到 Hand 2.3。
 
 [外观源文档](../agent/assets/evolution/prep-station.md)中的 GLB 只有固定手势。[适配器](../../cooking/glove_visuals.py)按源关节角建立绑定姿态，把连续织物绑定到掌部和各指节，甲片绑定远端指节，生成 11 个 MuJoCo skin。保留织物贴图、防滑点和银色甲片。不是布料物理或重新标定的接触表面，外观包覆厚度不改变碰撞形状。
 
-两套独立模型均保存在 `local/outputs/proprio41-review/models/{legacy,urdf}/physics_skinned.xml`，附带 `initial` 初始状态 keyframe、蒙皮及贴图。增加外观前后的质量、惯量、关节限位、反射惯量、碰撞掩码、执行器增益/偏置/限幅逐值一致。两版都保留原反射惯量 0.0002，避免把视觉替换混同于电机动力学变化。
+两套独立模型均保存在 `local/research/experiments/proprio41-review/models/{legacy,urdf}/physics_skinned.xml`，附带 `initial` 初始状态 keyframe、蒙皮及贴图。增加外观前后的质量、惯量、关节限位、反射惯量、碰撞掩码、执行器增益/偏置/限幅逐值一致。两版都保留原反射惯量 0.0002，避免把视觉替换混同于电机动力学变化。
 
 ## 同种子回归结果
 
@@ -64,23 +64,23 @@
 
 ## 隔离验证与复现
 
-把 53006 两个版本的审计接触读数全部替换成零，各自仍完成九刀三次倒手。qpos、qvel、阶段、切片位姿、时间、关节输入、目标指令、估计力和几何接触状态全部与正常运行逐值相同。证据：`local/outputs/proprio41-zero-audit/verification.json`。
+把 53006 两个版本的审计接触读数全部替换成零，各自仍完成九刀三次倒手。qpos、qvel、阶段、切片位姿、时间、关节输入、目标指令、估计力和几何接触状态全部与正常运行逐值相同。证据：`local/research/experiments/proprio41-zero-audit/verification.json`。
 
 本轮相关回归测试 13 项通过：`test_guided.py`、`test_hand_speed.py`、`test_proprio_cutting.py`、`test_proprio_cutting41.py`。新增覆盖接触迟滞、仅机器人变换与 CAD 的几何输入、估计器历史连续性和切换速率。
 
 ```bash
-OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_cutting41 batch local/outputs/proprio41-repeat --workers 3
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_cutting41 batch local/research/experiments/proprio41-repeat --workers 3
 # 单独复现原物理模型，URDF 版将 legacy 改为 urdf
-OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_cutting41 run local/outputs/proprio41-repeat-53006 --seed 53006 --model-variant legacy
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_cutting41 run local/research/experiments/proprio41-repeat-53006 --seed 53006 --model-variant legacy
 ```
 
-需要已有 `proprio40-teacher/{hand,guard}.json` 和 `proprio41-training/hand.json`，模型、URDF 与源码哈希见 `local/outputs/proprio41-review/manifest.json`。本轮选定控制器对应 `proprio41-evaluation2/`，原始报告及所有失败记录保留。
+需要已有 `proprio40-teacher/{hand,guard}.json` 和 `proprio41-training/hand.json`，模型、URDF 与源码哈希见 `local/research/experiments/proprio41-review/manifest.json`。本轮选定控制器对应 `proprio41-evaluation2/`，原始报告及所有失败记录保留。
 
 其他开发尝试保留在 `proprio41-release/`、`proprio41-final/`、`proprio41-evaluation3/` 等目录。前者的基准 28019 两模型曾分别通过，但额外种子完成率差；新增代理用于所有阶段或只用于卸载的尝试也没有全面改善。未把不同配置的成功样本混合计为当前版本的成功率。
 
 ## 回放与细节
 
-`local/outputs/proprio41-review/` 内：
+`local/research/experiments/proprio41-review/` 内：
 
 - `legacy/three_view.mp4`：原物理模型，黑色手套；左侧大幅侧视，右侧全景和俯视。
 - `urdf/three_view.mp4`：相同布局，直接导入 URDF 的模型。

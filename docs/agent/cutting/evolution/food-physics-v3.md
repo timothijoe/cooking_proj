@@ -2,7 +2,7 @@
 
 [参数](../../../../manifests/food_physics_v3.json) · [源码](../../../../cooking/food_v3/) · [V2 豆腐](food-physics-v2.md) · [测试](../../../../tests/test_food_v3.py)
 
-本机最终结果为 `local/outputs/food_physics_v3/selected/`。上一级目录保留 0.019 N 首轮对照。V1、V2 原有源码、参数和 MP4 均未改动。
+本机最终结果为 `local/research/experiments/food_physics_v3/selected/`。上一级目录保留 0.019 N 首轮对照。V1、V2 原有源码、参数和 MP4 均未改动。
 
 ## 动作和条件
 
@@ -34,8 +34,8 @@ MuJoCo 每 2 ms 计算一次，位置与法向载荷反馈周期 10 ms。指腹�
 各目录下 `report.json` 含判据、材料、峰值和每指记录，`contacts.csv` 保存全部 5975 个物理步，`motion.npz` 保存 1195 个控制步和回放所需的等效载荷。使用原工程 750 资产、V5 食材及 V2 的附加依赖，在新目录复算。
 
 ```bash
-export PYTHONPATH=.:local/learning/food_v2_deps OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl
-run=local/outputs/tofu3_$(date +%Y%m%d_%H%M%S)
+export PYTHONPATH=.:local/runtime/learning/food_v2_deps OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl
+run=local/research/experiments/tofu3_$(date +%Y%m%d_%H%M%S)
 .venv/bin/python -m cooking.food_v3 --output "$run"
 .venv/bin/python -m cooking.food_v3 --config manifests/food_physics_v3_fine.json --case gentle --output "$run/fine"
 .venv/bin/python -m cooking.food_v3.film --root "$run"

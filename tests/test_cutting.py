@@ -13,6 +13,20 @@ from cooking.cutting.run import batch, load, save
 from cooking.cutting.stock import split
 
 
+def test_split_asset_roots_and_legacy_replay(monkeypatch, tmp_path):
+    from cooking import assets
+
+    monkeypatch.setattr(assets, "ROOT", tmp_path / "robots")
+    monkeypatch.setattr(assets, "HANDS", tmp_path / "hands")
+    legacy = '<mesh file="@ASSETS@/wuji-description/hand.stl"/><mesh file="@ASSETS@/m6lite750/arm.stl"/>'
+    xml = assets.resolve_asset_paths(legacy)
+    assert f"{tmp_path}/hands/wuji-description/hand.stl" in xml
+    assert f"{tmp_path}/robots/m6lite750/arm.stl" in xml
+    encoded = assets.encode_asset_paths(xml)
+    assert str(tmp_path) not in encoded
+    assert assets.resolve_asset_paths(encoded) == xml
+
+
 def test_mcut_closed_and_missed():
     mesh = ellipsoid(rings=12, segments=16)
     cutter = MCut()
@@ -57,3 +71,19 @@ def test_batch_and_replay(tmp_path, count):
     np.testing.assert_array_equal(visible, np.repeat([count, count * 2, count * 3], [180, 400, 320]))
     assert np.isfinite(trace["poses"]).all()
     assert np.ptp(trace["poses"][-1, 1:, 2]) > 0
+
+
+def test_rebase_skin_assets_via_runs_symlink(tmp_path):
+    from cooking.glove_visuals import _scene_for_output
+
+    experiments = tmp_path / "local/research/experiments"
+    source = experiments / "original"
+    source.mkdir(parents=True)
+    runs = tmp_path / "runs"
+    runs.symlink_to(experiments, target_is_directory=True)
+    output = runs / "trial/skins"
+    output.mkdir(parents=True)
+    template = source / "template.xml"
+    template.write_text('<mujoco><skin file="glove.skn"/></mujoco>')
+    skin = _scene_for_output(runs / "original/template.xml", output).find("skin")
+    assert (output / skin.get("file")).resolve() == source / "glove.skn"

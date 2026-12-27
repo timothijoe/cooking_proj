@@ -14,14 +14,14 @@ import xml.etree.ElementTree as ET
 import mujoco as mj
 import numpy as np
 
-from .assets import ROOT, PROJECT
+from .assets import HANDS, PROJECT, resolve_asset_paths
 from .cutting.run import load
 
 def glove_source():
     override = os.environ.get('COOKING_GLOVE_SOURCE')
     if override:
         return Path(override).expanduser().resolve()
-    local = ROOT / 'wuji_four_hands'
+    local = HANDS / 'wuji_four_hands'
     return local if local.is_dir() else PROJECT.parent / 'prep_station_v1/isaac_sim/wuji_four_hands'
 
 
@@ -127,11 +127,21 @@ def write_skin(path, vertices, uv, faces, names, weights, model, data):
             f.write(np.asarray(weights[ids, k], '<f4').tobytes())
 
 
+def _scene_for_output(path, output):
+    """Rebase file references before copying MJCF elements into another directory."""
+    root = ET.fromstring(resolve_asset_paths(path.read_text()))
+    for item in root.iter():
+        if item.get('file'):
+            asset = path.parent.resolve() / item.get('file')
+            item.set('file', os.path.relpath(asset, output.resolve()))
+    return root
+
+
 def build(folder, output, *, physics=False):
     output.mkdir(parents=True, exist_ok=False)
     model, trace = load(folder)
     if physics:
-        model = mj.MjModel.from_xml_path(str(folder / 'initial_scene.xml'))
+        model = mj.MjModel.from_xml_path(str((folder / 'initial_scene.xml').resolve()))
     data = mj.MjData(model)
     if physics:
         initial = np.load(folder / 'initial_state.npz')
@@ -145,8 +155,7 @@ def build(folder, output, *, physics=False):
         for joint, angle in metadata[str(gen)][name]['display_pose_rad'].items():
             data.qpos[model.jnt_qposadr[model.joint(joint).id]] = angle
     mj.mj_kinematics(model, data)
-    xml = (folder / ('initial_scene.xml' if physics else 'display.xml')).read_text().replace('@ASSETS@/', str(ROOT.resolve()) + '/')
-    root = ET.fromstring(xml)
+    root = _scene_for_output(folder / ('initial_scene.xml' if physics else 'display.xml'), output)
     asset = root.find('asset')
     deformable = root.find('deformable')
     if deformable is None: deformable = ET.SubElement(root, 'deformable')
@@ -173,7 +182,7 @@ def build(folder, output, *, physics=False):
                 image_path = output / f'{filename}_texture{index}.png'
                 image_path.write_bytes(binary[offset:offset + view['byteLength']])
                 texname = f'{filename}_texture{index}'
-                ET.SubElement(asset, 'texture', name=texname, type='2d', file=str(image_path.resolve()))
+                ET.SubElement(asset, 'texture', name=texname, type='2d', file=image_path.name)
                 attrib['texture'] = texname
             ET.SubElement(asset, 'material', **attrib)
         for node in document['nodes']:
@@ -193,7 +202,7 @@ def build(folder, output, *, physics=False):
                 name = filename + '_' + node['name']
                 skin_path = output / (name + '.skn')
                 write_skin(skin_path, world, uv, faces, names, weights, model, data)
-                ET.SubElement(deformable, 'skin', name=name, file=str(skin_path.resolve()),
+                ET.SubElement(deformable, 'skin', name=name, file=skin_path.name,
                               material=f'{filename}_material{primitive.get("material", 0)}', group='1')
                 report['parts'].append({'name': name, 'vertices': len(world), 'triangles': len(faces), 'bones': names})
     # Hide only the old hand visual geoms. Physics/collisions are untouched.
@@ -208,7 +217,7 @@ def build(folder, output, *, physics=False):
                       qvel=' '.join(map(str, initial_v)), ctrl=' '.join(map(str, initial_ctrl)))
     target = output / ('physics_skinned.xml' if physics else 'display_skinned.xml')
     target.write_text(ET.tostring(root, encoding='unicode'))
-    updated = mj.MjModel.from_xml_path(str(target))
+    updated = mj.MjModel.from_xml_path(str(target.resolve()))
     for key in ('body_mass', 'body_inertia', 'jnt_range', 'dof_armature', 'geom_contype', 'geom_conaffinity', 'actuator_gainprm'):
         if not np.array_equal(getattr(model, key), getattr(updated, key)):
             raise RuntimeError(f'Visual conversion changed physics: {key}')
@@ -222,8 +231,8 @@ def build(folder, output, *, physics=False):
 def reuse(folder, template, target):
     """Apply an existing bind rig to new cutting meshes, preserving their topology."""
     from copy import deepcopy
-    root = ET.fromstring((folder / 'display.xml').read_text().replace('@ASSETS@/', str(ROOT.resolve()) + '/'))
-    source = ET.parse(template).getroot()
+    root = _scene_for_output(folder / 'display.xml', target.parent)
+    source = _scene_for_output(Path(template), target.parent)
     for item in source.find('asset'):
         if item.get('name', '').startswith(('wuji1_right_glove_', 'wuji2_2_left_glove_')):
             root.find('asset').append(deepcopy(item))
@@ -235,7 +244,7 @@ def reuse(folder, template, target):
                 if geom.get('contype') == '0' or geom.get('group') == '1': geom.set('rgba', '0 0 0 0')
     target.write_text(ET.tostring(root, encoding='unicode'))
     old, _ = load(folder)
-    new = mj.MjModel.from_xml_path(str(target))
+    new = mj.MjModel.from_xml_path(str(target.resolve()))
     for key in ('body_mass', 'body_inertia', 'dof_armature', 'geom_contype', 'geom_conaffinity', 'actuator_gainprm'):
         assert np.array_equal(getattr(old, key), getattr(new, key)), key
     return target

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from cooking.assets import OUTPUTS
+from cooking.assets import CUTTING
 from cooking.proprio_calibration import fit_calibration, collect_empty_calibration
 from cooking.proprio_regrasp import read
 from cooking.proprio_robustness import robot_class, ErrorSpec, HAND, GUARD
@@ -31,7 +31,7 @@ def test_calibration_rejects_unexcited_joint_data():
 
 
 def test_empty_fixture_preserves_task_state_and_matches_nominal_dynamics():
-    r = robot_class('legacy', ErrorSpec())(read(OUTPUTS / 'ppo35/actor5.json'), None)
+    r = robot_class('legacy', ErrorSpec())(read(CUTTING / 'ppo35/actor5.json'), None)
     r.attach(read(HAND), read(GUARD))
     m, d = r.m, r.d
     q, v, targets, bias = d.qpos.copy(), d.qvel.copy(), r.targets.copy(), r.bias_compensation().copy()
@@ -51,7 +51,7 @@ def test_load_observer_does_not_overwrite_existing_policy_residual(tmp_path):
     write(path, {'mass_delta': 0., 'friction_nm': [0.] * 20, 'viscous_nm_s_rad': [0.] * 20})
     cls = calibrated_class('legacy', ErrorSpec())
     cls.calibration_path = path
-    r = cls(read(OUTPUTS / 'ppo35/actor5.json'), None)
+    r = cls(read(CUTTING / 'ppo35/actor5.json'), None)
     r.attach(None, read(GUARD))
     r.residual = .37  # Existing Coupled policy owns this scalar field.
     r.before_step()

@@ -52,7 +52,7 @@ def views(renderer, model, data, cam):
 def render(folder, template, output, label):
     output.mkdir(parents=True, exist_ok=False)
     model_path = reuse(folder, template, output / 'display_skinned.xml')
-    model = mj.MjModel.from_xml_path(str(model_path))
+    model = mj.MjModel.from_xml_path(str(model_path.resolve()))
     _, trace = load(folder)
     report = read(folder / 'report.json')
     signals = np.load(folder / 'inputs.npz')

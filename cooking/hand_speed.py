@@ -103,7 +103,7 @@ def measure(folder):
 
 def compare_inertia():
     """Replay the first 30-series transfer from one state with identical targets."""
-    from .assets import OUTPUTS, PROJECT
+    from .assets import CUTTING, PROJECT
     from .coupled import Coupled
     from .touch import Touch, configure_timing
 
@@ -115,10 +115,10 @@ def compare_inertia():
                 self.commands.append(self.targets.copy())
             return super().step(steps)
 
-    req = json.loads((OUTPUTS / "learning28/sample.json").read_text())
+    req = json.loads((CUTTING / "learning28/sample.json").read_text())
     timing = json.loads((PROJECT / "manifests/tempo30.json").read_text())
     r = Probe(configure_timing(req["policy"], timing), req["seed"])
-    r.task.reseat_policy = Touch(json.loads((OUTPUTS / "learned29/touch.json").read_text()))
+    r.task.reseat_policy = Touch(json.loads((CUTTING / "learned29/touch.json").read_text()))
     r.commands = []
     positions = []
     for phase in r.run(3):

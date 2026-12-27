@@ -1,5 +1,9 @@
 # 双臂切割与工具装配 · 当前摘要
 
+[Isaac 左刀右扶](evolution/mixed-hands.md#左刀右扶)用原生左 Wuji1 握刀、右 Wuji2.2 三指倒手，双手绑定黑色手套。已完成九刀三次倒手的轨迹复现，未验证抓握力闭环。[换手记录](chronicles/2026-12-27-swapped.md)
+
+[Version 02 仿真包复验](../assets/chronicles/2026-12-28-bundles.md)与[原机复验](chronicles/2026-12-27-mujoco.md)通过 43 号指定样本与豆腐 V4 三刀。见[九刀验收条件](evolution/guard-guided.md#新机九刀验收)和[12 月 27 日录像说明](../replay/evolution/display.md#新机录像)。
+
 [43 号空载标定与误差训练](../../design/proprioceptive-calibration43.md)已完成同条件复测。空载误报从 14.33% 降至 0.18%，但 58 次闭环尝试的全部检查通过数由 8 降至 3；护指接触、位置跟踪和卸载确认仍有限制，保留为估计器实验。[三视角视频及对应报告](../../design/proprioceptive-calibration43.md#新版三视角视频)同时保留通过和未通过检查的样本。
 
 [42 号动力学误差验证](../../design/proprioceptive-robustness42.md)已完成 86 次冻结网络试验。摩擦、质量和补偿偏差会产生持续假接触或受力低估，当前网络不足以直接作为可靠的实机压力反馈。两套装配均出现问题，完整失败记录与空载对照已保留。

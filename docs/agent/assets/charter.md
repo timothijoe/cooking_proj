@@ -11,3 +11,4 @@
 - [型号库、入库与替换](evolution/library.md)
 - [菜刀与护指器的几何和单位](evolution/utensils.md)
 - [共享运行时与本地数据分层](evolution/storage.md)
+- [资产选择与跨机恢复](evolution/migration.md)

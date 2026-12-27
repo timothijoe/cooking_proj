@@ -2,7 +2,7 @@
 
 [参数](../../../../manifests/food_physics_v2.json) · [源码](../../../../cooking/food_v2/) · [测试](../../../../tests/test_food_v2.py) · [V1 基线](food-physics.md)
 
-V2 单独存放在 `local/outputs/food_physics_v2/`。录像 `films/food_physics_v2.mp4` 为 1600 × 900、25 帧/秒，共 31 秒。第 0、7、14 秒依次展示红甜椒、黄甜椒和青椒。第 21 秒是豆腐轻压，第 25 秒切换到第二次按压的中心剖视。并排动图为不同章节的同步摘录。
+V2 单独存放在 `local/research/experiments/food_physics_v2/`。录像 `films/food_physics_v2.mp4` 为 1600 × 900、25 帧/秒，共 31 秒。第 0、7、14 秒依次展示红甜椒、黄甜椒和青椒。第 21 秒是豆腐轻压，第 25 秒切换到第二次按压的中心剖视。并排动图为不同章节的同步摘录。
 
 ## 椒类怎样切开
 
@@ -28,11 +28,11 @@ V2 单独存放在 `local/outputs/food_physics_v2/`。录像 `films/food_physics
 
 `report.json` 保存参数、试切曲线和摘要。`*.ply` 单位为米，包含三个空腔整椒、中心切开的六个半椒、豆腐初态和最大压入状态。`*.npz` 保存毫米制几何和回放数组。`tofu.csv` 记录时间、压头行程、法向反力和中心凹陷。压头行程为负表示压头位于初始表面之上。
 
-复算使用项目 Python 3.12 环境和 V5 模型。V2 的额外依赖在本机独立目录 `local/learning/food_v2_deps`，为 SciPy 1.18.1、Shapely 2.2.0、Pillow 12.2.0。录像还需要 EGL、FFmpeg 和 Noto Sans CJK。复算时选择新目录，已存在的结果不会被覆盖。
+复算使用项目 Python 3.12 环境和 V5 模型。V2 的额外依赖在本机独立目录 `local/runtime/learning/food_v2_deps`，为 SciPy 1.18.1、Shapely 2.2.0、Pillow 12.2.0。录像还需要 EGL、FFmpeg 和 Noto Sans CJK。复算时选择新目录，已存在的结果不会被覆盖。
 
 ```bash
-export PYTHONPATH=.:local/learning/food_v2_deps OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl
-run=local/outputs/food_physics_v2_$(date +%Y%m%d_%H%M%S)
+export PYTHONPATH=.:local/runtime/learning/food_v2_deps OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl
+run=local/research/experiments/food_physics_v2_$(date +%Y%m%d_%H%M%S)
 .venv/bin/python -m cooking.food_v2 --output "$run"
 .venv/bin/python -m cooking.food_v2.film --root "$run"
 .venv/bin/python -m pytest -q tests/test_food.py tests/test_food_v2.py

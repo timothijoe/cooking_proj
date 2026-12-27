@@ -12,7 +12,7 @@ from .mit_contact_film import text_event
 
 def render(folder):
     trace = np.load(folder / "rollout.npz")
-    model = mj.MjModel.from_xml_path(str(folder / "scene.xml"))
+    model = mj.MjModel.from_xml_path(str((folder / "scene.xml").resolve()))
     data = mj.MjData(model)
     model.vis.global_.offwidth = 1000
     model.vis.global_.offheight = 660

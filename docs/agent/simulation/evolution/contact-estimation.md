@@ -43,14 +43,14 @@
 
 ## 复算和工件
 
-本机结果位于 `local/outputs/contact36/`：`report.json` 为逐指、逐运行、逐阶段和参考阈值敏感性；`test_contact_events.json` 为事件审计；`detector.json` 为冻结模型；各运行的 `contact.npz` / `no_potato.npz` 为原始数据；`*-prediction.npz` 为因果预测。图片为 `error_rates.png`、`contact_timeline.png`。这些文件保持本地，不加入 Git。
+本机结果位于 `local/research/experiments/contact36/`：`report.json` 为逐指、逐运行、逐阶段和参考阈值敏感性；`test_contact_events.json` 为事件审计；`detector.json` 为冻结模型；各运行的 `contact.npz` / `no_potato.npz` 为原始数据；`*-prediction.npz` 为因果预测。图片为 `error_rates.png`、`contact_timeline.png`。这些文件保持本地，不加入 Git。
 
 ```bash
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --locked python -m cooking.contact_probe collect local/outputs/contact36-new --workers 3
-OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.contact_probe analyze local/outputs/contact36-new
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --locked python -m cooking.contact_probe collect local/research/experiments/contact36-new --workers 3
+OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.contact_probe analyze local/research/experiments/contact36-new
 ```
 
-`collect` 需要全新目录。`analyze` 首次拟合并保存模型，已有 `detector.json` 时复用；报告和预测文件会重新写入。绘图需额外的 Matplotlib 环境，可用 `python -m cooking.contact_plot local/outputs/contact36-new`。当前主仿真环境不含 Matplotlib，本次使用本机已有 Anaconda 环境绘图。
+`collect` 需要全新目录。`analyze` 首次拟合并保存模型，已有 `detector.json` 时复用；报告和预测文件会重新写入。绘图需额外的 Matplotlib 环境，可用 `python -m cooking.contact_plot local/research/experiments/contact36-new`。当前主仿真环境不含 Matplotlib，本次使用本机已有 Anaconda 环境绘图。
 
 [检测测试](../../../../tests/test_contact_probe.py)检查未来数据隔离、连续确认不回填过去、误判分母，以及漏检和提前阳性不混入延迟均值。相关 16 项测试通过。
 

@@ -2,7 +2,7 @@
 
 The constants below are the C API values in pinned upstream MCUT v1.3.0,
 047d75ffe6e33ede572cb25217047a4756188401. The official library is dynamically
-loaded without modifying its source. See local/vendor/mcut/LICENSE.txt.
+loaded without modifying its source. See vendor/essential/core/mcut/LICENSE.txt.
 """
 
 from __future__ import annotations

@@ -1,0 +1,502 @@
+"""Unloaded B-arm and right-hand two-step commissioning, A 10 mm / B 5 mm wrist steps."""
+import sys, time, json, signal, subprocess, contextlib
+from .resources import POSE, recording, require_hardware
+from . import wuji_air as hand
+from .wuji_air import np,w,Model,require,clock,RB,MASK,KEYS
+from cooking.real.receiver_preflight import inspect_receiver
+TOPIC='/omi/xbox0408/frames_v1'
+FB='/tj/info/sdk_feedback'
+POLICY='/omi/action/decision'
+TOOL=[.886397,.772105,-15.452606,88.281996,.007492,0,0,.001,0,.008881]
+
+class Released(Exception):pass
+class TrialStop(RuntimeError):pass
+
+def key_check(stage,pressed,started):
+    if not pressed:return
+    name='XY'[stage]
+    got='+'.join('XY'[KEYS.index(k)] if k in KEYS else str(k) for k in sorted(pressed))
+    if started:
+        raise TrialStop(f'{name} 尚未完成，又收到 {got}，终止本轮，不执行后续动作')
+    if pressed!={KEYS[stage]}:
+        raise TrialStop(f'等待 {name} 时收到 {got}，终止本轮')
+
+class Progress:
+    def __init__(self,t,a):
+        self.t=self.report=t
+        self.a=a
+    def check(self,t,a,b,goal):
+        detail=f'实际 {a:.3f} mm，参考 {b:.3f} mm，累计目标 {goal:g} mm'
+        if t-self.t>=1.5:
+            if goal-b>.025 and b-a>.5 and a-self.a<.03:
+                raise TrialStop('腕部跟踪停滞，1.5 秒内回撤不足 0.03 mm，'+detail)
+            self.a,self.t=a,t
+        if t-self.report>=1:
+            print(detail,flush=True)
+            self.report=t
+
+FINGER_MM=5.0
+WRIST_MM={'A':10.,'B':5.}
+RADIUS=21.
+A_MAX_SPEED=1.5
+
+class Plan:
+    def __init__(self,q,mode):
+        self.mode=mode
+        self.q=np.asarray(q).reshape(5,4).copy()
+        require(mode in ('A','B') and np.isfinite(self.q).all(),'姿态或方案错误')
+        self.m=Model()
+        self.table=[]
+        for dz in np.linspace(-FINGER_MM,FINGER_MM,201):
+            x=self.q.copy()
+            for i in (1,2,3):
+                if dz<0 and (mode=='A' or i==1):
+                    continue
+                x[i]=self.m.step(i,self.q[i],dz)
+                # Share distal flexion along the fingertip Jacobian null space.
+                if mode=='B' and dz<0:
+                    fk=lambda a:self.m.fk(i,a)
+                    J=np.column_stack([(fk(x[i]+e)-fk(x[i]))/1e-5 for e in np.eye(4)*1e-5])
+                    n=np.linalg.svd(J)[2][-1]
+                    diff=x[i]-self.q[i]
+                    if abs(n[2]-n[3])>.1:
+                        x[i]+=n*(diff[3]-diff[2])/(n[2]-n[3])
+                for a,(_,_,j) in zip(x[i],self.m.chain[i][:4]):
+                    require(j[1]+.03<a<j[2]-.03,'接近手指限位')
+                change=np.degrees(abs(x[i]-self.q[i]))
+                require(change.max()<8,f'{("食指","中指","无名指")[i-1]} S{change.argmax()+1} 增量 {change.max():.3f}° 达到 8° 限制，指尖目标 {dz:.2f} mm')
+                err=self.m.fk(i,x[i])-self.m.fk(i,self.q[i])-[0,0,dz]
+                require(np.linalg.norm(err)<.025,'手指路径误差')
+            self.table.append(x)
+        self.table=np.asarray(self.table)
+        require(np.max(abs(np.diff(self.table,axis=0)))<.005,'手指轨迹不连续')
+
+    def target(self,stage,progress):
+        # B offsets return to zero on step 2, A retains first-step joint angles.
+        p=np.clip(progress,0.,1.)
+        u,v=((p,0.) if stage==0 else (1.,p)) if self.mode=='A' else (
+            (p,-p) if stage==0 else (1-p,p-1))
+        result=self.q.copy()
+        for i,d in ((1,u),(2,v),(3,v)):
+            a=(d+1)*100
+            k=min(199,int(a))
+            result[i]=self.table[k,i]+(a-k)*(self.table[k+1,i]-self.table[k,i])
+        return result.ravel()
+
+def pose(data):
+    st=data.get('controller_state') or {}
+    require(data.get('valid') and data.get('arm')=='B' and data.get('control_armed')
+            and not data.get('control_fault') and data.get('calib_mode')=='identity'
+            and data.get('frame')=='sdk_base' and data.get('pose_unit')=='mm'
+            and st.get('cur')==st.get('cmd')==2 and st.get('err')==0,'臂状态异常 '+str(st))
+    tool=data['controller_tool']
+    require(np.allclose(tool['tool_kine'],np.zeros(6)) and
+            np.allclose(tool['tool_dyna'],TOOL,atol=1e-8,rtol=1e-6),'右手负载或 TCP 不符')
+    mats=np.array([data['tcp_pose'],data['reference_tcp_pose']])
+    require(mats.shape==(2,4,4) and np.isfinite(mats).all(),'位姿无效')
+    for r in mats[:,:3,:3]:
+        require(np.allclose(r.T@r,np.eye(3),atol=1e-5) and np.linalg.det(r)>.999,'旋转矩阵错误')
+    return mats
+
+class Arm:
+    def __init__(self,node,ros):
+        from std_msgs.msg import String,Float64MultiArray,MultiArrayDimension
+        self.node=node;self.ros=ros;self.data=None;self.seq=None
+        self.msg=Float64MultiArray()
+        self.msg.layout.dim=[MultiArrayDimension(label='xbox:flange',size=6,stride=6)]
+        self.pub=None
+        node.create_subscription(String,FB,self.update,1)
+    def update(self,m):
+        self.data=json.loads(m.data)
+    def sample(self,timeout=.08):
+        end=clock()+timeout
+        while clock()<end:
+            self.ros.spin_once(self.node,timeout_sec=.01)
+            d=self.data
+            if d and d['rt_frame']!=self.seq:
+                self.seq=d['rt_frame']
+                require(0<=time.time_ns()-d['host_ns']<80000000,'臂数据过期')
+                require(self.node.count_publishers(TOPIC)==int(self.pub is not None)
+                        and self.node.count_publishers(POLICY)==0
+                        and self.node.count_publishers(FB)==1,'发布者冲突或反馈丢失')
+                return pose(d)
+        raise RuntimeError('右臂反馈超时')
+    def publish(self,v):
+        require(np.isfinite(v) and abs(v)<=A_MAX_SPEED,'速度超限')
+        self.msg.data=[0.,0.,float(v)/10,0.,0.,0.]
+        self.pub.publish(self.msg)
+
+def displacements(base,now,sign,step=5.):
+    d=(now[:,:3,3]-base[:,:3,3])@base[0,:3,:3]
+    require(np.max(np.linalg.norm(d[:,:2],axis=1))<.6,'手腕横向漂移')
+    require(np.max(np.linalg.norm(now[:,:3,:3]-base[:,:3,:3],axis=(1,2)))<.012,'手腕旋转超限')
+    a,b=sign*d[:,2]
+    detail=f'实际 {a:.4f} mm，参考 {b:.4f} mm，差值 {abs(a-b):.4f} mm'
+    require(-.25<a<2*step+.35 and -.1<b<2*step+.16,'回撤方向或总量异常，'+detail)
+    require(abs(a-b)<.85,'跟踪偏差达到 0.85 mm，'+detail)
+    return a,b
+
+def controller_offset(data):
+    # First-order independent cross-check, even after receiver reinitialization.
+    jac=np.asarray(data['jacobian'],dtype=float)
+    delta=np.asarray(data['controller_cmd_deg'])-np.asarray(data['q_deg'])
+    require(jac.shape==(6,7) and delta.shape==(7,) and
+            data['jacobian_rows']=='v_m_per_rad,w_rad_per_rad','关节反馈或雅可比格式错误')
+    return 1000*jac[:3]@np.deg2rad(delta)
+
+def controller_error(data):
+    return np.linalg.norm(controller_offset(data))
+
+def tracking(offset,baseline):
+    total=np.linalg.norm(offset)
+    added=np.linalg.norm(offset-baseline)
+    require(total<10.,f'控制器绝对偏差达到 10 mm，估算 {total:.3f} mm')
+    require(added<.85,f'控制器新增偏差 {added:.3f} mm，静态 {np.linalg.norm(baseline):.3f} mm')
+    return float(added)
+
+def start_sample(m,data):
+    bias=controller_offset(data)
+    gap=np.linalg.norm(m[1,:3,3]-m[0,:3,3]-bias)
+    ref=data.get('reference_joint_deg')
+    require(ref is not None and len(ref)==7,'缺少接收端参考关节角')
+    cmd=np.asarray(data['controller_cmd_deg'])
+    require(np.linalg.norm(bias)<10 and np.linalg.norm(m[1,:3,3]-m[0,:3,3])<10,'绝对偏差达到 10 mm')
+    err=cmd-data['q_deg']
+    for n,value in enumerate(err,1):
+        limit=.20 if n==2 else .15
+        require(abs(value)<limit-1e-10,f'J{n} 偏差 {value:+.5f}°，启动限值 {limit:.2f}°')
+    require(gap<.1 and np.max(abs(cmd-ref))<.005,
+            f'起步目标不连续，差 {gap:.3f} mm，请核对联动 receiver 版本及状态')
+    return bias
+
+def j2_sample(data):
+    x,y=data['controller_cmd_deg'][1],data['q_deg'][1]
+    return np.array([x,y,x-y])
+
+def preflight(arm):
+    history=[]
+    joints=[]
+    try:
+        for i in range(100):
+            m=arm.sample(3. if i==0 else .08)
+            bias=start_sample(m,arm.data)
+            joints.append(j2_sample(arm.data))
+            history.append(np.stack([m[0,:3,3],m[1,:3,3],bias]))
+        require(np.max(np.ptp(joints,axis=0))<.01,"J2 目标、实测或偏差不稳定")
+        drift=np.max(np.linalg.norm(np.asarray(history)-history[0],axis=2))
+        require(drift<.1,f'腕部或偏差不稳定，变化 {drift:.3f} mm')
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from None
+    print(f'100 帧起步检查通过，静态偏差 {np.linalg.norm(bias):.3f} mm，最大变化 {drift:.3f} mm')
+    arm.start_snapshot=history[-1]
+    arm.j2_start=joints[-1]
+    if abs(arm.j2_start[2])>=.15:print(f'J2 静态偏差 {arm.j2_start[2]:+.5f}°，稳定性通过')
+
+def speed(goal,ref,actual,added=0.):
+    # Bound reference advance. Never command beyond the nominal endpoint.
+    lag=max(abs(ref-actual),added)
+    if lag>=.65 or goal-ref<=.025 or actual>=goal:
+        return 0.
+    return min(.7,max(.30,.7-1.5*max(0.,lag-.30)),4*(goal-ref))
+
+class Follow:
+    """Wait for measured recovery before advancing again. No integral wind-up."""
+    def __init__(self,soft=False):
+        self.soft=soft
+        self.ramp=None
+        self.paused=None
+
+    def command(self,t,goal,ref,actual,added):
+        lag=max(abs(ref-actual),added)
+        detail=f'轴向实际减参考 {actual-ref:+.3f} mm，三维新增偏差 {added:.3f} mm'
+        if self.paused is not None:
+            if t-self.paused>=1.:
+                raise TrialStop(f'暂停 1 秒后跟踪未恢复，实际 {actual:.3f}，参考 {ref:.3f}，{detail}')
+            if lag>.48:return 0.
+            self.paused=None
+            self.ramp=None
+        if lag>=.65:
+            self.paused=t
+            print(f'{detail}，暂停推进，等待反馈恢复',flush=True)
+            return 0.
+        v=speed(goal,ref,actual,added)
+        if not self.soft:return v
+        if self.ramp is None:self.ramp=t
+        if goal-ref<=.025 or actual>=goal:return 0.
+        # Leave headroom for feedback latency and the receiver watchdog.
+        cap=min(A_MAX_SPEED,max(.12,(.65-lag)/.32))
+        lead_cap=max(.12,A_MAX_SPEED-6.*max(0.,actual-ref-.04))
+        return min(cap,lead_cap,.15+1.35*(t-self.ramp),4*(goal-ref))
+
+def synced_target(plan,stage,step,actual,ref,velocity,holding,paused):
+    if plan.mode!='A':
+        return plan.target(stage,actual/step-stage)
+    if paused:return None
+    # Match the receiver's next nominal 10 ms of motion; clamp at the endpoint.
+    progress=1. if holding else (ref+velocity*.01)/step-stage
+    return plan.target(stage,progress)
+
+class Endpoint:
+    def __init__(self):
+        self.since=None
+
+    def check(self,t,a,b,goal,finger_error,holding):
+        if not (holding and abs(goal-b)<=.025 and abs(goal-a)<.25 and finger_error<.017):
+            self.since=None
+            return False
+        if self.since is None:
+            self.since=t
+            self.lo=self.hi=a
+        self.lo=min(self.lo,a)
+        self.hi=max(self.hi,a)
+        if self.hi-self.lo>.025:
+            self.since=t
+            self.lo=self.hi=a
+        return t-self.since>=.35
+
+def travel(m,data,sign,step=5.,count=2):
+    require(count in (1,2),"步数错误")
+    anchor=np.asarray(data.get('envelope_anchor_mm'),float)
+    require(anchor.shape==(3,) and np.isfinite(anchor).all(),'缺少工作空间锚点，请更新接收端')
+    d=m[:,:3,3]-anchor
+    peak=np.max(np.linalg.norm(np.vstack([d,d+sign*count*step*m[:,:3,2]]),axis=1))
+    require(peak<RADIUS,f'{count} 步预计距锚点 {peak:.3f} mm，超出 {RADIUS:g} mm 包络，取消启动')
+    return peak
+
+def run(h,pad,s,d,arm,mode,sign,record,count=2):
+    step=WRIST_MM[mode]
+    require(not hand.controls(pad)[0],'先松开所有按键')
+    print('仅悬空。30 秒内单独按住 RB，松开即结束。',flush=True)
+    q=hand.wait_for_rb(pad,s,d)
+    if q is None:return
+    plan=Plan(q,mode)
+    base=arm.sample()
+    baseline=None
+    if hasattr(arm,'data'):
+        travel(base,arm.data,sign,step,count)
+        baseline=start_sample(base,arm.data)
+        require(np.max(abs(j2_sample(arm.data)-arm.j2_start))<.01,"等待 RB 期间 J2 变化过大")
+        snapshot=np.stack([base[0,:3,3],base[1,:3,3],baseline])
+        require(np.max(np.linalg.norm(snapshot-arm.start_snapshot,axis=1))<.1,'等待 RB 期间腕部或偏差改变')
+        arm.baseline=baseline.tolist()
+    pub=h.joint_command().publish()
+    def send(x):
+        pub.send([w.JointCommand(float(a),0.,0.) for a in x])
+    def poll():
+        held,pressed=hand.controls(pad)
+        if RB not in held or pad.rb_released:raise Released()
+        require((held|pressed)<={RB,*KEYS},'意外按键')
+        return held,pressed
+    pending=set()
+    target=q.copy()
+    try:
+        hand.status(d)
+        require(np.max(abs(hand.position(s)-q))<.01 and poll()[0]=={RB},'起始姿态或按键改变')
+        send(q)
+        h.enable(joints=MASK)
+        require(poll()[0]=={RB},'使能期间请只按 RB')
+        hand.status(d,True)
+        require(np.max(abs(hand.position(s)[4:16]-q[4:16]))<.04,'使能后手指偏差过大')
+        send(q)
+        arm.publish(0.)
+        last=clock()
+        for stage,key in enumerate(KEYS[:count]):
+            print('保持 RB，等待 '+('X 食指' if stage==0 else 'Y 中指和无名指')+
+                  ('，指尖相对手腕 5 mm，手腕 10 mm' if mode=='A' else ''),flush=True)
+            follow=Follow(soft=mode=='A')
+            finish=Endpoint()
+            endpoint=None
+            ready=False; start=None; settled=False; deadline=clock()+15
+            while clock()<deadline:
+                held,pressed=poll()
+                pressed=pressed|pending
+                pending=set()
+                if not pressed and held=={RB}:ready=True
+                if pressed:
+                    key_check(stage,pressed,start is not None)
+                    if not ready or not held<={RB,key}:raise TrialStop('请先只保持 RB，再单击提示的按键')
+                    print('已收到 '+ 'XY'[stage]+'，正在回撤，请只保持 RB，等待本步完成',flush=True)
+                    start=clock();deadline=start+(32. if mode=='A' else 11.)
+                    progress=None
+                hand.status(d,True,.04)
+                actual=hand.position(s)
+                now=arm.sample()
+                if baseline is not None:
+                    require(np.linalg.norm(now[1,:3,3]-now[0,:3,3])<10,'腕部绝对偏差达到 10 mm')
+                offset=controller_offset(arm.data) if baseline is not None else None
+                added=tracking(offset,baseline) if baseline is not None else None
+                delta=(offset-baseline)@base[0,:3,:3] if baseline is not None else None
+                a,b=displacements(base,now,sign,step)
+                require(clock()-last<.1,'控制周期超时')
+                last=clock()
+                require(np.max(abs(actual[4:16]-target[4:16]))<.04,'指关节跟踪偏差')
+                vel=0.
+                if start is None:
+                    require(abs(a-stage*step)<.35 and abs(b-stage*step)<.1,'等待时臂位置异常')
+                else:
+                    require(b<=(stage+1)*step+.12 and a<=(stage+1)*step+.25,'未在步长或时间内稳定')
+                    goal=(stage+1)*step
+                    if progress is None:progress=Progress(clock(),a)
+                    progress.check(clock(),a,b,goal)
+                    if endpoint is None and goal-b<=.025:
+                        endpoint=clock()
+                        deadline=endpoint+2.
+                    vel=follow.command(clock(),goal,b,a,added if added is not None else 0.)
+                    if endpoint is not None:vel=0.
+                    desired=synced_target(plan,stage,step,a,b,vel,endpoint is not None,follow.paused is not None)
+                    if desired is None:desired=target.copy()
+                    target+=np.clip(desired-target,-.0015,.0015)
+                    settled=finish.check(clock(),a,b,goal,
+                        np.max(abs(actual[4:16]-desired[4:16])),
+                        endpoint is not None and follow.paused is None and not vel)
+                _,pending=poll()
+                key_check(stage,pending,start is not None)
+                send(target)
+                require(clock()-last<.04,"手指指令发送超时")
+                arm.publish(sign*vel)
+                record.append([time.time(),stage,float(a),float(b),actual.tolist(),target.tolist(),added,float(sign*vel),
+                               dict(axial_actual_minus_ref_mm=float(a-b),
+                                    added_xyz_start_flange_mm=delta.tolist() if delta is not None else None,
+                                    wrist_xyz_start_flange_mm=((now[0,:3,3]-base[0,:3,3])@base[0,:3,:3]).tolist())])
+                if settled:
+                    tips=[plan.m.fk(i,actual[4*i:4*i+4])[2]-plan.m.fk(i,plan.q[i])[2] for i in (1,2,3)]
+                    print(f'本步完成，手腕累计回撤 {a:.3f} mm，食/中/无名指相对腕累计估算 {np.round(tips,2)} mm',flush=True)
+                    break
+                time.sleep(.006)
+            else:
+                if start is None:raise TrialStop('等待按键超时')
+                raise TrialStop(f'本步推进或终点等待超时，实际 {a:.3f}，参考 {b:.3f} mm')
+    finally:
+        try:arm.publish(0.)
+        finally:
+            try:
+                h.disable(joints=MASK)
+                hand.status(d)
+                print('已确认右手失能')
+            except BaseException:
+                print('未确认失能，请使用独立硬件停止措施！',flush=True)
+                h.emergency_stop()
+                raise
+            finally:pub.close()
+
+def network_check():
+    from pathlib import Path
+    import re
+    for ip in ('6.6.7.191','6.6.7.190'):
+        route=subprocess.check_output(['ip','-j','route','get',ip],text=True)
+        dev=json.loads(route)[0]['dev']
+        speed_mbps=int((Path('/sys/class/net')/dev/'speed').read_text())
+        print(f'{ip} 经 {dev}，协商速率 {speed_mbps} Mbps',flush=True)
+        require(speed_mbps>=100,'联动预检要求至少 100 Mbps，请检查电脑到交换机的网线和端口。')
+        ping=subprocess.run(['env','LC_ALL=C','ping','-n','-c','4','-i','0.25','-W','1',ip],
+                            capture_output=True,text=True,timeout=6)
+        rtt=re.findall(r'time[=<]([0-9.]+) ms',ping.stdout)
+        require(ping.returncode==0 and len(rtt)==4 and max(map(float,rtt))<20,
+                f'{ip} 探测丢包或延迟过高，往返毫秒 {rtt}，禁止联动')
+
+def main(action):
+    if action=='simulate':
+        q=np.array(json.loads((POSE).read_text())['q_rad'])
+        for mode in 'AB':
+            plan=Plan(q,mode)
+            for k in range(2):
+                z=plan.target(k,1).reshape(5,4)
+                tips=[plan.m.fk(i,z[i])[2]-plan.m.fk(i,plan.q[i])[2]+(k+1)*WRIST_MM[mode] for i in (1,2,3)]
+                print(mode,'XY'[k],'腕部累计 mm',(k+1)*WRIST_MM[mode],'指尖累计 mm',np.round(tips,3))
+        return
+    require(action in ('check','ready','live','single'),'入口错误')
+    require_hardware()
+    live=action in ('live','single')
+    count=1 if action=='single' else 2
+    if live or action=='ready':
+        try:network_check()
+        except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
+            raise SystemExit(f'网络预检未通过，未使能右手。{e}') from None
+    pad=hand.LinuxGamepad()
+    if live:
+        require(subprocess.run(['fuser','-s',pad.path]).returncode==1,'手柄已占用')
+        require(pad.poll() and not any(pad.buttons.values()),'检查手柄并松开所有键')
+        print('仅悬空、无刀无接触，左臂静止，确认独立急停和断电措施。')
+        mode=input('输入 A 保持关节角，或 B 指尖补偿：').strip().upper()
+        require(mode in ('A','B'),'取消')
+        axis=input('仅在确认安装方向后输入回撤对应的法兰轴 +Z 或 -Z，未知请回车退出：').strip().upper()
+        require(axis in ('+Z','-Z'),'未确认方向，取消')
+        sign=1 if axis=='+Z' else -1
+        step=WRIST_MM[mode]
+        token=f'AIR{step:g}' if count==2 else f'X{step:g}'
+        require(input(f"{mode} 方案 {axis}，手腕每步 {step:g} mm，{'仅 X' if count==1 else 'X 和 Y'} 累计 {count*step:g} mm。确认净空及负载后输入 {token}：")==token,'取消')
+    with contextlib.ExitStack() as stack:
+        stack.callback(pad.close)
+        if live or action=='ready':
+            import rclpy
+            from rclpy.signals import SignalHandlerOptions
+            from std_msgs.msg import Float64MultiArray
+            rclpy.init(args=[],signal_handler_options=SignalHandlerOptions.NO)
+            stack.callback(rclpy.shutdown)
+            node=rclpy.create_node('wuji_pair_air')
+            stack.callback(node.destroy_node)
+            try:
+                inspect_receiver(TOPIC,timeout=8.,require_connected=True,expected_manual_rate=10.,
+                                 existing_node=node,expected_limits=(RADIUS,.12))
+            except ValueError as exc:
+                raise SystemExit(f'接收端预检失败，未使能右手。{exc}') from None
+            arm=Arm(node,rclpy)
+            preflight(arm)
+            if live:
+                travel(arm.sample(),arm.data,sign,WRIST_MM[mode],count)
+                arm.pub=node.create_publisher(Float64MultiArray,TOPIC,1)
+                deadline=clock()+3.
+                while arm.pub.get_subscription_count()==0 and clock()<deadline:
+                    arm.sample()
+                require(arm.pub.get_subscription_count()==1,'接收端数量异常')
+                arm.sample()
+        h=hand.w.SdkManager.instance().connect(address="6.6.7.191:50001",device_name='pair_right',options=w.ConnectOptions(enable_bridge=False))
+        stack.callback(h.disconnect)
+        require(h.serial_number==hand.SN,"右手序列号不符，停止")
+        require(h.handedness().get()=='right' and h.ip().get()=='6.6.7.191' and
+                str(h.firmware_version().get())=='v3.0.0' and h.control_mode().get()==w.ControlMode.Mit,'右手设备或模式不符')
+        gains=h.mit_params().get();limits=h.effort_limit().get()
+        require(len(gains)==len(limits)==20 and all(g and np.isclose(g.kp,5.) and np.isclose(g.kd,.1) for g in gains)
+                and all(v and 0<v<=1 for v in limits),'右手增益或电流限制变化')
+        s=hand.Feedback(h.joint_states());stack.callback(s.close)
+        d=hand.Feedback(h.joint_diagnostics(),True);stack.callback(d.close)
+        hand.status(d)
+        q=hand.position(s)
+        blocked=[]
+        for m in ([mode] if live else 'AB'):
+            try:Plan(q,m)
+            except (RuntimeError,ValueError) as exc:
+                blocked.append(m)
+                print(f'{m} 方案不可用，{exc}',flush=True)
+            else:print(f'{m} 方案手指规划通过，手腕每步 {WRIST_MM[m]:g} mm',flush=True)
+        if action=='ready':
+            preflight(arm)
+            for m,step in WRIST_MM.items():
+                for direction,label in ((-1,'-Z'),(1,'+Z')):
+                    m0=arm.sample()
+                    try:one=travel(m0,arm.data,direction,step,1)
+                    except RuntimeError as exc:print(f'{m} {label} 单步不可用，{exc}')
+                    else:print(f'{m} {label} 仅 X 预计距锚点最大 {one:.3f} mm')
+                    try:peak=travel(m0,arm.data,direction,step)
+                    except RuntimeError as exc:
+                        print(f'{m} {label} 行程检查未通过，{exc}')
+                        blocked.append(m+label)
+                    else:print(f'{m} {label} 两步预计距锚点最大 {peak:.3f} mm')
+            print('B 臂状态、负载、TCP 和连续反馈检查通过，未发布控制指令。')
+        if blocked:raise SystemExit('未通过规划的方案：'+','.join(blocked))
+        if not live:return
+        record=[]
+        network_check()
+        preflight(arm)
+        try:run(h,pad,s,d,arm,mode,sign,record,count)
+        except TrialStop as exc:raise SystemExit(f"联动停止：{exc}") from None
+        except Released:print('RB 松开，已结束联动')
+        finally:
+            if record:
+                out=recording(f'pair-{mode}-{time.time_ns()}.json')
+                out.write_text(json.dumps(dict(mode=mode,axis=axis,steps=count,wrist_step_mm=WRIST_MM[mode],static_offset_mm=arm.baseline,samples=record)))
+                print(out)
+
+if __name__=='__main__':
+    signal.signal(signal.SIGTERM,signal.default_int_handler)
+    main(sys.argv[1] if len(sys.argv)>1 else 'simulate')

@@ -4,6 +4,9 @@
 
 | 想做的事 | 打开 |
 |---|---|
+| 真机与遥操作 · 右臂与灵巧手 | [离线复验](omi_offline.md) |
+| 更新已安装机器的资产 | [按版本传增量](asset_updates.md) |
+| 迁移当前版本到新机器 | [分层打包与验收](migrate.md) |
 | 观看 35a 或查找历次录像 | [录像、回放与追踪刀次](recording_and_replay.md) |
 | 在新机器上准备 Python、模型和 MCUT | [环境安装](environment_setup.md) |
 | 快速试跑一次 | [第一次倒手](quickstart.md) |

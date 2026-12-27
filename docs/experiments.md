@@ -1,6 +1,8 @@
 # 演示编号与实验来源
 
-本机 `~/Desktop/土豆切割视频/` 是平铺的观看副本。下表中除 15 号外，路径均相对 `local/outputs/`。35 个编号视频、21a 预览及 32a、33a、34a 对比、35a 末轮策略与对应源文件的 SHA-256 均已逐一比对，见[文件索引](../manifests/videos.json)。这些编号是观看顺序，不能据此推算独立实验次数。
+**独立录像**　2026-12-27 [Isaac 左刀九刀三视角、倾倒、换指及全景对照](agent/replay/evolution/display.md#左刀三视角)保存在 `local/research/experiments/wuji21-symmetric/run-20261227-212426/`，未并入下方桌面编号。
+
+本机 `~/Desktop/土豆切割视频/` 是平铺的观看副本。下表中除 15 号外，路径均相对 `local/research/experiments/`。35 个编号视频、21a 预览及 32a、33a、34a 对比、35a 末轮策略与对应源文件的 SHA-256 均已逐一比对，见[文件索引](../manifests/videos.json)。这些编号是观看顺序，不能据此推算独立实验次数。
 
 | 编号 | 名称 | 来源 | 文件 | 判读要点 |
 |---|---|---|---|---|
@@ -18,7 +20,7 @@
 | 12 | 双臂九刀 - 延后分开（Isaac Sim） | 历史轨迹重渲染 | `whole_potato/smooth_full/isaac_hand_first_smooth.mp4` | 旧时序完整轨迹，重新渲染 |
 | 13 | 九刀拨片 - 40 毫米（Isaac Sim） | 旧工程重算 | `whole_potato/sweep40/isaac_hand_first.mp4` | 九刀完成，仅 7/9 片达到 60° |
 | 14 | 三刀拨片 - 65 毫米（Isaac Sim） | 旧工程重算 | `whole_potato/sweep65/isaac_hand_first.mp4` | 仅一轮，3/3 片达到 60° |
-| 15 | 双臂四块同切 - 连续两刀（Isaac Sim） | 仅历史原片 | `11 月工程 local/outputs/isaac_hand_first/batch_four_two_cuts_04/four_targets_two_cuts_cn.mp4` | 支架和左手共同支撑，4 → 8 → 12 |
+| 15 | 双臂四块同切 - 连续两刀（Isaac Sim） | 仅历史原片 | `11 月工程 local/research/experiments/isaac_hand_first/batch_four_two_cuts_04/four_targets_two_cuts_cn.mp4` | 支架和左手共同支撑，4 → 8 → 12 |
 | 16 | M6Lite 750 双臂九刀 - 手套护指与木柄菜刀（MuJoCo） | 当前分支仿真 | `m6lite750_steel/demo.mp4` | 钢体凸包，右臂仍有折返 |
 | 17 | M6Lite 750 双肘外展斜握刀 - 全景与特写（MuJoCo） | 当前分支仿真 | `m6lite750_outward/demo.mp4` | 双肘与分屏 |
 | 18 | M6Lite 750 双臂斜向切菜 - 固定全景（MuJoCo） | 当前分支仿真 | `m6lite750_full/demo.mp4` | 固定全景，掌面仍反向 |
@@ -47,12 +49,14 @@
 
 ## 43 号 · 标定训练后的三视角回放
 
+2026-12-27 新机核对时，以下两个历史样本尚未迁入，表中保留原路径。此次制作左右全景对照用的是[新机 43 号复验录像](agent/replay/evolution/display.md#新机录像)。
+
 两条录像来自已保存的仿真轨迹，不是重新生成动作；不计入上面的 01–35 桌面视频清单。均为 26.88 秒、25 fps、三视角，末尾有首次倒手 0.25× 慢放。
 
 | 录像 | 条件 | 结果 |
 |---|---|---|
-| [URDF 轻摩擦样本](../local/outputs/proprio43-video/urdf-friction/three_view.mp4) | 种子 53006，摩擦 +0.001 N·m | 九刀、三次倒手，全部检查通过 |
-| [原模型组合 A 样本](../local/outputs/proprio43-video/legacy-combined/three_view.mp4) | 种子 53006，组合误差 A | 九刀、三次倒手完成，护指接触占比未达标 |
+| URDF 轻摩擦样本 `local/research/experiments/proprio43-video/urdf-friction/three_view.mp4` | 种子 53006，摩擦 +0.001 N·m | 九刀、三次倒手，全部检查通过 |
+| 原模型组合 A 样本 `local/research/experiments/proprio43-video/legacy-combined/three_view.mp4` | 种子 53006，组合误差 A | 九刀、三次倒手完成，护指接触占比未达标 |
 
 两条误差条件不同，不能作为同条件对照。完整 86 项复测、模型与数据来源、限制和复算方法见 [43 号记录](design/proprioceptive-calibration43.md)。
 
@@ -60,13 +64,13 @@
 
 - 01–14 由 `whole_potato/index.html` 和离线包 `whole_potato/whole_potato.zip` 收录。11 次调用旧工程或其冻结源码重新计算，2 次重渲染，另有 04 号已有结果。索引 `videos.json`、`validation.json` 与每条录像的独立报告在该实验目录。`highlights.mp4` 是约 107 秒剪辑，部分加速。
 - 01 最初并行试算 `strips` 停在第六刀，最终使用 `whole_strips`，951 帧、23 项检查通过。02 的 3,406 帧状态与旧参考一致，末两刀检测到刀板接触时源网格仍有约 1.13 和 1.26 mm 残余，按该实验判据通过。08 的实验核验成功代表正确停止。12 的独立重算未完成，采用 `smooth_full` 的保存状态重渲染。
-- 13、14 的本机时长分别为 82.12 和 29.74 s，历史分别为 84.94 和 30.90 s。13 有一项倾倒检查不通过。15 与用户提供的飞书文件逐字节一致，源目录在 11 月工程 `local/outputs/isaac_hand_first/`，不能用当前 CLI 重跑这条双臂四目标路线。
+- 13、14 的本机时长分别为 82.12 和 29.74 s，历史分别为 84.94 和 30.90 s。13 有一项倾倒检查不通过。15 与用户提供的飞书文件逐字节一致，源目录在 11 月工程 `local/research/experiments/isaac_hand_first/`，不能用当前 CLI 重跑这条双臂四目标路线。
 - 16–35 使用 750。`m6lite750_nine` 为更早的薄盒试算。`m6lite750_elbows` 和 `m6lite750_v1` 等空目录不是成功证据。17、18 的姿态记录和 19、20 的握持检查属于额外分析。
 - 多片同步演示另见 `fastcut/demo16/fastcut.mp4` 和 `multicut16/demo.mp4`，两者均为预摆夹具实验。不能用 01 或 15 替代其延迟数据。
 
 ## 食材物理 V4 独立录像
 
-[豆腐三连切的动作时间与定位](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md)对应 `local/outputs/food_physics_v4/tapered/nominal/films/tofu_guard_v4.mp4`。视频长 27.12 秒，1600 × 900，25 帧/秒。9.10 秒看食指换位，15.95 秒看无名指换位。该片沿用食材版本号，不占用土豆视频编号。
+[豆腐三连切的动作时间与定位](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md)对应 `local/research/experiments/food_physics_v4/tapered/nominal/films/tofu_guard_v4.mp4`。视频长 27.12 秒，1600 × 900，25 帧/秒。9.10 秒看食指换位，15.95 秒看无名指换位。该片沿用食材版本号，不占用土豆视频编号。
 
 ## 历史工程线索
 

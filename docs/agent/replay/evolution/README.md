@@ -4,3 +4,5 @@
 
 - [动态拓扑回放、固定全景与三视角](display.md)
 - [多版本实验与历史边界](provenance.md)
+
+- [灵巧手腕指协同与 MuJoCo 回放](omi-wrist.md)

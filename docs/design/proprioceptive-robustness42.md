@@ -100,7 +100,7 @@
 
 - 86 项试验全部生成结果，58 次有食材闭环、28 次空载重放，无计算超时。未重新训练或修改阈值，冻结文件哈希核对通过。
 - 两模型共 12 个无误差回归与 41 号逐值比较，关节位置、速度、阶段、时间、切片位姿、输入、目标指令和估计载荷全部一致。见 `nominal_equivalence.json`。
-- 组合 A、原物理模型、种子 53005 的审计读数清零复算，仍完成九刀三次倒手，动作、输入、估计和几何接触状态逐值一致。见 `local/outputs/proprio42-zero-audit/verification.json`。该隔离复算不计入上述 86 项。
+- 组合 A、原物理模型、种子 53005 的审计读数清零复算，仍完成九刀三次倒手，动作、输入、估计和几何接触状态逐值一致。见 `local/research/experiments/proprio42-zero-audit/verification.json`。该隔离复算不计入上述 86 项。
 - 相关测试 11 项通过：`test_proprio_robustness.py`、`test_proprio_cutting.py`、`test_proprio_cutting41.py`。
 - 开发阶段曾因 NumPy 整数无法序列化导致一份试运行报告未写完，修复后重新启动正式矩阵；中断目录与日志保留在 `proprio42-serialization-interrupted/` 和 `proprio42-pilot/`，不混入正式统计。
 
@@ -114,14 +114,14 @@
 
 ## 工件与复算
 
-`local/outputs/proprio42-robustness/` 中，`summary.json`、`all_results.csv`、`full_results.csv`、`free_results.csv` 为汇总；`robustness_summary.png/.pdf` 和 `false_support_detail.png/.pdf` 为可导出的结果图；`analyze.py`、`detail.py` 为绘图/统计复算脚本。
+`local/research/experiments/proprio42-robustness/` 中，`summary.json`、`all_results.csv`、`full_results.csv`、`free_results.csv` 为汇总；`robustness_summary.png/.pdf` 和 `false_support_detail.png/.pdf` 为可导出的结果图；`analyze.py`、`detail.py` 为绘图/统计复算脚本。
 
 `full/{variant}/{condition}/{seed}/` 为闭环运行，`free/…` 为空载重放。每项包含 `report.json` 和 `inputs.npz`；完整流程还保留物理轨迹及模型。空载额外记录执行器力矩用于审计，网络没有读取它。
 
 ```bash
-OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_robustness batch local/outputs/proprio42-repeat --workers 3
-OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_robustness free local/outputs/proprio42-free-repeat --case friction_3mNm --variant legacy
-OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_robustness full local/outputs/proprio42-full-repeat --case mass_120 --variant urdf --seed 53006
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_robustness batch local/research/experiments/proprio42-repeat --workers 3
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_robustness free local/research/experiments/proprio42-free-repeat --case friction_3mNm --variant legacy
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_robustness full local/research/experiments/proprio42-full-repeat --case mass_120 --variant urdf --seed 53006
 ```
 
 [相关测试](../../tests/test_proprio_robustness.py)核对标称补偿、真实约束力隔离、质量/摩擦在重编译后保留、标称模型不被修改及误报持续时间统计。

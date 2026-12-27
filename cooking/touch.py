@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .assets import OUTPUTS
+from .assets import CUTTING, OUTPUTS
 from .coupled import layers, predict, rollout
 from .learning import write_json
 from .regrasp import FingerTransfer
@@ -189,7 +189,7 @@ def configure_timing(policy, overrides):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--request", type=Path, default=OUTPUTS / "learning28/sample.json")
+    parser.add_argument("--request", type=Path, default=CUTTING / "learning28/sample.json")
     parser.add_argument("--output", type=Path)
     parser.add_argument(
         "--model", type=Path, help="Load a trained dual-output controller instead of fitting"
