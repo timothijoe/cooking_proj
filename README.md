@@ -4,7 +4,7 @@
 
 当前新增[43 号空载标定与含误差训练](docs/design/proprioceptive-calibration43.md)：空载误报降低，但完整切菜的严格通过数下降，仍为实验版本。[食材物理 V4](docs/agent/cutting/evolution/food-physics-v4.md)另验证豆腐三连切与交替换指，尚未验证连续九刀。
 
-迁移到其他机器看[精简资产包恢复](tutorials/migrate.md)：代码从 GitHub 获取，运行资产约 61 MB，视频另为约 18 MB 可选包。
+迁移到其他机器按[新机器交接单](docs/handoff.md)顺序执行：代码从 GitHub 获取，运行资产约 61 MB，视频另为约 18 MB 可选包。
 
 **35a 双手协同 PPO 基线保留。** 在固定底层种子下，末轮策略完成九刀用时 22.21 秒，比 34 号快 0.27 秒。额外十个底层种子中，完成次数从 9 次降到 6 次。保留 34 号作为速度对照。35 号是训练中挑出的单次样本。[查看指标和失败原因](docs/agent/cutting/chronicles/2026-12-24-coordination.md)
 

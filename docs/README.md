@@ -1,6 +1,6 @@
 # Chop Wok 开发文档
 
-[跨机器精简迁移](../tutorials/migrate.md)：代码从 GitHub 获取，约 61 MB 运行资产包另行恢复；最新视频约 18 MB，可选。训练数据、旧备份和运行时不打包。
+[新机器交接单：拉代码、恢复资产、安装依赖和跑仿真](handoff.md)：代码从 GitHub 获取，约 61 MB 运行资产包另行恢复；最新视频约 18 MB，可选。训练数据、旧备份和运行时不打包。
 
 [食材物理 V4 · 中指护具贴刀与豆腐三连切](agent/cutting/evolution/food-physics-v4.md) · [实验记录、视频时间与文件位置](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md)
 
