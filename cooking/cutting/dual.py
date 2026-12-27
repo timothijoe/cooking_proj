@@ -119,13 +119,7 @@ class Slicer(Robot):
         depth = self.section.upper - edge[2]
         speed = -velocity[5]
         if depth > 0 and speed > 0:
-            capacity = (
-                5 * np.exp(-depth / 0.003)
-                + 100 * self.section.edge_length(edge[2])
-                + 25 * depth
-                + 10 * speed
-            )
-            drag = 0.07 * capacity * np.tanh(speed / 0.002) * min(depth / 0.0006, 1.0)
+            drag = self.cutting_drag(edge[2], depth, speed)
             for name, sign in (("right_link7", 1), ("potato", -1)):
                 mj.mj_applyFT(
                     m,
@@ -137,6 +131,16 @@ class Slicer(Robot):
                     d.qfrc_applied,
                 )
             self.peak = max(self.peak, drag)
+
+    def cutting_drag(self, edge_z, depth, speed):
+        """Legacy force law. Subclasses can supply a local blade response in N."""
+        capacity = (
+            5 * np.exp(-depth / 0.003)
+            + 100 * self.section.edge_length(edge_z)
+            + 25 * depth
+            + 10 * speed
+        )
+        return 0.07 * capacity * np.tanh(speed / 0.002) * min(depth / 0.0006, 1.0)
 
     def world(self):
         stock = self.stocks[-1]

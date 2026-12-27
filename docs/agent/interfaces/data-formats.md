@@ -78,3 +78,15 @@ report.json 的 loaded_retreat_steps 记录主动退腕控制步数。33 号的 
 | `metrics` | max_beat_error_s 比较各次实际间隔与各自目标。interval_range_s 比较实际间隔的最大值与最小值。前者为零时仍可能不匀速。contact 为入料下刀采样中护具受力的比例 |
 
 只有全程结束且通过收尾检查才记为 success。批量评估仅保存决策和指标，不导出逐帧轨迹。[复算与训练](../../../tutorials/cutting.md)
+
+## 食材物理 V1
+
+[独立入口](../../../cooking/food/__main__.py)的试验台报告 `report.json` 使用 schema 1。每个 `results` 样本记录生效的材料、缩放、网格摘要、压入和滑移结果。`cuts` 中每刀独立，`trace` 依次为深度 mm、模型阻力 N、已切面积比例。峰值包含触发停止的采样点。`complete` 表示闭合分割成功，另看 `two_parts` 判断是否恰为两块。失败状态包括 `compression_limit`、`force_limit`、`incomplete` 和 `geometry_error`。无法加载或滑移试验失败时样本有 `error`。另存 `index.html`、`summary.csv` 和适用时的 `potato_m.ply`。
+
+双臂保留原回放格式。`report.json` 新增 `physics` 和各刀的 `cut_fraction`、`max_ligament_mm`。`blade.csv` 只记下降受载步，列为仿真时间 s、刀序号、深度 m、刀速 m/s、阻力 N、截面已切比例。失败时查看 `failure.json`。
+
+## 食材物理 V4
+
+[豆腐三连切](../cutting/chronicles/2026-12-26-tofu-guard-v4.md)每组保存 2,310 个控制帧和 11,550 个物理步。`trial.npz` 的 `phase`、`qpos` 每 10 ms 一帧，`records`、`tool`、`strain` 每 2 ms 一行。控制帧从零编号，第 i 帧对应物理步切片 `[5*i:5*i+5]`。报告中分离事件的 `tick` 为已完成的控制帧数。
+
+`contacts.csv` 中 `guard_n` 是刀面与护具的法向接触力，`middle_n` 是中指指腹对豆腐的载荷，单位均为 N。只在 `guard_n > 0` 时读取 `contact_x/y/z`，无载时的零坐标为占位值。`contact_y`、`middle_y`、`wrist_y` 和 `edge_y` 均为世界坐标，单位为 m。`compression` 是局部竖向压缩比例。`report.json` 的 `continuous` 从首次贴刀起统计，`events[].descent` 只覆盖单刀下行阶段。

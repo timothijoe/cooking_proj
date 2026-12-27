@@ -1,0 +1,27 @@
+{
+  "status": "template_only_not_authorized_for_hardware",
+  "hardware": "WUJI Hand 2.2",
+  "required_firmware": ">=3.1.1",
+  "profile": {
+    "finger": "index",
+    "kp": null,
+    "kd": null,
+    "effort_limit": null,
+    "direction": null,
+    "travel_rad": null,
+    "speed_rad_s": null,
+    "settle_s": 0.6,
+    "hold_s": 1.2,
+    "on_s": 0.025,
+    "off_s": 0.025,
+    "max_gap_s": 0.03,
+    "error_abort_rad": null,
+    "simulation_only": true,
+    "serial_number": "",
+    "fixture_id": ""
+  },
+  "joint_bounds_rad": null,
+  "calibration_file": null,
+  "clock_alignment": null,
+  "reference_force_logger": null
+}

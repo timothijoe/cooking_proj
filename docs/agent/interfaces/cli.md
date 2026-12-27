@@ -4,6 +4,8 @@
 
 | 模块 | 参数组合及默认值 | 成功产物 |
 |---|---|---|
+| [cooking.food_v4](../../../cooking/food_v4/__main__.py) 与 [cooking.food_v4.film](../../../cooking/food_v4/film.py) | 试验用 `--config FILE --output DIR` 指定参数和新目录。渲染用 `--root DIR` 读取常规结果，`--preview` 仅生成预览。见[复算命令](../cutting/evolution/food-physics-v4.md#复算) | 试验生成 report.json、contacts.csv 和 trial.npz。录像写入 films/tofu_guard_v4.mp4 |
+| [cooking.food](../../../cooking/food/__main__.py) | 默认平底土豆。单件用 `--food`，九件用 `--all`，双臂土豆用 `--arm`。独立改动用 `--compare FIELD=VALUE`。完整选项见[教程](../../../tutorials/cutting.md) | 新目录内独立试验表和曲线，双臂输出轨迹和 blade.csv |
 | [cooking](../../../cooking/__main__.py) | `--height-mm 52`，`--segments 1` 可换 3，`--dual` 增加静止右臂，`--video`、`--view` 可同时选 | 单手一轮，报告和轨迹，可选 MP4 |
 | [cooking.cutting](../../../cooking/cutting/__main__.py) | `--cycles` 取 1、2 或 3 默认 3，`--batch N` 取 1–16，`--replay DIR` 三选一。`--m6lite750`、`--guard-guided` 只用于新建双臂任务。后者自动选用 750，支持 `--stride-mm` 12–15，默认 12.75，每组三次退腕，切完三刀后移指一次 | 新建任务增加 display.xml。回放读取原目录 |
 | [cooking.learning](../../../cooking/learning.py) | 默认录制示范、行为克隆、3 轮九刀策略搜索、落指补偿扫描并复测。可选 `--expert FILE` 复用示范或 `--policy FILE` 仅做九刀评估。默认 `--seed 26 --workers 4` | 新目录含训练记录与选择结果，评估模式写 evaluation.result.json |

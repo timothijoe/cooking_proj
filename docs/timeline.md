@@ -46,5 +46,12 @@
 | 2026-12-24 | 记录、回放与实验溯源 | [34 号独立保存点](agent/replay/chronicles/2026-12-24-checkpoint34.md) |
 | 2026-12-24 | 双臂切割与工具装配 | [35 号双手协同 PPO](agent/cutting/chronicles/2026-12-24-coordination.md) |
 | 2026-12-24 | 记录、回放与实验溯源 | [真人切菜动作资料整理](agent/replay/chronicles/2026-12-24-motion-library.md) |
+| 2026-12-25 | 资产与环境 | [备菜台与 Wuji 四手独立保存点](agent/assets/chronicles/2026-12-25-prep-station.md) |
+| 2026-12-25 | 双臂切割与工具装配 | [九种食材试切与土豆物理参数](agent/cutting/chronicles/2026-12-25-food-physics.md) |
+| 2026-12-25 | 双臂切割与可动外观 | [41 号无真实力输入优化与黑色手套双版本](agent/cutting/chronicles/2026-12-25-proprio-cutting41.md) |
+| 2026-12-25 | 双臂切割与接触估计 | [42 号摩擦、质量和补偿误差验证](agent/cutting/chronicles/2026-12-25-proprio-robustness.md) |
+| 2026-12-26 | 双臂切割与工具装配 | [V4 中指护具贴刀与豆腐三连切](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md) |
+| 2026-12-26 | 双臂切割与接触估计 | [43 号空载标定与误差训练](agent/cutting/chronicles/2026-12-26-calibrated-load.md) |
+| 2026-12-27 | 资产与环境 | [当前源码归档与精简迁移](agent/assets/chronicles/2026-12-27-minimal-migration.md) |
 
 [按现行能力阅读](agent/README.md) · [视频与实验](experiments.md) · [返回总目录](README.md)

@@ -57,18 +57,16 @@ def quat(matrix):
     return numbers(q)
 
 
-def glove_urdf():
+def glove_urdf(path=None):
     """Use URDF kinematics, inertia and geometry. MJCF only supplies servo gains."""
-    path = GLOVE / "urdf/left_with_glove.urdf"
+    path = Path(path) if path is not None else GLOVE / "urdf/left_with_glove.urdf"
     robot = ET.parse(path).getroot()
-    ET.SubElement(
-        ET.SubElement(robot, "mujoco"),
-        "compiler",
-        discardvisual="false",
-        fusestatic="false",
-        strippath="false",
-        balanceinertia="true",
-    )
+    extension = robot.find("mujoco")
+    if extension is None: extension = ET.SubElement(robot, "mujoco")
+    compiler = extension.find("compiler")
+    if compiler is None: compiler = ET.SubElement(extension, "compiler")
+    compiler.attrib.update(discardvisual="false", fusestatic="false", strippath="false", balanceinertia="true")
+    compiler.attrib.pop("meshdir", None)
     for mesh in robot.iter("mesh"):
         mesh.set("filename", str((path.parent / mesh.get("filename")).resolve()))
     model = mj.MjModel.from_xml_string(ET.tostring(robot, encoding="unicode"))
@@ -116,14 +114,16 @@ def arm(root, side):
     return tcp
 
 
-def left_hand(root, tcp):
+def left_hand(root, tcp, *, factory_armature=False):
     source = glove_urdf()
     mount = source.find("worldbody/body")
     mount.set("quat", "0 1 -1 0")
     tcp.append(mount)
     root.find("asset").extend(source.find("asset"))
+    reference = mj.MjModel.from_xml_path(str(GLOVE / "mjcf/left_with_glove.xml")) if factory_armature else None
     for j in mount.iter("joint"):
-        j.set("armature", ".0002")
+        armature = reference.dof_armature[reference.jnt_dofadr[reference.joint(j.get("name")).id]] if reference else .0002
+        j.set("armature", str(armature))
     for g in mount.iter("geom"):
         if g.get("contype") == "0":
             name = g.get("mesh", "")
@@ -162,8 +162,13 @@ def left_hand(root, tcp):
     )
 
 
-def right_hand(root, tcp):
+def right_hand(root, tcp, *, from_urdf=False):
     src = _source(KIT / "wuji1/mjcf/right.xml")
+    if from_urdf:
+        imported = glove_urdf(KIT / "wuji1/urdf/right.urdf")
+        imported.append(src.find("actuator"))
+        if src.find("contact") is not None: imported.append(src.find("contact"))
+        src = imported
     palm = src.find("worldbody/body")
     palm.set("quat", quat(MOUNT))
     tcp.append(palm)
@@ -285,7 +290,7 @@ def add_cleaver(root, tool):
         )
 
 
-def scene750(height):
+def scene750(height, *, hand_model="legacy", factory_armature=False):
     root = ET.fromstring("""<mujoco model="M6Lite 750 | Wuji 2.2 + Wuji 1">
     <compiler angle="radian" autolimits="true" balanceinertia="true"/>
     <option timestep=".002" integrator="implicitfast" cone="elliptic"/>
@@ -296,8 +301,10 @@ def scene750(height):
       <geom name="column" type="box" pos="0 0 0" size=".055 .059 .125" rgba=".24 .32 .34 1"/>
     </worldbody>
     <contact/><actuator/></mujoco>""")
-    left_hand(root, arm(root, "left"))
-    right_hand(root, arm(root, "right"))
+    if hand_model not in ("legacy", "urdf"):
+        raise ValueError("Unknown hand model variant")
+    left_hand(root, arm(root, "left"), factory_armature=factory_armature)
+    right_hand(root, arm(root, "right"), from_urdf=hand_model == "urdf")
     _kitchen(root, height)
     world = root.find("worldbody")
     world.find("geom[@type='cylinder']").set("pos", numbers([*BASE[:2], 0.15]))

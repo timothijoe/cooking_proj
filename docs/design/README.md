@@ -9,4 +9,10 @@
 - [并行几何和有序提交](../agent/fastcut/decisions/001-batch.md)
 - [记录和回放分离](../agent/replay/decisions/001-separate.md)
 
+## 无真实接触力输入的切菜试验
+
+- [41 号弱接触、落指与黑色手套双模型](proprioceptive-cutting41.md)
+- [42 号冻结网络的摩擦、质量和补偿误差验证](proprioceptive-robustness42.md)
+- [43 号空载标定、误差训练、同条件复测与视频](proprioceptive-calibration43.md)
+
 [开发文档首页](../README.md)

@@ -1,0 +1,8 @@
+{
+ "schema":3, "calibrated":false,
+ "grid":[20,14,10], "relaxation_s":0.19,
+ "glove_foundation_n_m3": 7000000, "tangent_n_m":45, "glove_mu":0.55,
+ "anchors_mm":[[-15.6,0.5],[0,-8.5],[16.2,0.5]], "origin_m":[0.433,0.0], "target_n":0.017,
+ "push_n":0.085,"step_mm":6,"retreat_mm":10,
+ "support_n":0.01,"slip_limit_mm":0.5
+}

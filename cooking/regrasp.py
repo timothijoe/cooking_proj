@@ -137,6 +137,11 @@ class Regrasp:
         error = anchor - self.r.d.site_xpos[self.r.tips, :2]
         self.tips[:, :2] += np.clip(gain * error, -0.00004, 0.00004)
 
+    def prepare_liftoff(self, anchor):
+        if np.max(np.abs(self.r.profile_angles())) > 6:
+            raise RuntimeError("Finger alignment failed before liftoff")
+        return ()
+
     def move(
         self,
         *,
@@ -189,8 +194,7 @@ class Regrasp:
                 self.tick()
                 yield self.phase
 
-        if np.max(np.abs(self.r.profile_angles())) > 6:
-            raise RuntimeError("Finger alignment failed before liftoff")
+        yield from self.prepare_liftoff(anchor)
         self.phase = "RELEASE_MOVE"
         # Check the entire unsupported path before releasing the potato.
         path = []

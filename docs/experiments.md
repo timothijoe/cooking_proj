@@ -45,6 +45,17 @@
 | 35 | M6Lite 750 双手协同 PPO 九刀训练样本（MuJoCo） | 双手协同 | `recheck35/evaluation/contact.mp4` | 第二轮更新后抽样，九刀 22.17 秒，换底层种子后仅 1/10 完成 |
 | 35a | M6Lite 750 双手协同 PPO 末轮策略（MuJoCo） | 双手协同 | `greedy35_5/evaluation/contact.mp4` | 第五轮更新后取最大概率动作，九刀 22.21 秒，换底层种子后 6/10 完成 |
 
+## 43 号 · 标定训练后的三视角回放
+
+两条录像来自已保存的仿真轨迹，不是重新生成动作；不计入上面的 01–35 桌面视频清单。均为 26.88 秒、25 fps、三视角，末尾有首次倒手 0.25× 慢放。
+
+| 录像 | 条件 | 结果 |
+|---|---|---|
+| [URDF 轻摩擦样本](../local/outputs/proprio43-video/urdf-friction/three_view.mp4) | 种子 53006，摩擦 +0.001 N·m | 九刀、三次倒手，全部检查通过 |
+| [原模型组合 A 样本](../local/outputs/proprio43-video/legacy-combined/three_view.mp4) | 种子 53006，组合误差 A | 九刀、三次倒手完成，护指接触占比未达标 |
+
+两条误差条件不同，不能作为同条件对照。完整 86 项复测、模型与数据来源、限制和复算方法见 [43 号记录](design/proprioceptive-calibration43.md)。
+
 ## 复现范围
 
 - 01–14 由 `whole_potato/index.html` 和离线包 `whole_potato/whole_potato.zip` 收录。11 次调用旧工程或其冻结源码重新计算，2 次重渲染，另有 04 号已有结果。索引 `videos.json`、`validation.json` 与每条录像的独立报告在该实验目录。`highlights.mp4` 是约 107 秒剪辑，部分加速。
@@ -52,6 +63,10 @@
 - 13、14 的本机时长分别为 82.12 和 29.74 s，历史分别为 84.94 和 30.90 s。13 有一项倾倒检查不通过。15 与用户提供的飞书文件逐字节一致，源目录在 11 月工程 `local/outputs/isaac_hand_first/`，不能用当前 CLI 重跑这条双臂四目标路线。
 - 16–35 使用 750。`m6lite750_nine` 为更早的薄盒试算。`m6lite750_elbows` 和 `m6lite750_v1` 等空目录不是成功证据。17、18 的姿态记录和 19、20 的握持检查属于额外分析。
 - 多片同步演示另见 `fastcut/demo16/fastcut.mp4` 和 `multicut16/demo.mp4`，两者均为预摆夹具实验。不能用 01 或 15 替代其延迟数据。
+
+## 食材物理 V4 独立录像
+
+[豆腐三连切的动作时间与定位](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md)对应 `local/outputs/food_physics_v4/tapered/nominal/films/tofu_guard_v4.mp4`。视频长 27.12 秒，1600 × 900，25 帧/秒。9.10 秒看食指换位，15.95 秒看无名指换位。该片沿用食材版本号，不占用土豆视频编号。
 
 ## 历史工程线索
 

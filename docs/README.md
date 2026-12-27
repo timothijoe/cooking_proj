@@ -1,6 +1,32 @@
 # Chop Wok 开发文档
 
-最新进展见 [35 与 35a 双手协同 PPO](agent/cutting/chronicles/2026-12-24-coordination.md)。35a 采用末轮最大概率动作，35 展示训练期间的成功样本。复算入口见[切片教程](../tutorials/cutting.md)。
+[跨机器精简迁移](../tutorials/migrate.md)：代码从 GitHub 获取，约 61 MB 运行资产包另行恢复；最新视频约 18 MB，可选。训练数据、旧备份和运行时不打包。
+
+[食材物理 V4 · 中指护具贴刀与豆腐三连切](agent/cutting/evolution/food-physics-v4.md) · [实验记录、视频时间与文件位置](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md)
+
+[食材物理 V3 · 左手在豆腐上逐指倒手](agent/cutting/evolution/food-physics-v3.md)记录三指退腕、换指、滑移和局部压缩对照。
+
+[食材物理 V2 · 椒类空腔与豆腐受压](agent/cutting/evolution/food-physics-v2.md)提供独立模型、试切和压入回弹录像，V1 保留。
+
+[食材物理 V1](agent/cutting/evolution/food-physics.md)保留原平底土豆，另接入八件 V5 食材。[九种试切与双臂九刀结果](agent/cutting/chronicles/2026-12-25-food-physics.md) · [调参教程](../tutorials/cutting.md)
+
+**独立备菜台与 Wuji 四手**　[查看模型、旋转视频和版本区别](agent/assets/evolution/prep-station.md) · [恢复 2026-12-25 17:33 快照](agent/assets/chronicles/2026-12-25-prep-station.md)
+
+[43 号空载标定与误差训练](design/proprioceptive-calibration43.md)：空载误报 14.33%→0.18%，九刀三次倒手完成 14/58→17/58，但全部检查通过 8/58→3/58。保留为估计器实验，不能宣称整体更稳定。[通过与未通过样本的三视角视频](design/proprioceptive-calibration43.md#新版三视角视频)
+
+[42 号摩擦、质量和补偿误差验证](design/proprioceptive-robustness42.md) · [41 号弱接触优化与黑色手套双模型](design/proprioceptive-cutting41.md)
+
+[40 号关节信号估计接入九刀](design/proprioceptive-cutting.md)：基准完成九刀三次倒手，但有 3.17 N 瞬时指腹峰值；额外五个种子新旧版均为 2/5 完成，弱护指器接触估计仍有漏判。
+
+[39 号无特权接触输入倒手](design/proprioceptive-regrasp.md)使用关节位置、速度和目标差值学习负载代理，替换全部接触相关执行判断；八组闭环仿真通过，真实接触仅用于训练标签和独立评估。
+
+[38 号 MIT_V2 空载补偿与受阻停止](design/mit-v2-tracking.md)增加有界积分前馈：空载按原始终点验收到位，受阻锁定目标与补偿；附同时间轴对比视频。
+
+[37 号 MIT_V2 位置偏差接触探针](design/mit-v2-contact-probe.md)面向 Hand 2.2 后续真机验证：先空载标定，再按目标与实际位置偏差探触；单指仿真已验证，SDK 适配层尚未实机验收。
+
+[36 号三指无触觉接触检测](agent/simulation/evolution/contact-estimation.md)仅用关节位置、速度和力矩做旁路判断，记录误报、漏判与延迟，尚未替代原接触反馈。
+
+双手协同基线见 [35 与 35a 双手协同 PPO](agent/cutting/chronicles/2026-12-24-coordination.md)。35a 采用末轮最大概率动作，35 展示训练期间的成功样本。复算入口见[切片教程](../tutorials/cutting.md)。
 
 [34 号](agent/cutting/chronicles/2026-12-24-faster-knife.md)保留为速度对照，可从[本地快照](agent/replay/chronicles/2026-12-24-checkpoint34.md)恢复。观察指尖固定时的两次退腕请对照 [33 与 33a](agent/cutting/chronicles/2026-12-24-version-33.md)。真人示范与仿真结果分开存放，见[动作资料库](agent/replay/chronicles/2026-12-24-motion-library.md)。
 

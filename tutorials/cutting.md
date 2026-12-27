@@ -1,5 +1,29 @@
 # 重做九刀或批量切块
 
+## 食材物理 V1
+
+从项目根目录执行。需要原工程的 MuJoCo、NumPy 和 MCUT 动态库。土豆直接复用切菜版平底网格。另八件默认读取 `local/outputs/mesh_assets_v5/<名称>/<名称>_m.ply`，可用 `--mesh-root` 指向相同布局的目录。双臂还需要原 750、Wuji 和刀具资产。
+
+```bash
+# 每个对照均从同一块标称土豆独立开始
+.venv/bin/python -m cooking.food --food potato --fractions .5 \
+  --compare young_pa=150000 --compare fracture_j_m2=8 --compare board_mu=.2 \
+  --compare knife_mu=.36 --compare skin_factor=3 --compare young_pa=20000
+.venv/bin/python -m cooking.food --all
+.venv/bin/python -m cooking.food --all --seed 42
+.venv/bin/python -m cooking.food --food potato --fractions .5 --limit-n .2
+.venv/bin/python -m cooking.food --arm --cycles 3
+.venv/bin/python -m cooking.food --arm --cycles 1 --set fracture_j_m2=8
+```
+
+每次在 `local/outputs/` 新建带时间的目录，也可指定尚不存在的 `--output DIR`。先看生成的 `index.html`。双臂运行用原回放入口 `.venv/bin/python -m cooking.cutting --replay DIR`，图形环境中可再加 `--view`。本机首轮结果在 `local/outputs/food_physics_v1/` 下的 `potato/`、`foods/` 和 `arm/`。
+
+- 参数名见[物理参数表](../manifests/food_physics_v1.json)。单件或双臂用可重复的 `--set FIELD=VALUE` 改初值，批量更改用 `--catalog FILE` 指定完整表。单件的每个 `--compare` 只覆盖最终样本的一个字段，多项不会叠加。
+- 试验台用 `--fractions .25 .5 .75` 指定包围盒内的相对切位，`--speed-mm-s 50` 指定刀速，`--push-n .55` 指定独立滑移试验的水平力。`--scale X Y Z` 的各轴范围为 0.5 至 1.5。加 `--seed N` 后各轴再浮动 ±4%，摩擦 ±10%，模量 ±20%，泊松比 ±0.01，断裂能 ±15%，质量随体积调整。单件与批量使用相同类别和种子可复现同一参数。
+- 两个入口均接受 `--limit-n`，默认 30 N，仅作用于模型刀刃阻力。试验台的力限、压缩极限和几何异常记在每刀的 `state`，不能只看进程退出码。双臂按实测仿真刀速运行，每组 3 刀，支持 1 至 3 组，越限即中止并写 `failure.json` 与受载记录。
+
+[模型与适用范围](../docs/agent/cutting/evolution/food-physics.md) · [对照结果](../docs/agent/cutting/chronicles/2026-12-25-food-physics.md)
+
 ## 35 号逐刀调速
 
 先查看 [35 号训练记录](../docs/agent/cutting/chronicles/2026-12-24-coordination.md)。已有本机导出的 actor2.json 时，用以下命令复算录像样本。去掉 `--seed 35024` 会改为每刀选择概率最高的动作。复算 35a 时使用 actor5.json 并省略 `--seed`。另加 `--base-seed 53000` 会改变底层残差策略的抽样。

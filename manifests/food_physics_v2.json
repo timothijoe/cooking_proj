@@ -1,0 +1,7 @@
+{
+  "schema": 2,
+  "calibrated": false,
+  "pepper_wall_mm": {"red_bell_pepper": 5.5, "yellow_bell_pepper": 6.0, "green_bell_pepper": 5.0},
+  "rib_depth_mm": 3.8,
+  "tofu": {"probe_radius_mm": 7.0, "max_travel_mm": 3.0, "relaxation_s": 0.19, "grid": [14,18,12]}
+}

@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "status": "uncalibrated",
+  "foods": {
+    "potato": {
+      "label": "平底土豆", "mass_kg": 0.210, "board_mu": 1.0, "knife_mu": 0.18,
+      "young_pa": 300000, "poisson": 0.35, "fracture_j_m2": 4.0,
+      "skin_mm": 0.45, "skin_factor": 1.6, "damping_ns_m2": 6.0, "crush_strain": 0.18
+    },
+    "cucumber": {
+      "label": "黄瓜", "mass_kg": 0.092, "board_mu": 0.42, "knife_mu": 0.15,
+      "young_pa": 160000, "poisson": 0.38, "fracture_j_m2": 2.4,
+      "skin_mm": 0.65, "skin_factor": 2.8, "damping_ns_m2": 5.0, "crush_strain": 0.16
+    },
+    "dried_tofu": {
+      "label": "豆干", "mass_kg": 0.035, "board_mu": 0.55, "knife_mu": 0.24,
+      "young_pa": 95000, "poisson": 0.37, "fracture_j_m2": 3.1,
+      "skin_mm": 0.40, "skin_factor": 1.35, "damping_ns_m2": 8.0, "crush_strain": 0.25
+    },
+    "tofu_block": {
+      "label": "豆腐块", "mass_kg": 0.027, "board_mu": 0.30, "knife_mu": 0.26,
+      "young_pa": 18000, "poisson": 0.44, "fracture_j_m2": 0.55,
+      "skin_mm": 0.0, "skin_factor": 1.0, "damping_ns_m2": 1.8, "crush_strain": 0.12
+    },
+    "red_bell_pepper": {
+      "label": "红甜椒", "mass_kg": 0.125, "board_mu": 0.48, "knife_mu": 0.17,
+      "young_pa": 130000, "poisson": 0.33, "fracture_j_m2": 2.3,
+      "skin_mm": 0.45, "skin_factor": 2.8, "damping_ns_m2": 4.0, "crush_strain": 0.16
+    },
+    "yellow_bell_pepper": {
+      "label": "黄甜椒", "mass_kg": 0.165, "board_mu": 0.48, "knife_mu": 0.17,
+      "young_pa": 130000, "poisson": 0.33, "fracture_j_m2": 2.3,
+      "skin_mm": 0.45, "skin_factor": 2.8, "damping_ns_m2": 4.0, "crush_strain": 0.16
+    },
+    "green_bell_pepper": {
+      "label": "青椒", "mass_kg": 0.145, "board_mu": 0.48, "knife_mu": 0.17,
+      "young_pa": 130000, "poisson": 0.33, "fracture_j_m2": 2.3,
+      "skin_mm": 0.45, "skin_factor": 2.8, "damping_ns_m2": 4.0, "crush_strain": 0.16
+    },
+    "scallion": {
+      "label": "单根小葱", "mass_kg": 0.014, "board_mu": 0.38, "knife_mu": 0.16,
+      "young_pa": 85000, "poisson": 0.34, "fracture_j_m2": 2.6,
+      "skin_mm": 0.12, "skin_factor": 1.7, "damping_ns_m2": 4.0, "crush_strain": 0.20
+    },
+    "scallion_bunch": {
+      "label": "整把小葱", "mass_kg": 0.085, "board_mu": 0.38, "knife_mu": 0.16,
+      "young_pa": 85000, "poisson": 0.34, "fracture_j_m2": 2.6,
+      "skin_mm": 0.12, "skin_factor": 1.7, "damping_ns_m2": 4.0, "crush_strain": 0.20
+    }
+  }
+}

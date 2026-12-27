@@ -4,3 +4,7 @@
 
 - [场景、运动学与伺服](kinematics.md)
 - [三指闭环支撑与重新落点](regrasp.md)
+- [仅用关节位置、速度和力矩检测三指接触](contact-estimation.md)
+- [MIT_V2 目标位置偏差探触与真机验证接口](../../../design/mit-v2-contact-probe.md)
+- [MIT_V2 空载跟踪补偿与受阻停止](../../../design/mit-v2-tracking.md)
+- [无特权接触输入的学习估计倒手](../../../design/proprioceptive-regrasp.md)

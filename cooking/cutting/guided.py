@@ -142,8 +142,9 @@ class Guided750(Slicer750):
         b = self.d.body("potato")
         section_y = (self.d.site("edge").xpos[1] - b.xpos[1]) / b.xmat[4]
         force, gap, y, inside = np.array(self.samples).T
-        cutting = force[inside.astype(bool)]
-        if not len(cutting) or np.mean(cutting > 0) < 0.5:
+        contact = self.descent_contacts()
+        cutting = contact[inside.astype(bool)]
+        if not len(cutting) or np.mean(cutting) < 0.5:
             raise RuntimeError("Insufficient guide contact during descent through stock")
         super().separate()
         self.events[-1].update(
@@ -151,13 +152,22 @@ class Guided750(Slicer750):
             wrist_retreat_mm=(self.d.body("l_wrist").xpos[1] - self.wrist_origin) * 1000,
             pad_y_mm=(self.d.site_xpos[self.tips, 1] * 1000).tolist(),
             material_y_mm=section_y * 1000,
-            contact_fraction=float(np.mean(cutting > 0)),
-            contact_samples=int(np.count_nonzero(cutting > 0)),
+            contact_fraction=float(np.mean(cutting)),
+            contact_samples=int(np.count_nonzero(cutting)),
             in_stock_samples=len(cutting),
             peak_descent_force_n=force.max(),
             guard_gap_range_mm=[gap.min() * 1000, gap.max() * 1000],
             descent_y_range_mm=np.ptp(y) * 1000,
         )
+
+    def guard_detected(self):
+        return self.contact_force > 0
+
+    def descent_contacts(self):
+        return np.array(self.samples)[:, 0] > 0
+
+    def begin_contact_recording(self):
+        self.samples.clear()
 
     def sample_feed(self):
         edge = self.d.site("edge").xpos
@@ -229,7 +239,7 @@ class Guided750(Slicer750):
             self.advance(self.y, self.stroke_high)
             if self.feed_path:
                 self.sample_feed()
-            touched += int(self.contact_force > 0)
+            touched += int(self.guard_detected())
             yield "ALIGN"
         if touched < 5 or self.guide_y() - self.blade_y() > 0.0001:
             raise RuntimeError("No stable guard contact before descent")
@@ -237,7 +247,7 @@ class Guided750(Slicer750):
             self.finish_feed()
         if self.task.reseat_policy is not None and self.task.reseat_policy.pending:
             raise RuntimeError("Cannot start descent before support confirmation")
-        self.samples.clear()
+        self.begin_contact_recording()
         yield from self.stroke()
         if self.continuous and len(self.events) % 3:
             self.sample_feed()

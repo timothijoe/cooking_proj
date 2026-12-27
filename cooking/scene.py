@@ -55,6 +55,12 @@ def _kitchen(scene, height):
         rgba=".61 .40 .24 1",
         friction="1.3 .01 .001",
     )
+    add_potato(scene, height)
+
+
+def add_potato(scene, height):
+    """Shared flat-bottom stock for the original task and the material bench."""
+    world = scene.find("worldbody")
     # Convex, slightly asymmetric dome with a planar cut face.
     theta = np.linspace(0, 2 * np.pi, 32, endpoint=False)
     vertices = []

@@ -1,10 +1,15 @@
 # 能力与验收边界
 
-最新学习实验为 [35a](agent/cutting/chronicles/2026-12-24-coordination.md)。按目标选择 [26 号精度、33 号退腕或 34 号速度对照](agent/cutting/evolution/README.md)。默认双臂实验仍为 M6-S，`--guard-guided` 自动选用 750 双臂。
+最新接触估计实验见 [43 号空载标定与误差训练](design/proprioceptive-calibration43.md)，整体严格通过数尚未改善。双手调速基线为 [35a](agent/cutting/chronicles/2026-12-24-coordination.md)。按目标选择 [26 号精度、33 号退腕或 34 号速度对照](agent/cutting/evolution/README.md)。默认双臂实验仍为 M6-S，`--guard-guided` 自动选用 750 双臂。
 
 | 任务 | 模块和选项 | 证据 | 限制与详情 |
 |---|---|---|---|
 | 单手扶持、退腕、移指 | `cooking` | 测试、无窗口、Viewer 开窗 | [平底土豆，三种高度](agent/simulation/evolution/regrasp.md) |
+| 无特权接触输入倒手 | `cooking.proprio_regrasp` | 八组闭环运行、真实载荷独立验收、评估通道篡改复核 | [39 号](design/proprioceptive-regrasp.md)，监督学习负载代理，未重训整套切菜 PPO |
+| 无真实接触力反馈的九刀与倒手 | `cooking.proprio_cutting` | 原版配对、基准九刀、五个留出种子、零审计隔离复核 | [40 号](design/proprioceptive-cutting.md)，瞬时载荷和弱接触漏判尚未解决 |
+| 三指无触觉接触检测 | `cooking.contact_probe` | 独立运行划分、无土豆对照、逐帧与事件评估 | [36 号旁路检测](agent/simulation/evolution/contact-estimation.md)，理想关节信号，未替代原反馈 |
+| MIT_V2 单指位置偏差探触 | `cooking.mit_contact_bench` | 空载标定、探触/解除/空载 18 次仿真、SDK 假设备测试 | [37 号设计](design/mit-v2-contact-probe.md)，固定手腕台架，尚未实机验收 |
+| MIT_V2 空载补偿、受阻停止 | `cooking.mit_tracking_bench` | 三指各自的原始终点检查、两种阻挡位置、12 次对照 | [38 号设计](design/mit-v2-tracking.md)，有界积分前馈，未接实机 |
 | 右臂停放对照 | `cooking --dual` | 无窗口 | [同一单手控制](agent/simulation/evolution/kinematics.md) |
 | 默认双臂切割 | `cooking.cutting` | 无窗口、录像 | [右臂直接装简化刀](agent/cutting/evolution/dual.md) |
 | 750 两代手九刀 | `cooking.cutting --m6lite750` | 测试、完整复算、录像播放 | [固定握持、合成阻力](agent/cutting/evolution/mixed-hands.md) |
@@ -25,6 +30,7 @@
 | 原生 16 片 | `cooking.fastcut` | Isaac 原生仿真与 RTX 录像 | [非机器人任务](agent/fastcut/evolution/native.md) |
 | 增量更新耗时 | `cooking.fastcut --benchmark` | 70 个事件 | [受控负载](agent/fastcut/evolution/latency.md) |
 | 模型与厨具 | 工程外共享库、本地实体包 | 文件哈希、单体、组合仿真 | [型号](agent/assets/evolution/library.md)和[几何](agent/assets/evolution/utensils.md) |
+| 备菜台与两代手套外观 | 独立工程 `../prep_station_v1/` | GLB 复建、USD 加载、Blender 重开、转台录像 | [四手模型与版本](agent/assets/evolution/prep-station.md)，固定手势，仅用于外观对照 |
 | 回放与版本核对 | `cooking.cutting --replay`、视频目录 | 加载、解码与文件比对 | [记录和展示](agent/replay/evolution/display.md) |
 
 [旧版软材料、斜切、拨片及双臂四目标](experiments.md) 有结果可看，当前分支没有对应的完整业务入口。没有真机 dry-run、只读或实机运动验收。下一步应先验证握持与安装几何，再扩大切割工况。

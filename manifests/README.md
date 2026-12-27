@@ -1,5 +1,9 @@
 # 资源清单与本机恢复
 
+[当前精简迁移包](../tutorials/migrate.md)按 XML/URDF 依赖收集运行网格，并带权重、标定和 MCUT。包内逐文件清单是实际交付范围，下面的全量历史资源清单不表示所有项目均在小包中。
+
+[九种食材物理参数](food_physics_v1.json)由独立入口 `cooking.food` 读取。土豆使用原网格生成器，另八件读取 `local/outputs/mesh_assets_v5/<名称>/<名称>_m.ply`。参见[物理模型和标定限制](../docs/agent/cutting/evolution/food-physics.md)。
+
 [34 号刀具提速参数](tempo34.json)配合 33 号带压退腕和 31 号换指配置，使用原有网络。
 
 [31 号左手配置](hand31.json)与 30 号时间参数同时使用，不修改厂商模型。

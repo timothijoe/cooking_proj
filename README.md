@@ -2,7 +2,11 @@
 
 项目以 MuJoCo 模拟双臂切片，使用 MCUT 做刚体分块。两台 Marvin M6S-Lite CCS 750 搭配带手套的 Wuji 2.2 左手和 Wuji 1 右手。左手按住土豆，腕部退三次，右刀沿中指护指器切三刀，随后左手换位。刀具与右掌固定，切割阻力由仿真合成。
 
-**最新实验为 35a 双手协同 PPO。** 在固定底层种子下，末轮策略完成九刀用时 22.21 秒，比 34 号快 0.27 秒。额外十个底层种子中，完成次数从 9 次降到 6 次。保留 34 号作为速度对照。35 号是训练中挑出的单次样本。[查看指标和失败原因](docs/agent/cutting/chronicles/2026-12-24-coordination.md)
+当前新增[43 号空载标定与含误差训练](docs/design/proprioceptive-calibration43.md)：空载误报降低，但完整切菜的严格通过数下降，仍为实验版本。[食材物理 V4](docs/agent/cutting/evolution/food-physics-v4.md)另验证豆腐三连切与交替换指，尚未验证连续九刀。
+
+迁移到其他机器看[精简资产包恢复](tutorials/migrate.md)：代码从 GitHub 获取，运行资产约 61 MB，视频另为约 18 MB 可选包。
+
+**35a 双手协同 PPO 基线保留。** 在固定底层种子下，末轮策略完成九刀用时 22.21 秒，比 34 号快 0.27 秒。额外十个底层种子中，完成次数从 9 次降到 6 次。保留 34 号作为速度对照。35 号是训练中挑出的单次样本。[查看指标和失败原因](docs/agent/cutting/chronicles/2026-12-24-coordination.md)
 
 比较精度看 26 号，观察两次指尖不离开食材的退腕看 33 号。恢复调速训练前的工作区见 [34 号独立保存点](docs/agent/replay/chronicles/2026-12-24-checkpoint34.md)。
 

@@ -1,0 +1,5 @@
+# Optional food V2-V4 dependencies used by the recorded simulations.
+# Install the locked base environment first; see tutorials/migrate.md.
+scipy==1.18.1
+shapely==2.2.0
+Pillow==12.2.0
