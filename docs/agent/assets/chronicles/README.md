@@ -9,3 +9,12 @@
 - [备菜台与 Wuji 四手独立保存点](2026-12-25-prep-station.md)
 
 - [当前源码归档与精简迁移](2026-12-27-minimal-migration.md)
+- [新机恢复与双仿真环境安装](2026-12-27-new-host.md)
+- [五相机内外参归档](2026-12-27-cameras.md)
+- [相机 USB 速率与并发试采](2026-12-27-camera-usb.md)
+- [实拍双目稀疏重建与 MuJoCo 导入](2026-12-27-real2sim.md)
+- [机器人头部与相机支架建模参考](2026-12-27-head-reference.md)
+- [固定头部工作站外观 V1](2026-12-27-real2sim-look.md)
+- [五路相机与工作站几何联合优化 V2–V7](2026-12-27-real2sim-joint.md)
+- [核心资源分层、精简迁移与双仿真复验](resource-layout-2026-12-27.md)
+- [右臂和右手联动首次迁入](omi-import-2026-12-27.md)

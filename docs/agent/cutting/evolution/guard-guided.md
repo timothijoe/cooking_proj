@@ -1,5 +1,11 @@
 # 左手定距与护指跟刀
 
+## 新机九刀验收
+
+[43 号方案](../../../design/proprioceptive-calibration43.md)从关节信号估计载荷。用 `urdf`、`friction_1mNm`、种子 53006 检查环境能否重现九刀三次倒手。核对 `report.json` 中的 `success`、刀次、倒手次数及全部 `checks`。[新机两次复验](../chronicles/2026-12-27-mujoco.md)均用时 22.88 s，8 项通过。单个样本不能代表整体鲁棒性。另见[豆腐 V4](food-physics-v4.md)的独立接触力路径。
+
+## 22 号基线
+
 [Guided750](../../../../cooking/cutting/guided.py) 是 22 号 MuJoCo 实验，复用 [750 双臂装配](mixed-hands.md)、[三指倒手](../../simulation/evolution/regrasp.md)与 [MCUT 分块](topology.md)。20 号的[固定进给](dual.md)继续可用。
 
 ## 一刀如何定位

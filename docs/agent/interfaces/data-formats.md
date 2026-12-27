@@ -1,5 +1,14 @@
 # 数据格式与时间基准
 
+## 左刀九刀数据
+
+[保留版](../replay/evolution/display.md#左刀三视角)按 `report.json` 的 `cuts[].frame` 取从 0 开始的主片帧号，`time_s` 表示源轨迹秒数。`planes_y_mm` 按刀序列出实际切面。`events.json` 记录切分事件，`initial.usdc`、`replay.usdc` 与 `meshes/` 保存场景和几何。
+
+- `body_trace.json` 逐帧记录 `time_s`、以物体路径为键的 `poses`（xyz 米、xyzw 四元数）和 `tilt_deg`。按 `retained_from_frame` 查各片首次出现帧，再对照 `landing` 检查末帧。见[判据](../fastcut/evolution/natural-tilt.md)。
+- `guard_contact.json` 主片使用 `times_s` 与 `point_m`（三维米坐标或 `null`）。首次倒手特写另用 `detail_times_s` 与 `detail_point_m`，含 93 个 100 Hz 样本。慢放输出帧号不能直接索引主片数据。
+
+## MuJoCo 轨迹
+
 路径以单次运行目录为基准。沿用 20 号快照结构，21、22 号增加护指跟刀字段，当前没有统一的 schema 版本字段。读取 NPZ 使用 `allow_pickle=False`，先检查字段和形状，再选择解码器。不得把外部历史文件直接套用新格式。
 
 ## 单手记录

@@ -44,3 +44,6 @@ coverage/
 
 # Local models, vendor SDKs, recordings and generated outputs
 /local/
+
+# Local third-party binaries and distributions
+/vendor/

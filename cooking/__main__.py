@@ -90,7 +90,7 @@ def main():
     parser.add_argument("--segments", type=int, choices=[1, 3], default=1)
     parser.add_argument("--dual", action="store_true", help="Include parked right arm")
     parser.add_argument(
-        "--output", type=Path, default=OUTPUTS / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        "--output", type=Path, default=OUTPUTS / datetime.now().strftime("run-%Y%m%d-%H%M%S-%f")
     )
     parser.add_argument("--view", action="store_true", help="Loop the recorded motion")
     parser.add_argument("--video", action="store_true", help="Render an MP4 with ffmpeg")

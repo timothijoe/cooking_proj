@@ -15,9 +15,9 @@ uv run --locked python -m cooking.fastcut --benchmark
 
 ```bash
 scratch=$(mktemp -d)
-cp -a local/outputs/fastcut/latency "$scratch/latency"
+cp -a local/research/experiments/fastcut/latency "$scratch/latency"
 uv run --locked python -m cooking.fastcut --benchmark --finish --output "$scratch/latency"
-uv run --locked python -m cooking.fastcut --finish --output local/outputs/fastcut/demo16
+uv run --locked python -m cooking.fastcut --finish --output local/research/experiments/fastcut/demo16
 ```
 
 ## 小规模检查

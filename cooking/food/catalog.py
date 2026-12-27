@@ -8,13 +8,13 @@ from pathlib import Path
 
 import numpy as np
 
-from ..assets import OUTPUTS, PROJECT
+from ..assets import ESSENTIAL, PROJECT
 from ..cutting.geometry import Mesh, closed, mass_properties
 from ..cutting.stock import stock_mesh
 from ..scene import add_potato, compile_scene
 
 CATALOG = PROJECT / "manifests/food_physics_v1.json"
-MESH_ROOT = OUTPUTS / "mesh_assets_v5"
+MESH_ROOT = ESSENTIAL / "meshes/mesh_assets_v5"
 FOODS = (
     "potato",
     "cucumber",

@@ -4,34 +4,18 @@ import argparse
 import hashlib
 import io
 import json
-import os
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import tarfile
 import tempfile
-import xml.etree.ElementTree as ET
 
 PROJECT = Path(__file__).resolve().parents[1]
-SEEDS = [
-    'MarvinCCS/marvin_final_fixed.xml',
-    'wuji-description/hand2/hand2_beta2/body/mjcf/left_with_mount.xml',
-    'm6lite750/arms/left/mjcf/arm.xml', 'm6lite750/arms/right/mjcf/arm.xml',
-    'm6lite750/wuji_hand2_2_description/mjcf/left_with_glove.xml',
-    'm6lite750/wuji_hand2_2_description/urdf/left_with_glove.urdf',
-    'm6lite750/wuji1/mjcf/right.xml', 'm6lite750/wuji1/urdf/right.urdf',
-]
-WEIGHTS = ['learning28/sample.json', 'learned29/touch.json', 'ppo35/actor5.json',
-           'proprio39-data/model.json', 'proprio40-teacher/hand.json',
-           'proprio40-teacher/guard.json', 'proprio41-training/hand.json',
-           'proprio43-hand.json', 'proprio42-robustness/protocol.json']
-VIDEOS = ['proprio43-video/urdf-friction/three_view.mp4',
-          'proprio43-video/legacy-combined/three_view.mp4',
-          'food_physics_v4/tapered/nominal/films/tofu_guard_v4.mp4']
-EXCLUDED = ['training corpora and failed trials', 'old outputs and rendered frames',
-            'virtualenvs and Python binary packages', 'hardware SDKs', 'Isaac Sim and Blender',
-            'STEP/CAD and unused USD assets', 'old portable archives and version backups',
-            'external frame symlinks, recordings and unrelated prep-station assets']
+ROOTS = ('local/essential', 'local/baseline', 'vendor/essential')
+VIDEOS = ('client-replay-118cbcd/video/three_view.mp4',
+          'client-replay-118cbcd/isaac/fastcut.mp4', 'real2sim-joint-v7/V7-360.mp4')
+EXCLUDED = ['research data and logs', 'reinstallable environments', 'cache and archives',
+            'unlisted assets and SDKs']
 
 
 def digest(path):
@@ -39,91 +23,39 @@ def digest(path):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
-def xml_dependencies(path, found=None, inherited=None):
-    found = set() if found is None else found
-    path = Path(path).resolve()
-    if path in found: return found
-    if not path.is_file(): raise FileNotFoundError(path)
-    found.add(path)
-    root = ET.parse(path).getroot()
-    compiler = root.find('compiler')
-    if compiler is None: compiler = root.find('mujoco/compiler')
-    dirs = dict(inherited or {})
-    if compiler is not None:
-        for kind in ('mesh', 'texture'):
-            value = compiler.get(kind + 'dir', compiler.get('assetdir'))
-            if value: dirs[kind] = (path.parent / value).resolve()
-    for node in root.iter():
-        value = node.get('file', node.get('filename'))
-        if not value: continue
-        if '://' in value: raise ValueError(f'Unresolved asset URI: {path}: {value}')
-        base = path.parent if root.tag == 'robot' or node.tag == 'include' else dirs.get(node.tag, path.parent)
-        dependency = (base / value).resolve()
-        if not dependency.is_file(): raise FileNotFoundError(f'{path}: {dependency}')
-        if node.tag == 'include': xml_dependencies(dependency, found, dirs)
-        else: found.add(dependency)
-    return found
-
-
 def selections(project=PROJECT, kind='runtime'):
+    """Ship only explicitly pinned inputs, even when other SDKs are installed."""
     project = Path(project).resolve()
-    files = {}
-    def add(path, destination=None):
-        path = Path(path)
-        if not path.is_file(): raise FileNotFoundError(path)
-        destination = destination or path.relative_to(project).as_posix()
-        safe_name(destination)
-        if destination in files and files[destination] != path: raise ValueError('Duplicate destination')
-        files[destination] = path
-    assets = project / 'local/assets'
-    outputs = project / 'local/outputs'
     if kind == 'videos':
-        for name in VIDEOS: add(outputs / name)
-        for p in (outputs / 'proprio43-video').glob('*/video_report.json'): add(p)
-        add(outputs / 'proprio43-video/verification.json')
-        for v, c in [('urdf', 'friction_1mNm'), ('legacy', 'combined_mild')]:
-            add(outputs / f'proprio43-evaluation/full/{v}/{c}/53006/report.json',
-                f'local/migration-reports/proprio43-{v}-{c}.json')
-        for name in ['summary.json', 'paired_results.csv', 'comparison.png']:
-            add(outputs / 'proprio43-evaluation' / name, 'local/migration-reports/proprio43-' + name)
-        add(outputs / 'food_physics_v4/tapered/nominal/report.json', 'local/migration-reports/food-v4-nominal.json')
-        return files
-    for seed in SEEDS:
-        for path in xml_dependencies(assets / seed): add(path)
-    for name in ['cleaver/cleaver.glb', 'cleaver/cleaver_mm.stl', 'finger_guard/finger_guard_mm.stl']:
-        add(assets / 'm6lite750' / name)
-    # Preserve complete tiny visual cache, not CAD/export variants.
-    for p in (assets / 'm6lite750/cleaver/mjcf').glob('*'):
-        if p.is_file(): add(p)
-    for p in assets.rglob('*'):
-        if p.is_file() and (p.name.lower().startswith(('license', 'copying', 'notice')) or p.name == 'package.xml'): add(p)
-    for p in (outputs / 'mesh_assets_v5').glob('*/*_m.ply'): add(p)
-    add(outputs / 'mesh_assets_v5/cleaver/cleaver.glb')
-    for name in WEIGHTS: add(outputs / name)
-    for p in (outputs / 'proprio43-calibration').glob('*/*.json'): add(p)
-    # These four small reference command sequences are executable inputs, not
-    # the large derived training corpora or historical experiment directories.
-    for folder in ['proprio40-teacher/53001', 'proprio40-teacher/53003',
-                   'proprio41-evaluation2/legacy/53006', 'proprio41-evaluation2/urdf/53006']:
-        for name in ['inputs.npz', 'inputs.audit.json']: add(outputs / folder / name)
-    mcut = project / 'local/vendor/mcut'
-    for directory in ['source', 'include', 'cmake']:
-        for p in (mcut / directory).rglob('*'):
-            if p.is_file(): add(p)
-    for name in ['CMakeLists.txt', 'LICENSE.txt', 'COPYING', 'COPYING.LESSER', 'README.md', 'CONTRIBUTORS']:
-        add(mcut / name)
-    # Store the resolved library as a regular file: no dangling .so symlink.
-    add(mcut / 'build/bin/libmcut.so')
-    glove = Path(os.environ.get('COOKING_GLOVE_SOURCE', assets / 'wuji_four_hands'))
-    if not glove.is_dir(): glove = project.parent / 'prep_station_v1/isaac_sim/wuji_four_hands'
-    for name in ['models/wuji1_right_glove.glb', 'models/wuji2_2_left_glove.glb', 'docs/handedness.json']:
-        add(glove / name, 'local/assets/wuji_four_hands/' + name)
+        entries = [(None, 'local/media/videos/' + name) for name in VIDEOS]
+    elif kind == 'runtime':
+        lock = project / 'manifests/runtime.sha256'
+        entries = [line.split('  ', 1) for line in lock.read_text().splitlines() if line]
+        if not entries:
+            raise ValueError('Empty runtime manifest')
+    else:
+        raise ValueError(kind)
+    files = {}
+    for checksum, name in entries:
+        relative = safe_name(name)
+        if kind == 'runtime' and not any(relative.is_relative_to(root) for root in ROOTS):
+            raise ValueError(f'Outside runtime roots: {name}')
+        path = project / relative
+        if path.resolve() != path or name in files:
+            raise ValueError(f'Linked or duplicate asset: {name}')
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        if checksum is not None and digest(path) != checksum:
+            raise ValueError(f'Asset SHA-256 mismatch: {name}')
+        files[name] = path
     return files
 
 
 def safe_name(name):
     path = PurePosixPath(name)
-    if '\\' in name or path.is_absolute() or '..' in path.parts or str(path) != name or not path.parts or path.parts[0] != 'local':
+    if '\\' in name or path.is_absolute() or '..' in path.parts or str(path) != name or not path.parts:
+        raise ValueError(f'Unsafe bundle path: {name}')
+    if path.parts[0] != 'local' and path.parts[:2] != ('vendor', 'essential'):
         raise ValueError(f'Unsafe bundle path: {name}')
     return path
 
@@ -142,7 +74,7 @@ def build(output, kind, project=PROJECT):
                 'native_library': 'MCUT Linux x86_64; source included for rebuilding',
                 'dependencies': 'Python environment and optional SciPy/Torch installed separately'}
     payload = (json.dumps(manifest, ensure_ascii=False, indent=2) + '\n').encode()
-    manifest_name = f'local/migration-manifests/{kind}.json'
+    manifest_name = f'local/transfer/manifests/{kind}.json'
     with tarfile.open(archive, 'w:gz', compresslevel=6, dereference=True) as tar:
         for name, src in sorted(files.items()): tar.add(src, arcname=name, recursive=False)
         info = tarfile.TarInfo(manifest_name); info.size = len(payload); info.mode = 0o644
@@ -167,7 +99,9 @@ def inspect_archive(archive, verify=True):
         for m in members:
             safe_name(m.name)
             if not m.isfile(): raise ValueError('Only regular files are accepted')
-        indexes = [m for m in members if m.name in ('local/migration-manifests/runtime.json', 'local/migration-manifests/videos.json')]
+        indexes = [m for m in members if m.name in (
+            'local/transfer/manifests/runtime.json', 'local/transfer/manifests/videos.json',
+            'local/migration-manifests/runtime.json', 'local/migration-manifests/videos.json')]
         if len(indexes) != 1 or indexes[0].size > 4 * 1024**2: raise ValueError('Invalid manifest')
         manifest = json.load(tar.extractfile(indexes[0]))
         expected = {row['path']: row for row in manifest['files']}

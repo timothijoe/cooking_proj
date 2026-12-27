@@ -1,6 +1,18 @@
 # Chop Wok 开发文档
 
-[新机器交接单：拉代码、恢复资产、安装依赖和跑仿真](handoff.md)：代码从 GitHub 获取，约 61 MB 运行资产包另行恢复；最新视频约 18 MB，可选。训练数据、旧备份和运行时不打包。
+[dec27_2026 版本备份与恢复入口](agent/assets/evolution/backup-dec27-2026.md)
+
+**OMI 腕指联动**　[纪传体 · 方法与结论](agent/replay/evolution/omi-wrist.md) · [编年体 · 11 段记录与复现](agent/replay/chronicles/omi-wrist-2026-12-27.md) · [对照视频](../local/media/videos/omi_right/omi_replay.mp4)
+
+**OMI 首次迁入**　[快照、目录与后续迁移](agent/assets/evolution/omi-migration.md) · [离线使用](../tutorials/omi_offline.md) · [验收记录](agent/assets/chronicles/omi-import-2026-12-27.md)
+
+**2026-12-27 Isaac 左刀九刀保留版**　[三视角主片与七段辅助录像](agent/replay/evolution/display.md#左刀三视角) · [左 Wuji1 持刀、右 Wuji2.2 倒手](agent/cutting/evolution/mixed-hands.md#左刀右扶) · [自然倾倒与复现](agent/fastcut/evolution/natural-tilt.md) · [验收](verification.md#左刀九刀验收)
+
+**Real2Sim V7**　[五路对齐、模型和全景视频](agent/assets/evolution/real2sim-look.md) · [V1 至 V7 演进与误差对照](agent/assets/chronicles/2026-12-27-real2sim-joint.md)
+
+**2026-12-27 新机复现**　[安装目录与环境](agent/assets/evolution/storage.md) · [MuJoCo 九刀与 Isaac 16 目标录像](agent/replay/evolution/display.md#新机录像) · [本机验收](verification.md#新机双仿真复验)
+
+[当前换机步骤](../tutorials/migrate.md) · [资源分层](agent/assets/evolution/storage.md) · [本次整理及复验](agent/assets/chronicles/resource-layout-2026-12-27.md)
 
 [食材物理 V4 · 中指护具贴刀与豆腐三连切](agent/cutting/evolution/food-physics-v4.md) · [实验记录、视频时间与文件位置](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md)
 

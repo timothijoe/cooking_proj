@@ -10,7 +10,7 @@ import sys
 
 import numpy as np
 
-from .assets import OUTPUTS
+from .assets import CUTTING
 from .proprio_cutting import ProprioCut, GuardProxy, run
 from .coordination import Adaptive
 from .proprio_regrasp import ProprioRegrasp, LoadProxy, read, write
@@ -81,7 +81,7 @@ class OptimizedCut(ProprioCut):
         from .proprio_cutting import contact_audit
         super().attach(hand_model, guard_model, contact_audit if audit is None else audit)
         self.task.__class__ = GentleRegrasp
-        self.hand_proxy = PhaseLoadProxy(read(OUTPUTS / 'proprio40-teacher/hand.json'), hand_model, lambda: self.task.phase)
+        self.hand_proxy = PhaseLoadProxy(read(CUTTING / 'proprio40-teacher/hand.json'), hand_model, lambda: self.task.phase)
         self.guard_proxy = GuardProxy({**guard_model, "zero_threshold_n": 0.})
         self.geometric_contact = GeometricContact()
         self.guard_flags = []
@@ -214,8 +214,8 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('--seed', type=int, default=28019)
     parser.add_argument('--model-variant', choices=('legacy', 'urdf'), default='legacy')
-    parser.add_argument('--hand-model', type=Path, default=OUTPUTS / 'proprio41-training/hand.json')
-    parser.add_argument('--guard-model', type=Path, default=OUTPUTS / 'proprio40-teacher/guard.json')
+    parser.add_argument('--hand-model', type=Path, default=CUTTING / 'proprio41-training/hand.json')
+    parser.add_argument('--guard-model', type=Path, default=CUTTING / 'proprio40-teacher/guard.json')
     parser.add_argument('--workers', type=int, default=3)
     args = parser.parse_args()
     if args.action == 'batch':

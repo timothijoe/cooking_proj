@@ -53,5 +53,21 @@
 | 2026-12-26 | 双臂切割与工具装配 | [V4 中指护具贴刀与豆腐三连切](agent/cutting/chronicles/2026-12-26-tofu-guard-v4.md) |
 | 2026-12-26 | 双臂切割与接触估计 | [43 号空载标定与误差训练](agent/cutting/chronicles/2026-12-26-calibrated-load.md) |
 | 2026-12-27 | 资产与环境 | [当前源码归档与精简迁移](agent/assets/chronicles/2026-12-27-minimal-migration.md) |
+| 2026-12-27 | 资产与环境 | [新机恢复与双仿真环境安装](agent/assets/chronicles/2026-12-27-new-host.md) |
+| 2026-12-27 | 双臂切割 | [MuJoCo 43 号九刀与豆腐 V4 新机复验](agent/cutting/chronicles/2026-12-27-mujoco.md) |
+| 2026-12-27 | Isaac 并行切割 | [Isaac Sim 新机两刀测试与 16 目标演示](agent/fastcut/chronicles/2026-12-27-isaac.md) |
+| 2026-12-27 | 记录与回放 | [双仿真录像与轨迹校验](agent/replay/chronicles/2026-12-27-videos.md) |
+| 2026-12-27 | 资产与环境 | [五相机内外参归档](agent/assets/chronicles/2026-12-27-cameras.md) |
+| 2026-12-27 | 资产与环境 | [相机 USB 速率与并发试采](agent/assets/chronicles/2026-12-27-camera-usb.md) |
+| 2026-12-27 | 资产与环境 | [实拍双目稀疏重建与 MuJoCo 导入](agent/assets/chronicles/2026-12-27-real2sim.md) |
+| 2026-12-27 | 资产与环境 | [机器人头部与相机支架建模参考](agent/assets/chronicles/2026-12-27-head-reference.md) |
+| 2026-12-27 | 资产与环境 | [固定头部工作站外观 V1](agent/assets/chronicles/2026-12-27-real2sim-look.md) |
+| 2026-12-27 | 资产与环境 | [五路相机与工作站几何联合优化 V2–V7](agent/assets/chronicles/2026-12-27-real2sim-joint.md) |
+| 2026-12-27 | 双臂切割 | [原生左 Wuji1 持刀、右 Wuji2.2 倒手](agent/cutting/chronicles/2026-12-27-swapped.md) |
+| 2026-12-27 | Isaac 切割 | [平底留片、44 mm 外拨对照与无外拨自然倾倒](agent/fastcut/chronicles/2026-12-27-natural-tilt.md) |
+| 2026-12-27 | 记录与回放 | [侧视、俯视、对称全景与 A 点定稿](agent/replay/chronicles/2026-12-27-mirrored-views.md) |
+| 2026-12-27 | 资产与环境 | [资源分层、打包和离线复验](agent/assets/chronicles/resource-layout-2026-12-27.md) |
+| 2026-12-27 | 资产与环境 | [OMI 右臂与右手首次迁入及快照](agent/assets/chronicles/omi-import-2026-12-27.md) |
+| 2026-12-27 | 记录与回放 | [OMI 腕指联动的 MuJoCo 对照](agent/replay/chronicles/omi-wrist-2026-12-27.md) |
 
 [按现行能力阅读](agent/README.md) · [视频与实验](experiments.md) · [返回总目录](README.md)

@@ -1,5 +1,7 @@
 # 命令行契约
 
+左刀九刀用独立 Bash 入口 `bash cooking/fastcut/swapped.sh [源轨迹目录]`，传入目录会覆盖共享动作缓存。见[输入与产物](../fastcut/evolution/natural-tilt.md)。
+
 从仓库根目录执行。项目没有声明控制台脚本。`uv run --locked python -m` 后接下列模块。环境安装见[教程](../../../tutorials/environment_setup.md)。
 
 | 模块 | 参数组合及默认值 | 成功产物 |
@@ -21,7 +23,7 @@
 
 护指跟刀任务或其回放可用 `--contact-view` 输出三视角 contact.mp4，自带视频导出。已有同名文件会被拒绝，普通 `--video` 仍导出 demo.mp4。
 
-通用 `--output DIR` 接收显式路径，相对路径以调用时工作目录为准。未指定时在 `local/outputs/` 产生含时间戳的新目录。切割的 `--replay` 禁止同时指定 `--output`，默认打开循环 Viewer，若仅加 `--video` 则在原目录编码并拒绝同名 demo.mp4。`--view --video` 先编码再打开窗口。单手入口没有 `--replay`。
+通用 `--output DIR` 接收显式路径，相对路径以调用时工作目录为准。未指定时在 `local/research/experiments/` 产生含时间戳的新目录。切割的 `--replay` 禁止同时指定 `--output`，默认打开循环 Viewer，若仅加 `--video` 则在原目录编码并拒绝同名 demo.mp4。`--view --video` 先编码再打开窗口。单手入口没有 `--replay`。
 
 **副作用**　Fastcut 的 `--finish` 不是只读操作。基准会重新写 summary.json，演示在缺少 MP4 时用帧重新编码，已有 MP4 时核对帧数。每次都要检查目录里实际保存的报告。失败时可能只创建了目录或不完整的录像。
 

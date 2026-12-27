@@ -67,7 +67,7 @@ SDK 适配层不做自动扫描或连接。构造对象和导入模块均不操�
 
 ```bash
 # 全新目录运行三指台架（各指独立），不连接任何设备。
-OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.mit_contact_bench simulate local/outputs/mit-contact37-new
+OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.mit_contact_bench simulate local/research/experiments/mit-contact37-new
 
 # 用已知空载、覆盖整个指令行程的日志建立现场标定。
 uv run --locked python -m cooking.mit_contact_bench calibrate /tmp/hand-calibration.json --profile /path/to/profile.json --log /path/to/free-log.json
@@ -80,7 +80,7 @@ uv run --locked python -m cooking.mit_contact_bench replay /tmp/hand-predictions
 
 ## 37 号仿真验证
 
-本机工件：`local/outputs/mit-contact37-pilot/`，含逐指 profile、calibration、空载原始记录、18 条试验记录、`report.json` 和 `position_probe.png`。
+本机工件：`local/research/experiments/mit-contact37-pilot/`，含逐指 profile、calibration、空载原始记录、18 条试验记录、`report.json` 和 `position_probe.png`。
 
 采用本地官方 Hand 2.2 手套版 MJCF 原生手部惯量，固定根部，未使用 750 场景的统一 armature 覆盖；没有机械臂、刀具或土豆切割。接触物为半径 4 mm 的固定球形测力探头，放在两种指令行程位置。模拟端以位置执行器的等效目标偏移实现 MIT_V2 的速度项，力矩合成后限幅，无重力真值补偿。
 
@@ -104,14 +104,14 @@ uv run --locked python -m cooking.mit_contact_bench replay /tmp/hand-predictions
 
 ## 可播放的 MIT_V2 探触演示
 
-`local/outputs/mit-contact37-film/mit_v2_contact_demo.mp4` 为 1440×900、30 fps、约 13 秒的无声演示。左侧固定全景，右侧接触特写和目标/实际闭合量。前段原速，后段对同一物理轨迹做明确标注的 0.4 倍慢放。
+`local/research/experiments/mit-contact37-film/mit_v2_contact_demo.mp4` 为 1440×900、30 fps、约 13 秒的无声演示。左侧固定全景，右侧接触特写和目标/实际闭合量。前段原速，后段对同一物理轨迹做明确标注的 0.4 倍慢放。
 
 这次独立运行延长了接触保持时间，并把测试物体的移开改为 0.30 秒内平滑移动 22 mm，便于观察。食指约 2.330 秒确认接触，3.835 秒开始移开物体，随后通过位置偏差识别解除并退回。不是对旧指标的同条件复测。逐控制步核对执行器实际力矩与 MIT_V2 参考公式，最大差约 2.26e-17 N·m。
 
 [制作入口](../../cooking/mit_contact_film.py)先保存物理轨迹，再只读回放渲染；配色、相机、字幕不影响物理。目录中保留 `physics.npz`、`observations.json`、控制参数、物理报告、视频时间映射和哈希。已检查原速接触/解除连续帧和 MP4 完整解码。
 
 ```bash
-MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.mit_contact_film local/outputs/mit-contact37-film-new
+MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.mit_contact_film local/research/experiments/mit-contact37-film-new
 ```
 
 ## 官方接口依据

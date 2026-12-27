@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WUJI 右手 · 双步回撤</title>
+<style>
+*{box-sizing:border-box}body{background:#eef2f5;color:#182f43;font:16px system-ui,sans-serif;margin:0}main{max-width:1280px;margin:auto;padding:3vh 3vw}
+header,nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.line{justify-content:space-between}h1{font-size:clamp(22px,3vw,34px);margin:4px 0}small,footer{color:#506777;font-size:14px}section{display:grid;grid-template-columns:1fr 1fr;gap:18px}article,nav{background:white;padding:18px;border:1px solid #dae3ec;border-radius:17px}nav{margin:18px 0}button{background:#edf3f8;color:#193b57;border:0;padding:11px 17px;border-radius:9px;font:inherit;cursor:pointer}button:hover{background:#d1e9f9}#play{background:#183e59;color:white}input{flex:1;min-width:90px;accent-color:#008379}h2{font-size:21px;margin:0 0 5px}b{color:#007b70}canvas{width:100%;display:block}footer{line-height:1.8;margin-top:14px}#status{font-weight:bold}#tag{background:#d2ede6;padding:7px 12px;border-radius:20px;color:#126757} @media(max-width:800px){section{grid-template-columns:1fr}main{padding:14px}}
+</style>
+<main><header><div><small>WUJI HAND 2　 /　右手　·　离线运动学</small><h1>手腕回撤时，哪根手指留在原地？</h1></div><span id="tag">仅回放 · 不连接硬件</span></header>
+<nav><button id="play">▶ 播放两步</button><button id="reset">复位</button><button id="x">X　食指</button><button id="y">Y　中指＋无名指</button><input aria-label="回放进度" type="range" min="0" max="120" value="60" id="bar"><span id="status"></span></nav>
+<section><article><h2>A　保持其余手指关节角度</h2><small>手腕后退时，未主动回撤的指尖跟着移动。</small><canvas id="A"></canvas></article>
+<article><h2>B　保持其余指尖空间位置</h2><small>未主动回撤的手指反向补偿，让指尖留在原地。</small><canvas id="B"></canvas></article></section>
+<footer>历史等步长演示，A 和 B 均为每步 5 mm。当前联动规划 A 为每步 10 mm，B 为每步 5 mm。<br>上图为掌面投影，虚线为初始姿态，右侧为腕部。下图以初始位置为零，显示沿手腕 +Z 的累计位移，单位 mm。橙色为本步主动指，蓝色为保持指。<br>
+可点击 X、Y 分步回放或拖动滑块。起点来自已保存的实测关节角。假定腕部保持姿态并沿 +Z 平移，未标定菜板方向。质心使用 0.6918 kg 模型估算，未模拟接触、压力、刀具或机械臂可达性。</footer></main>
+<script>
+const data=__FRAMES__, $=id=>document.getElementById(id);
+let frame=60,run=0;
+function draw(key){
+const el=$(key);el.width=1120;el.height=900;const c=el.getContext('2d');c.scale(2,2);const f=data[key][frame],init=data[key][0],orange='#cc581e',blue='#326aab',green='#087f75',ink='#183e59';
+const pt=p=>[448+2.49*p[2],117-1.85*p[0]];
+function line(ps,col,w=1){c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.stroke()}
+function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function txt(s,x,y,col=ink,size=15,align='left'){c.font='500 '+size+'px system-ui';c.fillStyle=col;c.textAlign=align;c.fillText(s,x,y)}
+let active=i=>((frame<=60)===(i==0))?orange:blue;
+c.fillStyle='#f3f7fa';c.fillRect(0,16,560,205);
+for(let x=24;x<550;x+=24.9)line([[x,20],[x,217]],'#e4edf3');
+function hand(a,ghost){
+const wx=448+2.49*a.w;
+c.setLineDash(ghost?[4,5]:[]);
+const base=a.pts.map(v=>pt(v[0]));
+let outline=[...base,[wx,185],[wx,68],base[0]];
+if(!ghost){c.fillStyle='#dcebe9';c.beginPath();outline.forEach(v=>c.lineTo(...v));c.fill()}
+line(outline,ghost?'#879aa9':green,2);
+a.pts.forEach((v,i)=>{let ps=v.map(pt);line(ps,ghost?'#7993a7':active(i),ghost?2:9);
+if(!ghost){ps.forEach(([x,y])=>{dot(x,y,6,active(i));dot(x,y,3,'white')});txt(['食指','中指','无名指'][i],ps[4][0]-13,ps[4][1]+5,active(i),14,'right')}});
+if(!ghost){dot(wx,126,7,green);txt('手腕 →',wx+10,132,green);txt('+'+a.w.toFixed(1)+' mm',wx+9,153,green,13)}
+c.setLineDash([])}
+hand(f,false);c.globalAlpha=.52;hand(init,true);c.globalAlpha=1;
+txt('毫米',8,252);[0,5,10,15].forEach(i=>{let x=94+i*25;txt(i,x,252,ink,14,'center');line([[x,263],[x,440]],'#dce5ec')});
+['食指','中指','无名指','手腕','估算质心'].forEach((s,i)=>{let y=282+i*37,v=[...f.tip,f.w,f.com[2]][i],color=i<3?active(i):i===3?green:ink;
+txt(s,8,y+5);line([[94,y],[469,y]],'#edf1f5',9);line([[94,y],[94+25*v,y]],color,9);dot(94+25*v,y,6,color);txt(v.toFixed(2),545,y+5,color,17,'right')})
+}
+function paint(n){frame=Math.round(n);$('bar').value=frame;$('status').textContent=frame===0?'起点':frame<=60?'第一步 · X':'第二步 · Y';draw('A');draw('B')}
+function halt(){run++;$('play').textContent='▶ 播放两步'}
+function animate(a,b){halt();let id=run,start=performance.now();$('play').textContent='暂停';function tick(t){if(run!==id)return;let k=(t-start)/42;if(a===0&&b===120&&k>60)k=Math.max(60,k-24);paint(Math.min(b,a+k));if(frame<b)requestAnimationFrame(tick);else halt()}requestAnimationFrame(tick)}
+$('play').onclick=()=>{if($('play').textContent==='暂停'){halt();return}animate(0,120)};
+$('reset').onclick=()=>{halt();paint(0)};$('x').onclick=()=>animate(0,60);$('y').onclick=()=>animate(60,120);
+$('bar').oninput=e=>{halt();paint(+e.target.value)};
+onkeydown=e=>{if(['x','y'].includes(e.key.toLowerCase())&&!e.repeat)$(e.key.toLowerCase()).click()};paint(60)
+</script></html>

@@ -17,7 +17,7 @@ from pathlib import Path
 import mujoco as mj
 import numpy as np
 
-from .assets import OUTPUTS
+from .assets import CUTTING
 from .coordination import Adaptive, baseline, read
 from .cutting.run import dual
 
@@ -93,7 +93,7 @@ class Recorder:
 
 def collect_one(folder, spec):
     start = time.monotonic()
-    cfg = read(OUTPUTS / "ppo35/actor5.json") if spec["scene"] == "35a" else baseline()
+    cfg = read(CUTTING / "ppo35/actor5.json") if spec["scene"] == "35a" else baseline()
     cfg["seed"] = spec["seed"]
     r = Adaptive(cfg, None)
     rec = Recorder(r)

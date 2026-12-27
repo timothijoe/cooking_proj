@@ -1,0 +1,31 @@
+# OMI 右手与右臂的离线复验
+
+[11 份日志的 MuJoCo 对照视频、重建方法与复现步骤](../docs/agent/replay/chronicles/omi-wrist-2026-12-27.md)
+
+在项目根使用 Python 3.12 环境与[新版运行包](migrate.md)。下列命令仅读取文件或使用模拟对象，不启动 ROS 节点，不导入硬件 SDK。
+
+```bash
+bash tools/real/wuji_pair.sh
+.venv/bin/python -m cooking.real.wuji_compare
+.venv/bin/python -m pytest -q tests/real tests/test_omi_snapshot.py
+```
+
+第一条按同学保存的右手姿态计算两步目标。食指、中指、无名指的位移按假定的腕部正 Z 轴投影，单位 mm，不能据此判断真实法兰的方向。A 方案每步退腕 10 mm，B 每步 5 mm。第二条重建历史对比页 `local/media/reports/omi_right/comparison.html`，该演示为隔离指尖补偿的影响，两个方案都按每步 5 mm 计算。
+
+有本机历史记录时可运行以下复核。联动汇总写入 `local/research/experiments/omi_right/pair_summary.json`，只统计末帧和跟踪误差，不推断成功或中止原因。
+
+```bash
+sha256sum --quiet -c manifests/omi_recordings.sha256
+.venv/bin/python -m cooking.real.review
+.venv/bin/python -m cooking.real.wuji_shift_review
+```
+
+## 依赖边界
+
+- 右手从 `local/essential/hands/wuji_hand2_beta2/` 读取右手本体、带安装件的 URDF 和网格。上游 Wuji v2026.9.11，提交 c2cd7f8d，保留 LICENSE 和 provenance.json。基准姿态为 `local/baseline/wuji_right_v1/pose.json`，新采集不覆盖。
+- Ubuntu 24.04、ROS 2 Jazzy 和 colcon 环境可执行 `bash tools/real/build_ros.sh`。从本项目的两个包构建，产物写到 `local/runtime/ros2/`。只编译不启动。源码在 [ros2](../ros2/)。
+- Tianji 0408 原机提供的版本与 readwait 版本在 `vendor/essential/tianji_v0408/`，后者把一次响应等待从 500 改为 2000 ms，补丁保存在 `vendor/essential/patches/tianji_v0408/`。原机提供的 original 也含重编库。Wuji SDK 2026.12.21 在 `vendor/essential/wuji_sdk_v2026_12_21/`，仅适配该 CPython 3.12 Linux x86_64 环境。校验命令为 `sha256sum --quiet -c manifests/omi_sdk.sha256`。本地备份 `local/transfer/omi_v1/omi-sdk-local.tar.gz` 与默认包分离，许可范围尚未确认，不随源码分发。
+- 设备入口保留原有确认与限值，并增加默认关闭的硬件开关。上游 check 和 ready 也会尝试访问设备。离线仅使用本页列出的入口。原始快照内的脚本未增加保护，不从参考目录运行。
+- 历史负载的惯量主值 0.007492、0.001、0.008881 不满足刚体三角关系。实际负载、TCP、方向和限位需现场重新核实。该联动路径使用 MIT，现有切菜台架适配器使用 MIT_V2，保持分离。未接入带刀、带接触或策略下发。
+
+[快照和下次迁移步骤](../docs/agent/assets/evolution/omi-migration.md)

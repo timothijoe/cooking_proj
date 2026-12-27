@@ -14,14 +14,14 @@ import xml.etree.ElementTree as ET
 import mujoco as mj
 import numpy as np
 
-from .assets import ROOT, PROJECT
+from .assets import HANDS, PROJECT, ROOT
 from .cutting.run import load
 
 def glove_source():
     override = os.environ.get('COOKING_GLOVE_SOURCE')
     if override:
         return Path(override).expanduser().resolve()
-    local = ROOT / 'wuji_four_hands'
+    local = HANDS / 'wuji_four_hands'
     return local if local.is_dir() else PROJECT.parent / 'prep_station_v1/isaac_sim/wuji_four_hands'
 
 

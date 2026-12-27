@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 import mujoco as mj
 import numpy as np
 
-from .assets import OUTPUTS
+from .assets import CUTTING, OUTPUTS
 from .coordination import Adaptive
 from .cutting.run import pose, save
 from .proprio_regrasp import IDS, LoadProxy, ProprioRegrasp, proprio, read, write
@@ -202,7 +202,7 @@ def export_partial(r, rows, folder, report):
 
 def run(seed, folder, hand_model=None, guard_model=None, audit=contact_audit, robot_class=ProprioCut, reference_class=Adaptive):
     folder.mkdir(parents=True, exist_ok=False)
-    cfg = read(OUTPUTS / "ppo35/actor5.json")
+    cfg = read(CUTTING / "ppo35/actor5.json")
     cfg["seed"] = seed
     student = hand_model is not None
     r = robot_class(cfg, None) if student else reference_class(cfg, None)
@@ -469,7 +469,7 @@ def main():
     parser.add_argument("action", choices=("original", "student", "collect", "train-guard", "train-hand", "paired"))
     parser.add_argument("output", type=Path)
     parser.add_argument("--seed", type=int, default=28019)
-    parser.add_argument("--hand-model", type=Path, default=OUTPUTS / "proprio39-data/model.json")
+    parser.add_argument("--hand-model", type=Path, default=CUTTING / "proprio39-data/model.json")
     parser.add_argument("--guard-model", type=Path)
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--data", type=Path)

@@ -4,7 +4,7 @@
 
 ## 录像和动作
 
-2026-12-26 本机结果保存在 `local/outputs/food_physics_v4/tapered/`。打开 `nominal/films/tofu_guard_v4.mp4`。前 23.1 秒为原速双视角回放，随后显示统计。青绿色为固定在左手中指中节上的护具，金圈为刀面与护具接触点的法向力加权中心投影。为了看清分块，画面将已切下的薄片移开，未计算这些薄片的滑动、倒伏或粘刀。
+2026-12-26 本机结果保存在 `local/research/experiments/food_physics_v4/tapered/`。打开 `nominal/films/tofu_guard_v4.mp4`。前 23.1 秒为原速双视角回放，随后显示统计。青绿色为固定在左手中指中节上的护具，金圈为刀面与护具接触点的法向力加权中心投影。为了看清分块，画面将已切下的薄片移开，未计算这些薄片的滑动、倒伏或粘刀。
 
 机器人使用 M6Lite 750 双臂、左手 Wuji 2.2 手套版、右手 Wuji 1 和原菜刀。左手三指压稳后，右手靠近护具。中指指腹始终留在豆腐上，退腕和展开手指推动护具沿进刀方向移动。第一刀提起后食指后移，第二刀提起后无名指后移，第三刀后保持。两个外侧手指各移动一次。该试验只验证这一轮交替，尚未验证无限续切或移中指的衔接。
 
@@ -39,15 +39,15 @@
 
 持续贴刀按每步法向力大于零计算，包括进给、下刀、提刀和两次换指。常规组接触力约 0.017–0.369 N，接触点至少高于刃口 12.74 mm，手指碰撞网格与刀面沿 Y 的最小间隔 5.33 mm。腕部后移 10.00 mm，食指和无名指各后移约 4.00 mm。中指全程保持至少 0.010 N 的指腹支撑，统计从首次贴刀开始。每次下刀都要求三指支撑。
 
-首轮保持每指 0.016 N 的对照放在 `local/outputs/food_physics_v4/` 与其 `fine/` 子目录，常规和加密网格的最大压缩约为 9.75% 和 12.50%。最终版本同时延长了换指后的稳定时间，不能把变化全部归因于降压。
+首轮保持每指 0.016 N 的对照放在 `local/research/experiments/food_physics_v4/` 与其 `fine/` 子目录，常规和加密网格的最大压缩约为 9.75% 和 12.50%。最终版本同时延长了换指后的稳定时间，不能把变化全部归因于降压。
 
 ## 复算
 
 沿用 V3 的本地依赖和 750 模型，另需原切菜版 MCUT 动态库与刀具资源。每次选择新目录。回放自动重建毫米单位的位移缓存。每组的 `report.json` 保存评估结果，`trial.npz` 保存控制帧、接触记录和有限元等效载荷，`contacts.csv` 包含每个物理步的读数。
 
 ```bash
-export PYTHONPATH=.:local/learning/food_v2_deps OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl
-run=local/outputs/tofu4_$(date +%Y%m%d_%H%M%S)
+export PYTHONPATH=.:local/runtime/learning/food_v2_deps OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl
+run=local/research/experiments/tofu4_$(date +%Y%m%d_%H%M%S)
 .venv/bin/python -m cooking.food_v4 --output "$run/nominal"
 .venv/bin/python -m cooking.food_v4 --config manifests/food_physics_v4_fine.json --output "$run/fine"
 .venv/bin/python -m cooking.food_v4.film --root "$run/nominal"

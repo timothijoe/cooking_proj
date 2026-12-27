@@ -1,6 +1,18 @@
 # 资产与环境 · 当前摘要
 
-[当前精简迁移](../../../tutorials/migrate.md)把运行资产与可选视频分包，分别约 61 MB、18 MB。代码和文档进入 Git；训练语料、历史输出、旧备份和运行时保留本机，不混入小包。[迁移复验记录](chronicles/2026-12-27-minimal-migration.md)
+[当前上游基准 omi_v1](evolution/omi-migration.md)保存同学的工作树、未提交改动和依赖。右手与 B 臂已完成[离线迁移验证](chronicles/omi-import-2026-12-27.md)，尚未接入切割控制。
+
+[固定头部工作站 V7](evolution/real2sim-look.md)是当前静态外观基线，已完成五路相机组位姿与几何联合拟合及 360° 环绕展示。[历次结果](chronicles/2026-12-27-real2sim-joint.md)仅覆盖同组存档画面，砧板定位、实机基座标定和头部运动尚未验证。
+
+[机器人头部与相机支架参考](chronicles/2026-12-27-head-reference.md)已保存两段原片和七张建模参考帧，轴向与尺寸待核实。
+
+[实拍稀疏重建](chronicles/2026-12-27-real2sim.md)已将 219 个视觉标记导入 MuJoCo，暂未验证尺度或基座坐标。当前 [USB 接线与帧率](chronicles/2026-12-27-camera-usb.md)保留。
+
+[五相机标定 261225](chronicles/2026-12-27-cameras.md)已归档。完整参数表和 JSON 保存在本机，外参方向、平移单位和相机模型待确认。
+
+[新机恢复](chronicles/2026-12-27-new-host.md)已校验 256 个文件，MuJoCo 和 Isaac Sim 在两个独立 Python 环境中运行通过。见[本机目录与启动方式](evolution/storage.md)。
+
+[当前精简迁移](../../../tutorials/migrate.md)按清单校验 496 个文件。运行包约 136.3 MB，可选录像约 25.1 MB。见[分层整理与复验](chronicles/resource-layout-2026-12-27.md)。
 
 [41 号可动外观适配](../../design/proprioceptive-cutting41.md)已把右 Wuji1 V3、左 Hand 2.2 V2 黑色手套绑定到切菜手指，并保留原物理模型与配套 URDF 导入两版。蒙皮不改变碰撞和质量；下述独立四手源资产仍为固定手势。
 

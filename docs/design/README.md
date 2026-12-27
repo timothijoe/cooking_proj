@@ -1,5 +1,9 @@
 # 设计索引
 
+## 开发计划
+
+- [从真实观测到多场景切菜验证（讨论稿）](real2worlds2real-plan.md)
+
 - [文档职责与维护](documentation-system.md)
 - [系统架构与证据边界](architecture.md)
 - [候选模型与运行资产分离](../agent/assets/decisions/001-storage.md)

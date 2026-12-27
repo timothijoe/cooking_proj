@@ -21,8 +21,8 @@ PY
 已有动态库时只执行最后一行。新建环境需 CMake、C++ 工具链和清单中的 MCUT 源码。下面的命令会在源码旁新建或更新 build。旧机器的 CMake 缓存可能写死原位置，遇到冲突请选新的构建目录，并用 `COOKING_MCUT_LIBRARY` 指定新库路径。
 
 ```bash
-cmake -S local/vendor/mcut -B local/vendor/mcut/build -DCMAKE_BUILD_TYPE=Release -DMCUT_BUILD_AS_SHARED_LIB=ON -DMCUT_BUILD_TESTS=OFF -DMCUT_BUILD_TUTORIALS=OFF -DMCUT_BUILD_WITH_COMPUTE_HELPER_THREADPOOL=OFF
-cmake --build local/vendor/mcut/build --target mcut -j 4
+cmake -S vendor/essential/mcut -B vendor/essential/mcut/build -DCMAKE_BUILD_TYPE=Release -DMCUT_BUILD_AS_SHARED_LIB=ON -DMCUT_BUILD_TESTS=OFF -DMCUT_BUILD_TUTORIALS=OFF -DMCUT_BUILD_WITH_COMPUTE_HELPER_THREADPOOL=OFF
+cmake --build vendor/essential/mcut/build --target mcut -j 4
 uv run --locked python -c 'from cooking.cutting.geometry import MCut; print(MCut().path)'
 ```
 

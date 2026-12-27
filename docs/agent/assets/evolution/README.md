@@ -6,3 +6,7 @@
 - [菜刀与护指器的几何和单位](utensils.md)
 - [共享运行时与本地数据分层](storage.md)
 - [备菜台与 Wuji 两代左右手](prep-station.md)
+- [五相机标定参数与读取约定](storage.md#五相机标定)
+- [750 工作站 V7 · 固定头部外观与五路对齐](real2sim-look.md)
+- [OMI 目录、基准和后续迁移](omi-migration.md)
+- [dec27_2026 · 源码、文档与重要资产备份](backup-dec27-2026.md)

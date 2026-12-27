@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 import mujoco as mj
 import numpy as np
 
-from .assets import OUTPUTS
+from .assets import CUTTING
 from .proprio_cutting import contact_audit, observations, run
 from .proprio_cutting41 import OptimizedCut, UpdatedURDFCut
 from .proprio_regrasp import read, write
@@ -45,8 +45,8 @@ SPECS = [ErrorSpec(),
          ErrorSpec("combined_high", friction_nm=.01, viscous_nm_s_rad=.004,
                    mass_scale=1.5, compensation_scale=.8, flex_bias_nm=.003)]
 SEEDS = [28019, 53005, 53006, 53007, 53008, 53009]
-HAND = OUTPUTS / "proprio41-training/hand.json"
-GUARD = OUTPUTS / "proprio40-teacher/guard.json"
+HAND = CUTTING / "proprio41-training/hand.json"
+GUARD = CUTTING / "proprio40-teacher/guard.json"
 
 
 class DynamicsMismatch:
@@ -229,12 +229,12 @@ def full_case(output, variant, spec, seed, audit=contact_audit):
 def free_case(output, variant, spec):
     """Fixed nominal commands, no left-hand collisions; estimates cannot stop replay."""
     output.mkdir(parents=True, exist_ok=False)
-    source = OUTPUTS / "proprio41-evaluation2" / variant / "53006"
+    source = CUTTING / "proprio41-evaluation2" / variant / "seed_53006"
     signals = np.load(source / "inputs.npz")
     audit = read(source / "inputs.audit.json")
     phases = np.array([row[8] for row in audit])[4::5]
     assert len(phases) == len(signals["commands"])
-    cfg = read(OUTPUTS / "ppo35/actor5.json")
+    cfg = read(CUTTING / "ppo35/actor5.json")
     cfg["seed"] = 53006
     r = robot_class(variant, spec)(cfg, None)
     r.attach(read(HAND), read(GUARD))
@@ -296,7 +296,7 @@ def batch(output, workers):
             jobs += [("full", variant, spec.name, seed) for seed in seeds]
             jobs += [("free", variant, spec.name, 53006)]
     hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-              for p in (HAND, GUARD, OUTPUTS / "proprio40-teacher/hand.json", Path(__file__),
+              for p in (HAND, GUARD, CUTTING / "proprio40-teacher/hand.json", Path(__file__),
                         Path(__file__).with_name("proprio_cutting.py"), Path(__file__).with_name("proprio_cutting41.py"))}
     write(output / "protocol.json", {"specs": [asdict(s) for s in SPECS], "jobs": jobs,
           "frozen_files_sha256": hashes, "retrained": False, "thresholds_changed": False,

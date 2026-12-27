@@ -46,3 +46,5 @@
 - [V4 中指护具贴刀，食指与无名指交替后退](2026-12-26-tofu-guard-v4.md)
 
 - [43 号空载标定、误差训练与同条件复测](2026-12-26-calibrated-load.md)
+- [MuJoCo 43 号九刀与豆腐 V4 新机复验](2026-12-27-mujoco.md)
+- [Isaac 左 Wuji1 持刀与右 Wuji2.2 倒手](2026-12-27-swapped.md)

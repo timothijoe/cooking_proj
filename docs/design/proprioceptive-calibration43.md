@@ -101,14 +101,14 @@
 ## 复算与工件
 
 ```bash
-OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_calibrated43 collect local/outputs/proprio43-data-new --workers 4
-PYTHONPATH=local/learning/torch_cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 .venv/bin/python -m cooking.proprio_calibrated43 train local/outputs/proprio43-hand-new.json --data local/outputs/proprio43-data-new
-OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_calibrated43 batch local/outputs/proprio43-repeat --model local/outputs/proprio43-hand-new.json --workers 4
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_calibrated43 collect local/research/experiments/proprio43-data-new --workers 4
+PYTHONPATH=local/runtime/learning/torch_cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 .venv/bin/python -m cooking.proprio_calibrated43 train local/research/experiments/proprio43-hand-new.json --data local/research/experiments/proprio43-data-new
+OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_calibrated43 batch local/research/experiments/proprio43-repeat --model local/research/experiments/proprio43-hand-new.json --workers 4
 ```
 
-标定文件默认位于 `local/outputs/proprio43-calibration/`，采集入口会复用已存在的标定文件。重新标定需要新的标定目录或用模块函数明确提供目录，不能把旧条件的标定文件用于已改变的硬件条件。
+标定文件默认位于 `local/baseline/cutting_v43/proprio43-calibration/`，采集入口会复用已存在的标定文件。重新标定需要新的标定目录或用模块函数明确提供目录，不能把旧条件的标定文件用于已改变的硬件条件。
 
-结果位于 `local/outputs/proprio43-evaluation/`，包括 `summary.json`、`paired_results.csv`、`pairing_verification.json`、`completed_but_failed_checks.json` 及 `comparison.png/.pdf`。隔离复算见 `proprio43-zero-audit/verification.json`，旧版复算见 `proprio43-baseline-check/verification.json`。网络文件为 `local/outputs/proprio43-hand.json`。
+结果位于 `local/research/experiments/proprio43-evaluation/`，包括 `summary.json`、`paired_results.csv`、`pairing_verification.json`、`completed_but_failed_checks.json` 及 `comparison.png/.pdf`。隔离复算见 `proprio43-zero-audit/verification.json`，旧版复算见 `proprio43-baseline-check/verification.json`。网络文件为 `local/baseline/cutting_v43/proprio43-hand.json`。
 
 本机正式训练数据为 `proprio43-data/`，标定记录同时保存用于拟合的无接触运动数组。早期只保留补偿后残差的未完成采集被单独保存为 `proprio43-data-residual16-interrupted/`，未进入最终训练。
 
@@ -126,11 +126,11 @@ OPENBLAS_NUM_THREADS=1 .venv/bin/python -m cooking.proprio_calibrated43 batch lo
 
 | 视频 | 模型与条件 | 该回合结果 | 原始报告 |
 |---|---|---|---|
-| [URDF 版三视角](../../local/outputs/proprio43-video/urdf-friction/three_view.mp4) | URDF 导入，关节摩擦增加 0.001 N·m | 九刀、三次倒手，全部独立检查通过 | [report.json](../../local/outputs/proprio43-evaluation/full/urdf/friction_1mNm/53006/report.json) |
-| [原模型组合 A 三视角](../../local/outputs/proprio43-video/legacy-combined/three_view.mp4) | 原物理模型加入组合 A 误差 | 九刀、三次倒手完成；护指器真实接触占比未达标 | [report.json](../../local/outputs/proprio43-evaluation/full/legacy/combined_mild/53006/report.json) |
+| [URDF 版三视角](../../local/research/experiments/proprio43-video/urdf-friction/three_view.mp4) | URDF 导入，关节摩擦增加 0.001 N·m | 九刀、三次倒手，全部独立检查通过 | [report.json](../../local/research/experiments/proprio43-evaluation/full/urdf/friction_1mNm/53006/report.json) |
+| [原模型组合 A 三视角](../../local/research/experiments/proprio43-video/legacy-combined/three_view.mp4) | 原物理模型加入组合 A 误差 | 九刀、三次倒手完成；护指器真实接触占比未达标 | [report.json](../../local/research/experiments/proprio43-evaluation/full/legacy/combined_mild/53006/report.json) |
 
-两段均为 1600×1060、25 fps、672 帧、26.88 秒，无音轨，完整解码通过。[视频核验记录](../../local/outputs/proprio43-video/verification.json)及各视频目录的 `video_report.json` 保存帧数和来源轨迹 SHA-256。视频时长包含慢放，不能当作任务仿真用时。
+两段均为 1600×1060、25 fps、672 帧、26.88 秒，无音轨，完整解码通过。[视频核验记录](../../local/research/experiments/proprio43-video/verification.json)及各视频目录的 `video_report.json` 保存帧数和来源轨迹 SHA-256。视频时长包含慢放，不能当作任务仿真用时。
 
 画面持续标明该回合结果；金圈是回放中的几何接触点，参考力仅供评估，不进入策略。单条通过视频不能代替全组统计，新旧模型与失败记录均保留。
 
-[全条件结果对比图](../../local/outputs/proprio43-evaluation/comparison.png) · [成对数值结果](../../local/outputs/proprio43-evaluation/paired_results.csv)
+[全条件结果对比图](../../local/research/experiments/proprio43-evaluation/comparison.png) · [成对数值结果](../../local/research/experiments/proprio43-evaluation/paired_results.csv)

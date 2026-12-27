@@ -9,4 +9,5 @@
 ## 能力边界与细则
 
 - [多目标筛选、并发分裂与 PhysX 读回](evolution/native.md)
+- [双手轨迹驱动的逐刀切割与落片验收](evolution/natural-tilt.md)
 - [计时、加速比与可比条件](evolution/latency.md)

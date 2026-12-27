@@ -56,13 +56,13 @@
 - [mit_tracking_film.py](../../cooking/mit_tracking_film.py)：同步视频渲染。
 - [tests/test_mit_tracking.py](../../tests/test_mit_tracking.py)：关键行为测试。
 
-本机结果为 `local/outputs/mit-tracking38/`。`report.json` 汇总 12 次运行；各子目录保存 `observations.json`、`physics.npz` 和逐次报告。还保存逐指标定、配置、校验记录。
+本机结果为 `local/research/experiments/mit-tracking38/`。`report.json` 汇总 12 次运行；各子目录保存 `observations.json`、`physics.npz` 和逐次报告。还保存逐指标定、配置、校验记录。
 
 `mit_v2_tracking_comparison.mp4` 左侧为空载新控制器，右侧为有阻挡的新控制器。灰条是固定原始终点，蓝条是实际发出的运动参考，橙条为实测位置。先按同一仿真时间原速播放，再标注 0.5 倍慢放；两边使用各自原始物理轨迹，渲染不重新控制或积分。
 
 ```bash
-OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.mit_tracking_bench local/outputs/mit-tracking38-new
-MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.mit_tracking_film local/outputs/mit-tracking38-new
+OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.mit_tracking_bench local/research/experiments/mit-tracking38-new
+MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.mit_tracking_film local/research/experiments/mit-tracking38-new
 ```
 
 采集需新目录；渲染会写入该目录的字幕、视频和视频报告。

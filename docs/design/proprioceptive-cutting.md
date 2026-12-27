@@ -23,7 +23,7 @@
 
 ## 直接接入与补充训练
 
-第一次保持 39 号三指网络不变，仅补充护指器估计，完成 3 刀和第一次倒手后，在支撑确认中停止：`Predicted support left the load band during confirmation`。工件为 `local/outputs/proprio40-direct39/`。单独倒手的数据没有充分覆盖快速换指和刀面侧推，保留该失败记录。
+第一次保持 39 号三指网络不变，仅补充护指器估计，完成 3 刀和第一次倒手后，在支撑确认中停止：`Predicted support left the load band during confirmation`。工件为 `local/research/experiments/proprio40-direct39/`。单独倒手的数据没有充分覆盖快速换指和刀面侧推，保留该失败记录。
 
 随后保持三指输入架构不变，混合 39 号示范与完整切菜示范重新训练三指代理；快速移指、重新落指、保持样本在训练损失中加权，但阶段不作为网络输入。训练标签仍可使用真实接触，部署输入不使用。原 35a 调度和动作策略没有重新训练，也没有放宽其支撑或过载条件。
 
@@ -65,7 +65,7 @@
 
 ## 隔离验证与测试
 
-把基准学生的审计接触读数全部改成零再跑整段：仍为九刀、三次倒手、22.25 秒。关节位置、速度、阶段、切片位姿、策略输入、估计负载和目标指令与正常审计逐值相同。只有事后评估报告改变。工件为 `local/outputs/proprio40-zero-audit/`。
+把基准学生的审计接触读数全部改成零再跑整段：仍为九刀、三次倒手、22.25 秒。关节位置、速度、阶段、切片位姿、策略输入、估计负载和目标指令与正常审计逐值相同。只有事后评估报告改变。工件为 `local/research/experiments/proprio40-zero-audit/`。
 
 原版基准去掉新记录器增加的一帧 READY 后，与原存档 `greedy35_5/evaluation/rollout.npz` 的时间、qpos、qvel、物体位姿和载荷逐项相同。
 
@@ -74,22 +74,22 @@
 ## 复算、数据和对比视频
 
 ```bash
-OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting collect local/outputs/proprio40-teacher-new --workers 3
-PYTHONPATH=local/learning/torch_cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting train-guard local/outputs/proprio40-teacher-new/guard.json --data local/outputs/proprio40-teacher-new
-PYTHONPATH=local/learning/torch_cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting train-hand local/outputs/proprio40-teacher-new/hand.json --data local/outputs/proprio40-teacher-new
-OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting student local/outputs/proprio40-new --hand-model local/outputs/proprio40-teacher-new/hand.json --guard-model local/outputs/proprio40-teacher-new/guard.json
-MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting_film local/outputs/proprio40-teacher-new/28019 local/outputs/proprio40-new local/outputs/proprio40-comparison-new
+OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting collect local/research/experiments/proprio40-teacher-new --workers 3
+PYTHONPATH=local/runtime/learning/torch_cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting train-guard local/research/experiments/proprio40-teacher-new/guard.json --data local/research/experiments/proprio40-teacher-new
+PYTHONPATH=local/runtime/learning/torch_cpu OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting train-hand local/research/experiments/proprio40-teacher-new/hand.json --data local/research/experiments/proprio40-teacher-new
+OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting student local/research/experiments/proprio40-new --hand-model local/research/experiments/proprio40-teacher-new/hand.json --guard-model local/research/experiments/proprio40-teacher-new/guard.json
+MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1 uv run --locked python -m cooking.proprio_cutting_film local/research/experiments/proprio40-teacher-new/28019 local/research/experiments/proprio40-new local/research/experiments/proprio40-comparison-new
 ```
 
-补充训练还读取已有的 `local/outputs/proprio39-data/`。单次与采集需要新目录；配对入口 `paired` 可以复用协议和模型哈希相同的已完成记录。
+补充训练还读取已有的 `local/research/experiments/proprio39-data/`。单次与采集需要新目录；配对入口 `paired` 可以复用协议和模型哈希相同的已完成记录。
 
 本机工件：
 
-- `local/outputs/proprio40-teacher/`：原版示范、数据划分、三指与护指器模型及训练记录。
-- `local/outputs/proprio40-direct39/`：未补充三指训练的首次失败尝试。
-- `local/outputs/proprio40-main/`：九刀三次倒手的基准学生运行。
-- `local/outputs/proprio40-paired/`：五个留出种子的成对复测。
-- `local/outputs/proprio40-comparison/nine_cut_comparison.mp4`：左侧原 35a，右侧接入版，按同一仿真时间原速播放，末尾短暂停留结果。
+- `local/research/experiments/proprio40-teacher/`：原版示范、数据划分、三指与护指器模型及训练记录。
+- `local/research/experiments/proprio40-direct39/`：未补充三指训练的首次失败尝试。
+- `local/research/experiments/proprio40-main/`：九刀三次倒手的基准学生运行。
+- `local/research/experiments/proprio40-paired/`：五个留出种子的成对复测。
+- `local/research/experiments/proprio40-comparison/nine_cut_comparison.mp4`：左侧原 35a，右侧接入版，按同一仿真时间原速播放，末尾短暂停留结果。
 
 视频来自保存的物理轨迹，未做动作时间拉伸，显示的真实力属于评估。控制方式保留原固定握刀、刚体食材和未标定合成切割阻力等限制；未验证真实食材和真实机器人。
 

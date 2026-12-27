@@ -4,7 +4,7 @@
 
 1. 中转目录 `transfer_from_outside/` 保存外来原件。`transfer.sha256.json` 覆盖最初搬迁的 289 个文件。后来收到的 `mesh_assets.zip` 另有清单。
 2. 共享目录 `../robotic_utils/models/` 维护候选版本。`import_assets.py` 组合已整理的 URDF 和原厂包里的 MJCF，`sources.json` 将 420 个文件映射到来源。`validate.py` 检查资产与 MuJoCo，`check_usd.py` 需在 Isaac 环境中执行。
-3. 选定组合后将需要的子树复制到 `local/assets/`。当前 750 实体包的相对布局见[清单](../../../../manifests/README.md)。[装配入口](../../../../cooking/cutting/setup750.py)按这些路径读取，无需从临时目录下载文件。
+3. 选定组合后将需要的子树复制到 `local/essential/robots/`。当前 750 实体包的相对布局见[清单](../../../../manifests/README.md)。[装配入口](../../../../cooking/cutting/setup750.py)按这些路径读取，无需从临时目录下载文件。
 
 | 资源 | 当前用途和证据 |
 |---|---|

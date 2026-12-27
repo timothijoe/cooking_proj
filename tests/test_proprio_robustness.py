@@ -6,7 +6,7 @@ import json
 import mujoco as mj
 import numpy as np
 
-from cooking.assets import OUTPUTS
+from cooking.assets import CUTTING
 from cooking.proprio_cutting41 import OptimizedCut
 from cooking.proprio_regrasp import read
 from cooking.proprio_robustness import DynamicsMismatch, ErrorSpec, detection_metrics
@@ -14,7 +14,7 @@ from cooking.scene import compile_scene
 
 
 def make_robot():
-    return OptimizedCut(read(OUTPUTS / "ppo35/actor5.json"), None)
+    return OptimizedCut(read(CUTTING / "ppo35/actor5.json"), None)
 
 
 def test_nominal_model_bias_matches_plant_and_ignores_contact_truth():
