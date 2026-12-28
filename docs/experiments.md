@@ -1,5 +1,23 @@
 # 演示编号与实验来源
 
+**TJ 食指收拢**　2026-12-28 [腕部侧倾和原护具下的食指避让](agent/simulation/chronicles/2026-12-28-wuji2-compact.md)，含[前后对比](../local/media/videos/wuji2_compact_tj_v1/low/compare.mp4)和[侧视轨迹](../local/media/videos/wuji2_compact_tj_v1/low/side.png)。
+
+**TJ 固定护具**　2026-12-28 [保持原护具并调整落点](agent/simulation/chronicles/2026-12-28-wuji2-fixed-guard.md)，含[穿插与避让对比](../local/media/videos/wuji2_fixed_guard_tj_v1/landing/compare.mp4)。
+
+**TJ 无接触对照**　2026-12-28 [两版带护具倒手的逐步退腕与去海绵复核](agent/simulation/chronicles/2026-12-28-wuji2-readiness.md)，含[逐步结果](../local/media/reports/wuji2_progress_tj_20261228/verification.json)。
+
+**TJ 高度消融**　2026-12-28 [三指独立抬升与 A 点高度消融](agent/simulation/chronicles/2026-12-28-wuji2-lift.md)，含[不同高度回放](../local/media/videos/wuji2_lift_ablation_tj_v1/mixed.mp4)和[64 组总图](../local/media/videos/wuji2_lift_ablation_tj_v1/summary.png)。
+
+**TJ 护具碰撞复测**　2026-12-28 [护具侧翼让位、碰撞复测与指尖抬升](agent/simulation/chronicles/2026-12-28-wuji2-guard-fit.md)，含[新旧护具对比](../local/media/videos/wuji2_guard_fit_tj_v1/compare.mp4)。
+
+**TJ 护具侧视**　2026-12-28 [带护具从侧面跟踪 A 点](agent/simulation/chronicles/2026-12-28-wuji2-guard-side.md)，含[固定机位和局部放大](../local/media/videos/wuji2_guard_side_tj_v1/side.mp4)。
+
+**TJ 腕指协同优化**　2026-12-28 [右中指护具末端 A 点连续后退的腕指协同](agent/simulation/chronicles/2026-12-28-wuji2-endpoint.md)，含[新旧版同步回放](../local/media/videos/wuji2_guard_coord_tj_v1/comparison.mp4)。
+
+**TJ 贴刀仿真**　2026-12-28 [食指单独退步时中指贴刀与食指干涉](agent/simulation/chronicles/2026-12-28-wuji2-knife-follow.md)，含[同步慢放](../local/media/videos/wuji2_knife_follow_tj_v1/compare.mp4)和[剖面](../local/media/videos/wuji2_knife_follow_tj_v1/sections.png)。
+
+**TJ 腕指仿真**　2026-12-28 [Wuji 2 右手倒手与等高对照](agent/simulation/evolution/wuji2-sponge.md)使用海绵 V1，回放在 `local/media/videos/wuji2_sponge_tj_v1/`。
+
 **独立录像**　2026-12-27 [Isaac 左刀九刀三视角、倾倒、换指及全景对照](agent/replay/evolution/display.md#左刀三视角)保存在 `local/research/experiments/wuji21-symmetric/run-20261227-212426/`，未并入下方桌面编号。
 
 本机 `~/Desktop/土豆切割视频/` 是平铺的观看副本。下表中除 15 号外，路径均相对 `local/research/experiments/`。35 个编号视频、21a 预览及 32a、33a、34a 对比、35a 末轮策略与对应源文件的 SHA-256 均已逐一比对，见[文件索引](../manifests/videos.json)。这些编号是观看顺序，不能据此推算独立实验次数。

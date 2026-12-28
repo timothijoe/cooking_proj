@@ -73,7 +73,19 @@
 | 2026-12-28 | 资产与环境 | [Version 02 分包与空目录复验](agent/assets/chronicles/2026-12-28-bundles.md) |
 | 2026-12-28 | 资产与环境 | [对照 TJ 交接包核查 essential 增量和文件来源](agent/assets/chronicles/2026-12-28-essential-diff.md) |
 | 2026-12-28 | 资产与环境 | [三层资产版本与增量验证](agent/assets/chronicles/2026-12-28-layers.md) |
+| 2026-12-28 | 资产与环境 | [矩形分格泡沫托和圆槽泡沫托入库](agent/assets/chronicles/2026-12-28-foam-trays.md) |
 | 2026-12-28 | 仿真与实测 | [海绵 V1 四组数值基线和数据对比入口](agent/simulation/chronicles/2026-12-28-sponge.md) |
+| 2026-12-28 | 运动学与单手倒手 | [TJ 右臂和 Wuji 2 在海绵上倒手](agent/simulation/chronicles/2026-12-28-wuji2-sponge.md) |
+| 2026-12-28 | 运动学与单手倒手 | [支撑指补偿与移除海绵的对照](agent/simulation/chronicles/2026-12-28-wuji2-support.md) |
+| 2026-12-28 | 运动学与单手倒手 | [食指单独退步时中指贴刀与食指干涉](agent/simulation/chronicles/2026-12-28-wuji2-knife-follow.md) |
+| 2026-12-28 | 运动学与单手倒手 | [右中指护具末端 A 点连续后退的腕指协同](agent/simulation/chronicles/2026-12-28-wuji2-endpoint.md) |
+| 2026-12-28 | 运动学与单手倒手 | [带护具从侧面跟踪 A 点](agent/simulation/chronicles/2026-12-28-wuji2-guard-side.md) |
+| 2026-12-28 | 运动学与单手倒手 | [护具侧翼让位、碰撞复测与指尖抬升](agent/simulation/chronicles/2026-12-28-wuji2-guard-fit.md) |
+| 2026-12-28 | 运动学与单手倒手 | [三指独立抬升与 A 点高度消融](agent/simulation/chronicles/2026-12-28-wuji2-lift.md) |
+| 2026-12-28 | 运动学与单手倒手 | [Wuji 2 倒手的逐步退腕与真机准备情况](agent/simulation/chronicles/2026-12-28-wuji2-readiness.md) |
+| 2026-12-28 | 运动学与单手倒手 | [固定原护具，通过指尖落点避让](agent/simulation/chronicles/2026-12-28-wuji2-fixed-guard.md) |
+| 2026-12-28 | 运动学与单手倒手 | [原护具下收拢食指与腕部侧倾](agent/simulation/chronicles/2026-12-28-wuji2-compact.md) |
 | 2026-12-28 | 资产与环境 | [OMI V2 腕指倒手、实测参考点与仿真复验](agent/assets/chronicles/omi-import-2026-12-28.md) |
+| 2026-12-28 | 资产与环境 | [分层备份与空目录复验](agent/assets/chronicles/essential-backup-2026-12-28.md) |
 
 [按现行能力阅读](agent/README.md) · [视频与实验](experiments.md) · [返回总目录](README.md)

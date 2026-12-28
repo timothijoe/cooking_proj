@@ -1,6 +1,18 @@
 # 共享运行时与本地数据分层
 
-海绵 V1 之后 core 为 352 项、ID 前缀 `1aebf818ae80`，extended 为 620 项、ID 前缀 `67e136213ffd`。teleop 仍为 `7520192788ea`。下方保留初版值，详见[增量记录](../../simulation/chronicles/2026-12-28-sponge.md)。
+[12 月 28 日分层备份与空目录复验](../chronicles/essential-backup-2026-12-28.md)包含恢复位置、Git 基点、增量来源及护具所需的额外数据。
+
+当前 core 为 356 项、ID 前缀 `97158291031c`，extended 为 622 项、ID 前缀 `9b42f85fef30`。teleop 仍为 `7520192788ea`。下方保留初版值，详见[海绵](../../simulation/chronicles/2026-12-28-sponge.md)及[泡沫托增量](../chronicles/2026-12-28-foam-trays.md)。
+
+## 包装泡沫托 V1
+
+矩形分格托用 `foam_grid`，圆槽托用 `foam_round_slots`。以名称替换下列路径中的 `<name>`。原点在底面外包矩形中心。
+
+- `local/essential/core/meshes/<name>_v1/<name>.glb` 含颜色和法线贴图，单位米，Y 向上。
+- 同目录 `<name>_m.ply` 单位米，Z 向上。
+- `local/essential/extended/meshes/<name>_v1/<name>_mm.stl` 单位毫米，Z 向上。导入以米为单位的 MuJoCo 时每轴缩放 0.001。扩展目录还链接到核心层的两种格式。
+
+模型仅含静态几何。原包假设标记黑框边长为 65 mm，实际尺寸待复核。不能直接套用桌面 AprilTag 的 100 mm，也不能将单个凹槽网格的凸包当作槽内接触面。
 
 ## 按层管理资产版本
 

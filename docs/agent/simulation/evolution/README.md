@@ -9,3 +9,4 @@
 - [MIT_V2 空载跟踪补偿与受阻停止](../../../design/mit-v2-tracking.md)
 - [无特权接触输入的学习估计倒手](../../../design/proprioceptive-regrasp.md)
 - [海绵 V1 压缩与回弹](sponge.md)
+- [Wuji 2 右手在自由海绵上交替倒手、支撑指补偿与臂手协同](wuji2-sponge.md)

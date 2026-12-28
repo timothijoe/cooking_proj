@@ -1,5 +1,7 @@
 # 资源清单与本机恢复
 
+[包装泡沫托 V1](../docs/agent/assets/chronicles/2026-12-28-foam-trays.md)新增 4 个核心 GLB、PLY 和 2 个扩展 STL。未修改海绵动力学模型。
+
 海绵 V1 的[原包摘要与仿真参考值](sponge_v1.json)供回归使用。[实测记录表头](sponge_measurements.csv)与[操作说明](../tutorials/sponge.md)用于后续实测。核心层增加 5 项、扩展层增加 4 项，固定仿真包另收 6 项基线，研究包增加 12 项。旧机器可单独恢复 `sponge_data_v1` 补齐这 18 项。
 
 [三层版本清单](../tutorials/asset_updates.md)位于 `manifests/asset_versions/`，文件名为内容 ID。后续快照保存在本机，分层初版的固定包仍按下表选择。SDK 和现场记录只允许在授权设备间传递。
@@ -10,7 +12,7 @@
 
 | 包名 | 选取依据 |
 |---|---|
-| simulation_v02 | [运行清单](runtime.sha256)中除独立右手模型和右手基准姿态以外的 469 项 |
+| simulation_v02 | [运行清单](runtime.sha256)中除独立右手模型和右手基准姿态以外的 473 项 |
 | teleop_v02 | 原运行清单的 `local/essential/teleop/hands/wuji_hand2_beta2/`、`local/baseline/wuji_right_v1/` 和 `local/baseline/omi_v2/`，另加 116 项 [SDK](omi_sdk.sha256) 与 20 份[现场记录](omi_recordings.sha256) |
 | models_v02 | [扩展模型清单](models_v02.sha256)，从旧机补回的机器人、四手、备菜台、V5 网格与配套资料，排除链接 |
 | research_v02 | [研究样本清单](research_v02.sha256)，按复验所需选择的轨迹、训练数据、V5/V6 模型及五相机参考图 |
@@ -21,7 +23,7 @@
 
 [真机与遥操作 V2](omi_v2.json) 和 [V1](omi_v1.json)登记上游与迁入目标哈希。[SDK](omi_sdk.sha256)与[现场记录](omi_recordings.sha256)单列，不随默认运行包迁移。见[快照说明](../docs/agent/assets/evolution/omi-migration.md)。
 
-[runtime.sha256](runtime.sha256) 含原 496 项、海绵新增的 11 项和 OMI V2 的 2 项。按[换机步骤](../tutorials/migrate.md)执行。下方历史清单还含可选资产及旧来源。
+[runtime.sha256](runtime.sha256) 含原 496 项、海绵新增的 11 项、包装泡沫托新增的 4 项和 OMI V2 的 2 项。按[换机步骤](../tutorials/migrate.md)执行。下方历史清单还含可选资产及旧来源。
 
 [Isaac 左刀九刀保留版 SHA-256](wuji21-20261227-212426.sha256)覆盖本机源码快照、动作缓存、主要模型和输入、仿真记录及八段录像。见[目录与核验方法](../docs/agent/interfaces/local-resources.md#左刀九刀归档)。
 

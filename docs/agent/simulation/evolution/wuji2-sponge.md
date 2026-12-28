@@ -1,0 +1,205 @@
+# Wuji 2 右手在自由海绵上交替倒手
+
+[协同抬腕回放](../../../../local/media/videos/wuji2_sponge_tj_v1/transfer.mp4) · [等高退腕对照](../../../../local/media/videos/wuji2_sponge_tj_v1/level.mp4) · [试验结果与限制](../chronicles/2026-12-28-wuji2-sponge.md)
+
+参考 `local/media/from_outside/review.mp4` 开头的手腕后撤和错开落指。按任务指定的顺序先移食指，再同时移中指和无名指。每轮分两步，连续两轮。拇指和小指小幅屈伸跟随，不承担支撑。距离与时长为仿真设计值。基础倒手与带护具的高度消融场景没有刀具。贴刀试验单独记录。
+
+## 收拢食指与腕部侧倾
+
+[比较记录](../chronicles/2026-12-28-wuji2-compact.md) · [同机位两轮回放](../../../../local/media/videos/wuji2_compact_tj_v1/low/compare.mp4) · [世界坐标侧视](../../../../local/media/videos/wuji2_compact_tj_v1/low/side.png)
+
+在固定护具和 `endpoint` 协同上加 `--compact`，同时调整腕部位姿、三指找触起点、食指与中指落点、食指逆解初值和小指跟随。护具安装不动。推荐先看 6/6.5/6 mm 版。食指与中指初始横向间距降至 20.03 mm，A 点和护板最前缘均未检出回摆。腕部侧倾使 A 点的起始位置变化，接入刀具前需重新验证。未传入该选项时沿用下节原姿态。
+
+从仓库根目录运行，选择新的输出目录。标准高度去掉两条仿真命令的 `--lift-mm` 参数及数值。初始高度复测用 `--offset-mm 3` 或 `--offset-mm -3`。
+
+```bash
+py=local/runtime/sponge_v1/bin/python
+out=local/research/experiments/compact_repeat
+export MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1
+"$py" -m cooking.sponge.transfer "$out/before" --guard --profile endpoint --lift-mm 6 6.5 6
+"$py" -m cooking.sponge.transfer "$out/after" --guard --profile endpoint --lift-mm 6 6.5 6 --compact
+"$py" -m cooking.sponge.compact_video "$out/before" "$out/after" local/media/videos/compact_repeat
+```
+
+## 固定护具的倒手
+
+[调整落点与复测记录](../chronicles/2026-12-28-wuji2-fixed-guard.md) · [原护具对比视频](../../../../local/media/videos/wuji2_fixed_guard_tj_v1/landing/compare.mp4)
+
+护具按现有物件处理。保留归档右手 Guard/g72 的完整几何、安装变换和顶点 205，开启碰撞。归档的尺寸与质量仍需实物标定。单独使用 `--guard` 只改变食指、中指的初始落点，腕轨迹目标不变。每步退腕 4 mm，食指换位时抬腕 1.2 mm，中指和无名指换位时抬腕 3.2 mm。首轮 A 点两步净退约 3.31 和 4.69 mm。
+
+三指目标 8.5 mm 时食指最小间隙 3.03 mm，6/6.5/6 mm 时为 2.92 mm。两轮 A 点均未检出水平回摆。食指外展，需另查刀面是否越过护板碰到手指。无刀仿真尚未验证防切覆盖。沿用[真机准备条件](../chronicles/2026-12-28-wuji2-readiness.md#真机验证范围)，不直接回放到硬件。
+
+从项目根目录复现，选择新目录。旧落点只用于重现干涉。无护具配置的原落点不变。
+
+```bash
+py=local/runtime/sponge_v1/bin/python
+out=local/research/experiments/fixed_guard_repeat
+media=local/media/videos/fixed_guard_repeat
+"$py" -m cooking.sponge.transfer "$out/reference" --profile endpoint --legacy-guard
+"$py" -m cooking.sponge.transfer "$out/endpoint" --profile endpoint --guard
+"$py" -m cooking.sponge.transfer "$out/low" --profile endpoint --guard --lift-mm 6 6.5 6
+"$py" -m cooking.sponge.transfer "$out/coupled" --profile coupled --guard
+"$py" -m cooking.sponge.guard_compare "$out/reference" "$out/endpoint" "$media/landing"
+"$py" -m cooking.sponge.guard_side "$out" "$media/side" --still
+```
+
+## 臂和手怎样分工
+
+[模型与逆解](../../../../cooking/sponge/right_hand.py)使用 M6Lite-750 右臂、Wuji Hand 2 Beta2 的 `right_with_mount.urdf` 和右手记录姿态作为初值。调整小指避让，用三指逆解建立落点。基座位置、法兰装配方向和手腕初始位置均为仿真假设。手部碰撞使用 URDF 网格，检查指间碰撞，未覆盖同指和指掌自碰撞。复用[海绵 V1](sponge.md)自由网格，保持原材料、重力和台面摩擦。
+
+[控制器](../../../../cooking/sponge/transfer.py)借用[腕指方案 B](../../../../cooking/real/wuji_pair.py)的水平位移分配。默认配置 `coupled` 每步腕部沿世界 −Y 退 4 mm，同时上抬 2.6 mm 再落回。换位指对桌面退 8 mm，抬升目标 8.5 mm。换位指的水平进度跟随腕部实际退距。支撑指保持世界水平目标，根据当前腕姿换算到掌坐标系，补偿后退和上抬。逆解独立求解，初始化后仅通过 27 个关节的位置伺服推进，步长 0.5 ms，控制周期 5 ms。
+
+- 分指下探。用伺服目标、关节位置和差分速度、动力学偏置及指尖雅可比估算竖向载荷。各指独立调高，目标 0.31 N，每周期最多修正 0.08 mm。三指估计值连续 180 ms 在 (0.20, 0.42) N 内才换组。
+- 每步移指 0.9 s，前后留出卸载和落指时间，落稳后开始下一步。换位中支撑估计低于 0.06 N，腕部未走完 96%，估计超载、探触超程、超时或指令越界均停止。估计基于准静态近似，快速运动时会失真。以上判据只用于仿真。
+- 独立核验每个物理子步的接触力。支撑最小值和落稳末 100 ms 的三指最小值须大于 0.08 N，中段 400 ms 换位指峰值须小于 0.01 N。另核对落点、腕位移、抬指高度、支撑水平漂移、海绵节点均值漂移和单元有向体积。接触力及网格数据不参与计算控制目标。
+
+## 支撑指怎样补偿退腕和抬腕
+
+机械臂应能独立托住自身和手部负载。这里的“支撑”指指腹轻压食材来稳定食材。接触会产生反力，但腕部轨迹不能依赖指尖顶住桌面或海绵才能完成。
+
+以第一步为例，忽略腕部转动、跟踪误差和调力修正，水平方向的目标位移如下。第二步交换两组手指的职责。
+
+| 对象 | 相对桌面 | 相对手掌 |
+|---|---|---|
+| 手腕 | 后退 4 mm | 固定 |
+| 食指 | 后退 8 mm | 后退 4 mm |
+| 中指、无名指 | 保持原落点 | 前伸 4 mm |
+
+竖直方向的补偿随腕高连续变化。在默认配置中，手腕升至最高点时，支撑指相对手掌向下伸约 2.6 mm。手腕下降时，支撑指收回这部分伸展量。此时水平后退仍在进行，不能把最大抬腕量和最终退距当作同一时刻的位移。
+
+当前控制器每 5 ms 将支撑指在桌面坐标系中的目标点减去实际腕部位置，再用实际腕部旋转的逆变换转到掌坐标系，求解各指四个关节。水平目标保持不变，竖直目标允许按估计载荷小幅修正。[分指关节变化与无接触回放](../chronicles/2026-12-28-wuji2-support.md)记录了这一机制在第一步的表现。
+
+## 一个倒手意图如何同时驱动臂和手
+
+**当前仿真**在同一控制周期写入 7 个臂关节和 20 个手关节的目标。腕部轨迹和抬指曲线按阶段时间推进，换位指水平进度取自腕部实际退距，支撑指依据当前腕姿补偿。因此，腕部落后时，抬指曲线仍可能继续推进。
+
+**拟议的真机方案**由一个倒手意图指定换位组、支撑组和目标退距。臂手共享同一运动进度和预期执行时刻。用规划腕姿提前算出支撑指补偿，与换位指轨迹一起下发，再用实测腕姿、关节跟踪误差及轻压反馈修正。臂或手跟不上时共同减速或暂停，三指重新落稳后才换组。该方案尚未实现。
+
+[现有真机联动入口](../../../../cooking/real/wuji_pair.py)仅用于悬空单轴回撤。[11 份 A 方案悬空记录](../../replay/evolution/omi-wrist.md)中，腕部轴向跟踪误差最大 0.849 mm。这个数值不能预测带接触倒手的误差。实际装配、两套控制器的时延、接触估力和负载响应都需验证。等高退腕与主动抬腕尚未在本机做实物对照。
+
+## 离线复现
+
+从仓库根运行，需要 core、teleop 层、`local/baseline/wuji_right_v1/pose.json` 和海绵专用环境。每次使用新的输出目录。
+
+```bash
+py=local/runtime/sponge_v1/bin/python
+out=local/research/experiments/wuji2_sponge_repeat
+"$py" -m cooking.sponge.transfer "$out"
+"$py" -m cooking.sponge.transfer_video "$out" local/media/videos/wuji2_sponge_repeat.mp4
+```
+
+`--profile level` 仅去掉主动抬腕。`--profile long` 改为等高退腕 5 mm、指尖退 10 mm、抬 12 mm。`--offset-mm` 在 ±3 mm 内同时改变起始腕高和指尖目标高度，海绵不变。
+
+输出含 `model.xml`、`trajectory.npz` 和 `report.json`。模型使用本机绝对网格路径。轨迹每行保存时间、阶段、步号、关节和网格状态、控制目标、腕和三指位置、估计载荷、十个物理子步各指法向力之和、节点均值位移和最小单元体积比。三指顺序为食指、中指、无名指。轨迹使用 SI 单位。[回放](../../../../cooking/sponge/transfer_video.py)以每控制周期平均法向力超过 0.05 N 标记接触，半速播放，末帧停留 1 秒。
+
+## 水平贴刀试验
+
+[六组试验与局限](../chronicles/2026-12-28-wuji2-knife-follow.md) · [仿真](../../../../cooking/sponge/knife_follow.py) · [回放与剖面图](../../../../cooking/sponge/knife_follow_video.py)
+
+带刀分支只运行第一步。V1 菜刀使用 STL 钢件顶点的凸包和刀柄盒碰撞，质量合计 0.30 kg。刀具只有水平滑轨自由度，接近时另加阻尼，起步时仅保留滑轨自身阻尼和水平预载。手指或腕部位姿均不写入刀的运动目标。未模拟第二条手臂。没有护指器和下切自由度。
+
+从仓库根目录运行，输出使用新目录。回放需要 EGL 和本地 ffmpeg。
+
+```bash
+py=local/runtime/sponge_v1/bin/python
+out=local/research/experiments/knife_repeat
+for c in oblique39 oblique40 vertical39 vertical53 vertical58 release39
+do
+    "$py" -m cooking.sponge.knife_follow "$out/$c" --case "$c"
+done
+"$py" -m cooking.sponge.knife_follow_video "$out" local/media/videos/knife_repeat
+```
+
+各组 `trajectory.npz` 中 `qpos` 前 27 列为臂手，第 28 列为刀的滑轨，随后是海绵。每行记录该 5 ms 周期结束时的状态。`subs` 按 `columns` 给出周期内十个 0.5 ms 物理步的接触和间隙，计时从各步开始算。法向力大于零计入接触。位于当地刃口上方超过 9.2 mm 且法向与刀面法向夹角余弦绝对值大于 0.97 才计为平刀面。严格跟随要求中指每步平刀面载荷超过 0.01 N 且没有其他部位承载，其他手指间隙为正，刀净后退。`lip_gap` 用沿曲刃布置的 104 段薄盒在独立测量模型中估算食、中、无名指到窄刃口的间隙，首行为起步前一帧。视频彩条高度表示每 5 ms 内有接触的物理步占比，圆圈取该周期内力最大时的加权接触中心。
+
+## 护具末端连续后退
+
+[对比数据和局限](../chronicles/2026-12-28-wuji2-endpoint.md) · [中指逆解与回摆检查](../../../../cooking/sponge/endpoint.py) · [双画面回放](../../../../cooking/sponge/endpoint_video.py)
+
+在原 `transfer` 控制器中新增 `--profile endpoint`，原版 `coupled` 保留为默认值。两步仍各退腕 4 mm，换位指目标各退 8 mm，水平换位进度由实测腕位移决定。
+
+- 每步退腕从原摆动期的 20%–80% 延展到 5%–95%。第一步抬腕目标降低至 1.2 mm，第二步增至 3.2 mm。
+- 中指的四个关节共同满足指尖 XYZ 和虚拟 A 点的 Y 目标。先照原方法按实际腕姿补偿，再将指尖位置雅可比与 A 点沿 Y 的雅可比组合成四行，同时修正中指关节角。A 的目标在逆解中计算，实际位置由动力学仿真独立测量。
+- 在初始支撑稳定计数的最后四个控制周期引入低速后退分量，换步等待期间也维持低速后退。第二步预留 0.60 mm 给最后 21% 的落指阶段，补偿中指重新受力时的前摆。
+- 轨迹的 `a_y` 记录每个 5 ms 周期内十个物理步开始时的世界 Y，`a_end_y` 为周期末值，单位 m。新动作同时检查原有支撑、离地、落稳、泡沫变形等项目。若评估窗口内任意物理步 A 向前移动，新动作验收失败。
+
+从仓库根目录复现，用新的输出路径。
+
+```bash
+py=local/runtime/sponge_v1/bin/python
+out=local/research/experiments/endpoint_repeat
+"$py" -m cooking.sponge.transfer "$out/coupled"
+"$py" -m cooking.sponge.transfer "$out/endpoint" --profile endpoint
+"$py" -m cooking.sponge.transfer "$out/high" --profile endpoint --offset-mm 3
+"$py" -m cooking.sponge.transfer "$out/low" --profile endpoint --offset-mm -3
+"$py" -m cooking.sponge.endpoint_video "$out" local/media/videos/endpoint_repeat
+```
+
+## 安装护具后的 A 点侧视
+
+[侧视和局部放大](../../../../local/media/videos/wuji2_guard_side_tj_v1/side.mp4) · [原动作与优化后对比](../../../../local/media/videos/wuji2_guard_side_tj_v1/compare.mp4) · [侧视试验记录](../chronicles/2026-12-28-wuji2-guard-side.md)
+
+`--legacy-guard` 读取 [右手护具安装数据](../../../../cooking/sponge/guard.py)，需要本机 `local/research/experiments/wuji21-symmetric/archive-20261227-212426/motion.npz`。保留 V1 护具原网格、安装位姿和 11 g 质量。护具与手指存在几何干涉，只能观察运动，未启用两者间的碰撞响应。[侧视脚本](../../../../cooking/sponge/guard_side.py)以第一轮的两个动作生成固定正交投影。输出目录请用新路径。
+
+```bash
+py=local/runtime/sponge_v1/bin/python
+out=local/research/experiments/guard_side_repeat
+"$py" -m cooking.sponge.transfer "$out/coupled" --profile coupled --legacy-guard
+"$py" -m cooking.sponge.transfer "$out/endpoint" --profile endpoint --legacy-guard
+"$py" -m cooking.sponge.guard_side "$out" local/media/videos/guard_side_repeat
+```
+
+## 食指侧翼让位与碰撞复测（历史）
+
+以下改形方案已撤回。旧命令仅供核对历史快照，当前代码使用原护具和新落点。
+
+[新旧护具对比](../../../../local/media/videos/wuji2_guard_fit_tj_v1/compare.mp4) · [开启碰撞后的侧视](../../../../local/media/videos/wuji2_guard_fit_tj_v1/motion/side.mp4) · [试验结果](../chronicles/2026-12-28-wuji2-guard-fit.md)
+
+当前 `--guard` 使用[改形护具](../../../../cooking/sponge/guard.py)并开启碰撞响应。复现此前的原网格、关闭护具与手指间响应的对照需要 `--legacy-guard`。两者互斥，均从旧版安装存档读取网格，源资产不变。不带选项时不装护具。
+
+保留指环、72.6 mm 宽度、11 g 质量、固定安装变换和 A 点。对中指中节局部 +X 方向的食指侧翼，沿局部 Y 改变曲率和倾斜，10–25 mm 区间平滑过渡，最大顶点改变量约 14 mm。按板面宽度和指环方位将所有三角面分给 28 个凸包，避免用单个凸包填满指环。质量只算一次。手指与护具的碰撞在物理仿真中启用，安装所在的中指中节与护具是焊接整体。出现意外接触会中止试验。
+
+```bash
+py=local/runtime/sponge_v1/bin/python
+out=local/research/experiments/guard_fit_repeat
+media=local/media/videos/guard_fit_repeat
+"$py" -m cooking.sponge.transfer "$out/reference" --profile endpoint --legacy-guard
+"$py" -m cooking.sponge.transfer "$out/endpoint" --profile endpoint --guard
+"$py" -m cooking.sponge.transfer "$out/coupled" --profile coupled --guard
+"$py" -m cooking.sponge.transfer "$out/high" --profile endpoint --guard --offset-mm 3
+"$py" -m cooking.sponge.transfer "$out/low" --profile endpoint --guard --offset-mm -3
+"$py" -m cooking.sponge.guard_compare "$out/reference" "$out/endpoint" "$media"
+"$py" -m cooking.sponge.guard_side "$out" "$media/motion"
+```
+
+`guard_compare` 固定使用优化动作，对比原护具与新护具。旧护具回放时用同样的凸包划分进行碰撞检查，不积分穿插姿态。`guard_side` 固定使用同一护具，对比原腕指动作与优化动作。新轨迹 `index_gap` 给出每个物理步食指与护具的最短距离，`tip_z` 给出食指、中指、无名指的指尖世界高度，单位均为米。
+
+## 三指独立抬升
+
+此前 88 组使用改形护具。现行代码以固定护具和新落点运行，数据分开记录。
+
+[消融结果](../chronicles/2026-12-28-wuji2-lift.md) · [批量运行](../../../../cooking/sponge/lift_sweep.py) · [度量](../../../../cooking/sponge/lift_report.py) · [同步回放](../../../../cooking/sponge/lift_video.py)
+
+`transfer --lift-mm` 按食指、中指、无名指顺序接受三个正数，默认沿用所选 profile 的原抬升。直接运行低档时，如果未通过原验收，程序保存报告后返回失败。批量工具保留测量记录和原报告的 passed 字段，遇到未完成的轨迹则报告运行错误。以下命令在仓库根目录执行，要求使用新输出路径。
+
+```bash
+py=local/runtime/sponge_v1/bin/python
+out=local/research/experiments/lift_repeat
+media=local/media/videos/lift_repeat
+"$py" -m cooking.sponge.lift_sweep "$out/grid"
+"$py" -m cooking.sponge.lift_sweep "$out/a_target" --case 6 4.68 6 --case 6 5.836 6 --case 6 6.951 6 --case 6 8.034 6
+"$py" -m cooking.sponge.lift_sweep "$out/tip_target" --case 4.392 4.333 4.374 --case 5.395 5.343 5.385 --case 6.397 6.351 6.393 --case 7.399 7.358 7.399
+"$py" -m cooking.sponge.lift_sweep "$out/fine" --case 6 6.25 6 --case 6 6.5 6 --case 6 6.75 6
+for dir in low high
+do
+    offset=3
+    if [ "$dir" = low ]; then offset=-3; fi
+    "$py" -m cooking.sponge.lift_sweep "$out/$dir" --offset-mm "$offset" --case 6 7 6 --case 6 6.5 6 --case 6 6.25 6 --case 6 6.951 6 --case 6.397 6.351 6.393 --case 7 7 7
+done
+"$py" -m cooking.sponge.lift_report "$out"/{grid,a_target,tip_target,fine,high,low}
+"$py" -m cooking.sponge.lift_summary "$out" "$media"
+for mode in grid mixed a_target tip_target
+do
+    "$py" -m cooking.sponge.lift_video "$out" "$media" "$mode"
+done
+```
