@@ -22,3 +22,5 @@
 - [Version 02 分包与空目录复验](2026-12-28-bundles.md)
 - [对照 TJ 交接包核查 essential 增量和文件来源](2026-12-28-essential-diff.md)
 - [三层资产版本与增量验证](2026-12-28-layers.md)
+
+- [OMI V2 腕指交替倒手增量迁移](omi-import-2026-12-28.md)

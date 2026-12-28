@@ -1,5 +1,7 @@
 # 资产与环境 · 当前摘要
 
+[OMI V2 增量迁移](chronicles/omi-import-2026-12-28.md)已完成。交替倒手通过独立姿态离线验证，存档实测起姿触发关节限制。后续以 [V2](evolution/omi-migration.md) 为基准。
+
 [海绵 V1](../simulation/evolution/sponge.md)已纳入核心和扩展层，真机与遥操作层不变。旧机见[增量升级](../../../tutorials/sponge.md#旧版换机)。
 
 `core`、`extended`、`teleop` 已分目录并独立计算版本。用 `python3 tools/asset_versions.py status` 读取本机 ID。[版本规则](evolution/storage.md) · [增量迁移](../../../tutorials/asset_updates.md) · [空目录与回退验证](chronicles/2026-12-28-layers.md)

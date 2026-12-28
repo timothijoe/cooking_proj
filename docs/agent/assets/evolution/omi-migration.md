@@ -1,6 +1,22 @@
 # 真机与遥操作 · 来源快照与增量迁移
 
-本模块源自 `omi_proj`，当前上游快照标识为 `omi_v1`。2026-12-27 21:56:29 上海时间从 `/home/ubuntu/cooking_proj/omi_proj` 读取，分支 `feature/omi-unified-insertion-migration-20261217`，HEAD 为 `33273de68df40fbb74d9670477405e6e836d3181`。同学仍在开发，后续差异按文件内容判断。仅对比 Git 提交会漏掉 4 项已修改、13 项未跟踪文件及本机资源。
+当前基准为 [OMI V2](../../../../manifests/omi_v2.json)。[迁移记录和复验](../chronicles/omi-import-2026-12-28.md)包含未提交代码、分支、源包哈希、数据覆盖和限制。
+
+## V2 的目录与边界
+
+| 模块 | 去向与用途 |
+|---|---|
+| arm_distance、arm_workspace、arm_reach、distance_jog、wrist_level | cooking/real 下的离线寸动规划、工作空间筛查和调平分析 |
+| wuji_jog、wuji_combo、wuji_cycle、xbox_step、xbox_hand_step | cooking/real 下的独立寸动、交替倒手和手柄协同。接收端位于 ros2/arm_delta_cmd |
+| 复验 | tests/real 以模拟对象复核。cooking/sim2real/omi_v2.py 离线复算 B 臂参考点和指尖轨迹，不输出控制指令 |
+| 两份小型输入 | local/baseline/omi_v2 下的 workspace_snapshot.json 与 walk_readonly.npz，随新版 teleop_v02 清单迁移 |
+| 五份 J 记录 | local/research/recordings/omi_right 下的 pair-J 文件，和 A 记录分开解析，列入 omi_recordings.sha256 |
+
+当前无刀倒手按食指、中指和无名指两组换位，每步腕移 2.5 mm、抬腕 1.625 mm，落下后换位指下探 2 mm 再回位。没有接触力闭环。实测起姿在规划阶段被拒绝，独立测试姿态可生成两步轨迹。尚未接管现有海绵或切菜控制器。
+
+## V1 历史基准
+
+本模块源自 `omi_proj`，首次上游快照标识为 `omi_v1`。2026-12-27 21:56:29 上海时间从 `/home/ubuntu/cooking_proj/omi_proj` 读取，分支 `feature/omi-unified-insertion-migration-20261217`，HEAD 为 `33273de68df40fbb74d9670477405e6e836d3181`。同学仍在开发，后续差异按文件内容判断。仅对比 Git 提交会漏掉 4 项已修改、13 项未跟踪文件及本机资源。
 
 ## 基准和索引
 
@@ -44,9 +60,9 @@
 
 ## 下次迁移
 
-1. 在切菜项目根执行 `python3 tools/omi_snapshot.py diff omi_v1`。只读输出当前 HEAD、前后 Git 状态及逐文件差异。可用 `--source` 和 `--hand` 指定移动后的仓库和外部手模根目录。缺资源时先确认挂载，不能据此删除本地文件。
+1. 在切菜项目根执行 `python3 tools/omi_snapshot.py diff omi_v2`。只读输出当前 HEAD、前后 Git 状态及逐文件差异。可用 `--source` 和 `--hand` 指定移动后的仓库和外部手模根目录。缺资源时先确认挂载，不能据此删除本地文件。
 2. 查看 added、modified、deleted。unchanged 且 local_changed 为真表示只有我们改过。adapted 表示上次迁入时两边内容已经不同。源端变化且任一标记为真时，取上次源包、最新源文件和我们当前文件逐项合并，保留本地路径、默认离线保护、版本选择与测试。新增文件需要审查目标，删除不自动同步。
-3. 在同学暂停改动时另存待审副本，例如 `python3 tools/omi_snapshot.py capture omi_v2_review`。工具检查两次源状态，变化时停止，同名目录拒绝覆盖。保留旧基准。无需切分支、提交或清理同学的工作树。
-4. 适配完成后复核同学的文件仍与待审版本一致，按[离线教程](../../../../tutorials/omi_offline.md)回归并更新资产清单。再执行 `python3 tools/omi_snapshot.py capture omi_v2`，将新目录的 index.json 同步到 `manifests/omi_v2.json`，保存配套切菜源码、测试结果并追加编年记录。下一轮从 `diff omi_v2` 开始。若上游已继续变动，只登记实际合并的版本。
+3. 在同学暂停改动时另存待审副本，例如 `python3 tools/omi_snapshot.py capture omi_v3_review`。工具检查两次源状态，变化时停止，同名目录拒绝覆盖。保留旧基准。无需切分支、提交或清理同学的工作树。
+4. 适配完成后复核同学的文件仍与待审版本一致，按[离线教程](../../../../tutorials/omi_offline.md)回归并更新资产清单。再执行 `python3 tools/omi_snapshot.py capture omi_v3`，将新目录的 index.json 同步到 `manifests/omi_v3.json`，保存配套切菜源码、测试结果并追加编年记录。下一轮从 `diff omi_v3` 开始。若上游已继续变动，只登记实际合并的版本。
 
-[本次迁移记录](../chronicles/omi-import-2026-12-27.md) · [只读对照工具](../../../../tools/omi_snapshot.py)
+[首次迁移记录](../chronicles/omi-import-2026-12-27.md) · [只读对照工具](../../../../tools/omi_snapshot.py)

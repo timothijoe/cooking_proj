@@ -80,11 +80,13 @@ def feedback_protected(callback):
     return guarded
 
 
-def pair_start_reference(robot, arm_index):
+def pair_start_reference(robot, arm_index, tool=None):
     """Validate fresh RT feedback without writing a joint target."""
     if arm_index != 1:
         raise RuntimeError('只允许 B 臂联动')
     history=[]
+    offsets=[]
+    failure=None
     previous=None
     for i in range(100):
         if i: time.sleep(.01)
@@ -97,14 +99,76 @@ def pair_start_reference(robot, arm_index):
         if any(v is None or len(v)!=7 or not all(math.isfinite(x) for x in v)
                for v in (ref,measured)):
             raise RuntimeError('B 臂目标或反馈关节角无效')
-        for n,(x,y) in enumerate(zip(ref,measured),1):
+        offsets.append([x-y for x,y in zip(ref,measured)])
+        for n,delta in enumerate(offsets[-1],1):
             limit=.20 if n==2 else .15
-            if abs(x-y)>=limit-1e-10:
-                raise RuntimeError(f'J{n} 偏差 {x-y:+.5f}°，启动限值 {limit:.2f}°')
+            if abs(delta)>=limit-1e-10 and failure is None:
+                # Latch the first violation, even if later samples recover.
+                failure=f'J{n} 偏差 {delta:+.5f}°，启动限值 {limit:.2f}°'
         history.append((ref[1],measured[1],ref[1]-measured[1]))
+    if failure:
+        print('启动已拒绝，100 帧只读诊断，角度单位为度。',flush=True)
+        for n,col in enumerate(zip(*offsets),1):
+            print(f'J{n} 末帧目标 {ref[n-1]:+.5f} 实测 {measured[n-1]:+.5f} '
+                  f'偏差均值 {sum(col)/len(col):+.5f} 范围 [{min(col):+.5f}, {max(col):+.5f}] '
+                  f'峰峰值 {max(col)-min(col):.5f}',flush=True)
+        if isinstance(tool,dict):
+            for key in ('joint_k','joint_d'):
+                print(key,tool.get(key,'未读取'),flush=True)
+        raise RuntimeError(failure)
     if any(max(col)-min(col)>=.01 for col in zip(*history)):
         raise RuntimeError('J2 目标、实测或偏差变化达到 0.01°，拒绝启动')
     return ref,history[-1][2]
+
+
+class ZStep:
+    """One finite reference displacement per press, independent of heartbeat count."""
+    def __init__(self):
+        self.tag = self.done = None
+        self.left = 0
+        self.last_id = 0
+
+    def accept(self, label, data, hz, running):
+        walk = label.startswith('xbox:walk:')
+        if not walk and not label.startswith('xbox:z5:'):
+            return False
+        suffix = label.split(':',2)[2]
+        if walk:
+            if list(data) != [0,0,2.5,0,0,0]:
+                return False
+        elif list(data) not in ([0,0,5,0,0,0],[0,0,-5,0,0,0]):
+            return False
+        if not suffix.isdecimal() or len(suffix)>20:
+            return False
+        if self.tag == label:
+            return running and self.left>0 and self.mm == data[2]
+        if running or int(suffix)<=self.last_id:
+            return False
+        self.last_id = int(suffix)
+        self.tag = label
+        self.origin = None
+        self.mm = float(data[2])
+        self.walk = walk
+        self.left = self.count = max(1,round(hz*(3 if walk else 1)))
+        return True
+
+    def advance(self):
+        self.left -= 1
+        return self.mm*(self.count-self.left)/self.count
+
+    def translation(self):
+        z = self.advance()
+        if not self.walk:
+            return [0.,0.,z]
+        u = z/2.5
+        def ease(x):
+            x = min(1.,max(0.,x))
+            return x**3*(10+x*(-15+6*x))
+        return [0.,1.625*(ease(u/.3)-ease((u-.7)/.3)),2.5*ease((u-.3)/.4)]
+
+    def cancel(self):
+        self.left = 0
+        self.tag = None
 
 
 class DeltaCtrlNode(Node):
@@ -330,6 +394,7 @@ class DeltaCtrlNode(Node):
             raise ValueError(f'delta_splits 必须 >= 1, got {self.delta_splits}')
         self.xbox_frames = self.manual_delta_topic == '/omi/xbox0408/frames_v1'
         self.manual_frame = FRAME_BASE
+        self.z_step = ZStep()
         if self.xbox_frames and (self.arm != 'B' or self.delta_frame != 'base'
                 or self.calib_mode != 'identity' or self.manual_smoothing_s != 0):
             raise ValueError('Xbox frames require B, base, identity TCP and no smoothing')
@@ -632,10 +697,10 @@ class DeltaCtrlNode(Node):
         # set_vel_acc + send_cmd 显式切状态, set_position_state (SetJointMode)
         # 只设速度/加速度百分比不切状态, 会导致机械臂向控制器内部零位指令运动
         if reuse:
-            self._verify_xbox_state()
+            verified_tool = self._verify_xbox_state()
             if os.environ.get('WUJI_PAIR_ONLY') == '1':
                 # Preserve the existing impedance equilibrium. Anchor remains measured.
-                ref, j2 = pair_start_reference(self.robot, self.arm_idx)
+                ref, j2 = pair_start_reference(self.robot, self.arm_idx, verified_tool)
                 if abs(j2)>=.15:
                     self.get_logger().warning(f'J2 静态偏差 {j2:+.5f}°，已检查稳定性，仍须通过联动预检')
                 self.cur_joints = list(ref)
@@ -669,6 +734,7 @@ class DeltaCtrlNode(Node):
         if state['cur'] != 2 or state['cmd'] != 2 or state['err'] != 0:
             raise RuntimeError(f'右臂未处于无故障的关节阻抗模式：{state}')
         self.cur_joints = list(sub['outputs'][self.arm_idx]['fb_joint_pos'])
+        return tool
 
     def _set_tool_dynamic(self, dynamic_params):
         """启动时设置工具参数，运动学偏移与当前 TCP 标定保持一致。"""
@@ -856,6 +922,24 @@ class DeltaCtrlNode(Node):
             if manual:
                 if getattr(self, 'xbox_frames', False):
                     label = msg.layout.dim[0].label if msg.layout.dim else ''
+                    if label.startswith(('xbox:z5:', 'xbox:walk:')):
+                        running = self.have_goal and self.queue_source=='manual'
+                        if (self.arm != 'B' or os.environ.get('WUJI_PAIR_ONLY')=='1'
+                                or not self.z_step.accept(label,msg.data,self.ctrl_rate,running)):
+                            self._stop_manual_motion()
+                            return dict(accepted=False,reason='inactive_z_step')
+                        self.manual_frame = FRAME_BASE
+                        self.traj_queue = []
+                        self.queue_source = 'manual'
+                        self.queue_is_retreat = False
+                        self.pending_guard_hold = False
+                        self.policy_velocity = self.manual_velocity = [0.0]*6
+                        self.last_manual_time = time.monotonic()
+                        self.have_goal = True
+                        self._check_tactile_guard()
+                        return dict(accepted=True)
+                    if getattr(self,'z_step',None):
+                        self.z_step.cancel()
                     if label not in ('xbox:flange', 'xbox:body', 'xbox:base'):
                         self._stop_manual_motion()
                         return dict(accepted=False, reason='missing_xbox_frame')
@@ -1044,9 +1128,17 @@ class DeltaCtrlNode(Node):
             else:
                 sub_t = [v / self.ctrl_rate for v in self.policy_velocity[:3]]
                 sub_r = [v / self.ctrl_rate for v in self.policy_velocity[3:]]
+            step = getattr(self,'z_step',None) if manual else None
+            step_tag = step.tag if step and step.left else None
+            if step_tag:
+                if step.origin is None:
+                    step.origin = list(self.cur_joints)
+                # Absolute interpolation from a fixed reference avoids adding IK rounding 200 times.
+                sub_t = step.translation()
+                sub_r = [0.]*3
             q_ref = list(self.cur_joints)
             ok, cmd, tgt_mat = self.tk.solve_tcp_delta_ik(
-                q_ref, list(sub_t), list(sub_r),
+                step.origin if step_tag else q_ref, list(sub_t), list(sub_r),
                 self.manual_frame if manual and getattr(self, 'xbox_frames', False) else self.frame)
             if not ok:
                 self.hil_finish('ik_failed', accepted=False)
@@ -1142,6 +1234,10 @@ class DeltaCtrlNode(Node):
 
         stop = False
         with self.lock:
+            if step_tag and step.tag == step_tag and step.left == 0:
+                step.done = step_tag
+                self._stop_manual_motion()
+                self.get_logger().info(f'基座 Z {step.mm:+g} mm 参考步距已发送')
             self.cur_joints = cmd  # 下一条增量的 FK/IK 从本指令值继续
 
             # 指令-反馈偏差监护: 任一关节指令与反馈偏差过大且持续, 立即停发。
@@ -1479,9 +1575,14 @@ class DeltaCtrlNode(Node):
             valid=reason == 'ok', reason=reason,control_fault=self.feedback_fault,control_armed=self.feedback_fault is None,
             wrench_tcp_base=wrench, **details, **fb,
             jacobian=jacobian, jacobian_rows='v_m_per_rad,w_rad_per_rad', qd_unit='deg/s_unverified',
+            walk_v2=True,
+            walk_tag=getattr(getattr(self,'z_step',None),'tag',None),
+            walk_phase=(1-self.z_step.left/self.z_step.count if getattr(getattr(self,'z_step',None),'left',0) else None),
+            z_step_done=getattr(getattr(self,"z_step",None),"done",None),
             reference_joint_deg=reference, tcp_pose=tcp, reference_tcp_pose=ref_tcp,
             comp_offset_deg=list(getattr(self, 'comp_offset', [0.0] * 7)),
             local_tool=getattr(self.tk, 'tool', None),
+            envelope_radius_mm=self.envelope_radius_mm,
             envelope_anchor_mm=getattr(self, "tcp_anchor", None),
             controller_tool=self.sdk_tool, calib_mode=self.calib_mode, tool_xyzabc=self.tool_xyzabc)
         self.sdk_feedback_pub.publish(String(data=json.dumps(message)))

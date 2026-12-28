@@ -74,5 +74,6 @@
 | 2026-12-28 | 资产与环境 | [对照 TJ 交接包核查 essential 增量和文件来源](agent/assets/chronicles/2026-12-28-essential-diff.md) |
 | 2026-12-28 | 资产与环境 | [三层资产版本与增量验证](agent/assets/chronicles/2026-12-28-layers.md) |
 | 2026-12-28 | 仿真与实测 | [海绵 V1 四组数值基线和数据对比入口](agent/simulation/chronicles/2026-12-28-sponge.md) |
+| 2026-12-28 | 资产与环境 | [OMI V2 腕指倒手、实测参考点与仿真复验](agent/assets/chronicles/omi-import-2026-12-28.md) |
 
 [按现行能力阅读](agent/README.md) · [视频与实验](experiments.md) · [返回总目录](README.md)

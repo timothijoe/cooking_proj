@@ -9,7 +9,10 @@ def summarize(path):
     data = json.loads(path.read_text())
     samples = data['samples']
     # Newer records append diagnostics. Only the first six fields are shared.
-    state = np.asarray([row[:4] for row in samples], dtype=float)
+    # J logs use a nullable button code in place of the A/B stage.
+    jog = data['mode'] == 'jog'
+    state = np.asarray([[row[0], -1 if jog and row[1] is None else row[1], *row[2:4]]
+                        for row in samples], dtype=float)
     joints = np.asarray([row[4:6] for row in samples], dtype=float)
     if (not samples or state.shape != (len(samples), 4)
             or joints.shape != (len(samples), 2, 20)
@@ -19,7 +22,8 @@ def summarize(path):
     return dict(file=path.name, mode=data['mode'], axis=data['axis'],
                 requested_steps=data.get('steps'), step_mm=data.get('wrist_step_mm'),
                 samples=len(samples), duration_s=float(time[-1]-time[0]),
-                last_stage=int(stage[-1]), final_mm=float(actual[-1]),
+                last_stage=None if jog else int(stage[-1]),
+                last_button=samples[-1][1] if jog else None, final_mm=float(actual[-1]),
                 final_reference_mm=float(ref[-1]),
                 max_tracking_error_mm=float(np.max(abs(actual-ref))),
                 max_active_joint_error_rad=float(np.max(abs(

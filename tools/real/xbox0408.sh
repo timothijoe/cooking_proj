@@ -66,9 +66,19 @@ PY
       max_step_deg:=2.0 envelope_radius_mm:="$radius" manual_timeout:="$watchdog" start_mode:=3 calib_mode:=identity \
       'tool_xyzabc:=[0.0,0.0,0.0,0.0,0.0,0.0]' \
       "tool_dynamic_params:=$tool_dynamic_params" publish_root_tf:=none ;;
-  preview|pad)
-    if [[ $mode == pad ]]; then set -- --execute --topic "$topic"; fi
+  level-check) exec .venv/bin/python -m cooking.real.wrist_level ;;
+  step-cycle-check) exec .venv/bin/python -m cooking.real.wuji_cycle ;;
+  preview|pad|step-cycle-level|step|step-preview|step-hand|step-hand-preview|step-cycle|step-cycle-preview|step-cycle-thumb|step-cycle-thumb-preview)
+    if [[ $mode == pad || $mode == step || $mode == step-hand || $mode == step-cycle || $mode == step-cycle-thumb ]]; then set -- --execute --topic "$topic"; fi
+    if [[ $mode == step-cycle-level ]]; then set -- --level-lock --execute --topic "$topic"; fi
+    if [[ $mode == step-cycle* ]]; then
+      fingers=three
+      if [[ $mode == step-cycle-thumb* ]]; then fingers=thumb; fi
+      set -- --step-hand --finger-cycle "$fingers" "$@"
+    fi
+    if [[ $mode == step-hand* ]]; then set -- --step-hand "$@"; fi
+    if [[ $mode == step* ]]; then set -- --z-step "$@"; fi
     exec .venv/bin/python -m cooking.real.gamepad --xbox-frames --no-gripper --device /dev/input/js0 \
       --output-convention sdk-base-aligned --speed-mm-s 5 --rotation-deg-s 2 "$@" ;;
-  *) echo 'Usage: bash tools/real/xbox0408.sh {check|preview|receiver|pad}' >&2; exit 2 ;;
+  *) echo 'Usage: bash tools/real/xbox0408.sh {check|step-cycle-check|preview|receiver|pad|step|step-preview|step-hand|step-hand-preview|step-cycle|step-cycle-preview|step-cycle-thumb|step-cycle-thumb-preview}' >&2; exit 2 ;;
 esac

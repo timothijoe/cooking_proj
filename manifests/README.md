@@ -11,7 +11,7 @@
 | 包名 | 选取依据 |
 |---|---|
 | simulation_v02 | [运行清单](runtime.sha256)中除独立右手模型和右手基准姿态以外的 469 项 |
-| teleop_v02 | 原运行清单的 `local/essential/teleop/hands/wuji_hand2_beta2/` 和 `local/baseline/wuji_right_v1/`，另加 116 项 [SDK](omi_sdk.sha256) 与 15 份[现场记录](omi_recordings.sha256) |
+| teleop_v02 | 原运行清单的 `local/essential/teleop/hands/wuji_hand2_beta2/`、`local/baseline/wuji_right_v1/` 和 `local/baseline/omi_v2/`，另加 116 项 [SDK](omi_sdk.sha256) 与 20 份[现场记录](omi_recordings.sha256) |
 | models_v02 | [扩展模型清单](models_v02.sha256)，从旧机补回的机器人、四手、备菜台、V5 网格与配套资料，排除链接 |
 | research_v02 | [研究样本清单](research_v02.sha256)，按复验所需选择的轨迹、训练数据、V5/V6 模型及五相机参考图 |
 
@@ -19,9 +19,9 @@
 
 原始平铺备份用 `local/transfer/dec27_2026/assets.sha256` 在旧目录结构中检验。旧工作区的逐文件映射和摘要保存在 `local/archive/handoff/import_20261228.tsv`，改写过的场景另见 `xml_20261228.tsv`。参阅[分层说明](../docs/agent/assets/evolution/storage.md)。
 
-[真机与遥操作模块的来源清单](omi_v1.json)登记上游与迁入目标哈希。[SDK](omi_sdk.sha256)与[现场记录](omi_recordings.sha256)单列，不随默认运行包迁移。见[快照说明](../docs/agent/assets/evolution/omi-migration.md)。
+[真机与遥操作 V2](omi_v2.json) 和 [V1](omi_v1.json)登记上游与迁入目标哈希。[SDK](omi_sdk.sha256)与[现场记录](omi_recordings.sha256)单列，不随默认运行包迁移。见[快照说明](../docs/agent/assets/evolution/omi-migration.md)。
 
-[runtime.sha256](runtime.sha256) 含原 496 项和海绵新增的 11 项。按[换机步骤](../tutorials/migrate.md)执行。下方历史清单还含可选资产及旧来源。
+[runtime.sha256](runtime.sha256) 含原 496 项、海绵新增的 11 项和 OMI V2 的 2 项。按[换机步骤](../tutorials/migrate.md)执行。下方历史清单还含可选资产及旧来源。
 
 [Isaac 左刀九刀保留版 SHA-256](wuji21-20261227-212426.sha256)覆盖本机源码快照、动作缓存、主要模型和输入、仿真记录及八段录像。见[目录与核验方法](../docs/agent/interfaces/local-resources.md#左刀九刀归档)。
 

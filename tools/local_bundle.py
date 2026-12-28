@@ -20,7 +20,7 @@ ROOTS = ('local/essential', 'local/baseline', 'vendor/essential')
 VIDEOS = ('client-replay-118cbcd/video/three_view.mp4',
           'client-replay-118cbcd/isaac/fastcut.mp4', 'real2sim-joint-v7/V7-360.mp4')
 EXCLUDED = ['reinstallable environments', 'cache and archives', 'unlisted assets and SDKs']
-TELEOP_MODELS = ('local/essential/teleop/hands/wuji_hand2_beta2', 'local/baseline/wuji_right_v1')
+TELEOP_MODELS = ('local/essential/teleop/hands/wuji_hand2_beta2', 'local/baseline/wuji_right_v1', 'local/baseline/omi_v2')
 BUNDLES = {
     'runtime': 'runtime-minimal', 'videos': 'videos-optional',
     'simulation_v02': 'simulation_v02', 'teleop_v02': 'teleop_v02',

@@ -62,14 +62,14 @@ def position(stream):
     require(np.isfinite(q).all(),'无效反馈')
     return q
 
-def status(diag,on=False,timeout=.3):
+def status(diag,on=False,timeout=.3,mask=MASK):
     end=clock()+timeout
     while clock()<end:
         js=latest(diag,min(.12,max(0,end-clock())))
         require(all(j.error_code_current==0 and not any((j.status_word.current_limit_active,
             j.status_word.velocity_limit_active,j.status_word.position_limit_active)) for j in js),'故障或限幅')
         if all(j.status_word.ext_state==(2 if on and active else 1)
-               for j,active in zip(js,MASK)):return
+               for j,active in zip(js,mask)):return
     raise RuntimeError('关节使能状态不匹配')
 
 def paths(q):

@@ -70,3 +70,24 @@ def test_trace_describes_operation_even_for_zero_input(convention,flag,swap):
     assert f'转换={flag}({convention})' in line
     assert f'换轴={swap}' in line
     assert '已发布' in line
+
+
+def test_startup_match():
+    ep=SimpleNamespace(node_namespace='/',node_name='delta_ctrl_node',
+                       topic_type='std_msgs/msg/Float64MultiArray')
+    peers=[]
+    ros=SimpleNamespace(ok=lambda:True,spin_once=lambda *a,**kw:peers.append(ep))
+    node=SimpleNamespace(get_subscriptions_info_by_topic=lambda topic:peers)
+    pub=SimpleNamespace(get_subscription_count=lambda:len(peers))
+    def wait(timeout):
+        module.wait_receiver_match(ros,node,pub,'/test',timeout)
+    with pytest.raises(SystemExit,match='匹配订阅数 0'):
+        wait(0)
+    wait(1)
+    peers.append(ep)
+    with pytest.raises(SystemExit,match='匹配订阅数 2'):
+        wait(1)
+    peers.pop()
+    ep.node_name='other'
+    with pytest.raises(SystemExit,match='other'):
+        wait(0)

@@ -30,6 +30,13 @@ def destination(name):
     p = Path(name)
     if name.startswith('scripts/wuji') or name == 'scripts/xbox0408.sh':
         return ('tools/real/' if p.suffix == '.sh' else 'cooking/real/') + p.name
+    if name in ('scripts/arm_distance.py', 'scripts/arm_workspace.py', 'scripts/arm_reach.py',
+                'scripts/wrist_level.py', 'scripts/xbox_hand_step.py'):
+        return 'cooking/real/' + p.name
+    if name == 'local/workspace-snapshot-1798382786944778353.json':
+        return 'local/baseline/omi_v2/workspace_snapshot.json'
+    if name == 'local/walk-readonly.npz':
+        return 'local/baseline/omi_v2/walk_readonly.npz'
     if name == 'scripts/gamepad_test.py':
         return 'cooking/real/gamepad.py'
     if name == 'scripts/env_ros.sh':

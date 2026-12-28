@@ -1,5 +1,23 @@
 # 真机与遥操作 · 右臂与灵巧手的离线复验
 
+## OMI V2 离线对照
+
+在项目根使用配套的仿真和遥操作资产。旧包缺少两份基准时，从 V2 源快照按 [targets 映射](../manifests/omi_v2.json)补齐。五份 J 日志可选，只有两份含机械臂轨迹。确认输出的 frames 为 6998 才覆盖本次全部历史反馈。
+
+```bash
+bash tools/real/wuji_pair.sh simulate-jog
+bash tools/real/wuji_pair.sh distance A
+.venv/bin/python -m cooking.real.wrist_level --snapshot local/baseline/omi_v2/workspace_snapshot.json
+.venv/bin/python -m cooking.sim2real.omi_v2
+.venv/bin/python -m pytest -q tests/real tests/test_omi_snapshot.py tests/test_local_bundle.py tests/test_asset_versions.py
+.venv/bin/python -m pytest -q tests/test_sponge*.py tests/test_m6lite750.py
+python3 tools/omi_snapshot.py diff omi_v2
+```
+
+最后一条需要原上游和外部手模目录。Archived pose rejected 是存档起姿触发无名指限值的预期结果。Offline test fixture 使用另一组姿态，仅供离线比较。详见[实测和模拟的区别](../docs/agent/assets/chronicles/omi-import-2026-12-28.md)。
+
+## V1 回放与通用检查
+
 [11 份日志的 MuJoCo 对照视频、重建方法与复现步骤](../docs/agent/replay/chronicles/omi-wrist-2026-12-27.md)
 
 在项目根使用 Python 3.12 环境与[新版运行包](migrate.md)。下列命令仅读取文件或使用模拟对象，不启动 ROS 节点，不导入硬件 SDK。
