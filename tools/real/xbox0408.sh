@@ -56,6 +56,11 @@ PY
       read -r -p '核实工具和负载、清空工作区、确认急停可用且无其他控制程序后输入 B0408：' answer
       [[ $answer == B0408 ]] || exit 1
     fi
+    if [[ $mode == receiver ]]; then
+      mkdir -p local/research/recordings/omi_right
+      exec 9>>local/research/recordings/omi_right/sdk04.lock
+      flock -n 9 || { echo 'SDK04 正被占用，未启动 receiver' >&2; exit 1; }
+    fi
     export OMI_XBOX_REUSE_STATE=1
     radius=100.0; watchdog=0.25
     if [[ ${WUJI_PAIR_ONLY:-0} == 1 ]]; then radius=21.0; watchdog=0.12; fi
@@ -67,6 +72,8 @@ PY
       'tool_xyzabc:=[0.0,0.0,0.0,0.0,0.0,0.0]' \
       "tool_dynamic_params:=$tool_dynamic_params" publish_root_tf:=none ;;
   level-check) exec .venv/bin/python -m cooking.real.wrist_level ;;
+  level-trial) exec .venv/bin/python -m cooking.real.level_only --trial ;;
+  level-only) exec .venv/bin/python -m cooking.real.level_only ;;
   step-cycle-check) exec .venv/bin/python -m cooking.real.wuji_cycle ;;
   preview|pad|step-cycle-level|step|step-preview|step-hand|step-hand-preview|step-cycle|step-cycle-preview|step-cycle-thumb|step-cycle-thumb-preview)
     if [[ $mode == pad || $mode == step || $mode == step-hand || $mode == step-cycle || $mode == step-cycle-thumb ]]; then set -- --execute --topic "$topic"; fi
@@ -80,5 +87,5 @@ PY
     if [[ $mode == step* ]]; then set -- --z-step "$@"; fi
     exec .venv/bin/python -m cooking.real.gamepad --xbox-frames --no-gripper --device /dev/input/js0 \
       --output-convention sdk-base-aligned --speed-mm-s 5 --rotation-deg-s 2 "$@" ;;
-  *) echo 'Usage: bash tools/real/xbox0408.sh {check|step-cycle-check|preview|receiver|pad|step|step-preview|step-hand|step-hand-preview|step-cycle|step-cycle-preview|step-cycle-thumb|step-cycle-thumb-preview}' >&2; exit 2 ;;
+  *) echo 'Usage: bash tools/real/xbox0408.sh {check|level-check|level-trial|level-only|step-cycle-check|preview|receiver|pad|step|step-preview|step-hand|step-hand-preview|step-cycle|step-cycle-preview|step-cycle-thumb|step-cycle-thumb-preview}' >&2; exit 2 ;;
 esac

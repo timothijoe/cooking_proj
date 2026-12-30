@@ -40,6 +40,7 @@ from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger, SetBool
 from marvin_msgs.msg import Jointfeedback
 from geometry_msgs.msg import PoseStamped, WrenchStamped
+from .wrist_step import WALK_SECONDS, ZStep
 from .tactile_guard import TactileGuard
 from .sdk04 import tcp_wrench_from_joint_torque, controller_state_fault
 import tf2_ros
@@ -119,56 +120,6 @@ def pair_start_reference(robot, arm_index, tool=None):
     if any(max(col)-min(col)>=.01 for col in zip(*history)):
         raise RuntimeError('J2 目标、实测或偏差变化达到 0.01°，拒绝启动')
     return ref,history[-1][2]
-
-
-class ZStep:
-    """One finite reference displacement per press, independent of heartbeat count."""
-    def __init__(self):
-        self.tag = self.done = None
-        self.left = 0
-        self.last_id = 0
-
-    def accept(self, label, data, hz, running):
-        walk = label.startswith('xbox:walk:')
-        if not walk and not label.startswith('xbox:z5:'):
-            return False
-        suffix = label.split(':',2)[2]
-        if walk:
-            if list(data) != [0,0,2.5,0,0,0]:
-                return False
-        elif list(data) not in ([0,0,5,0,0,0],[0,0,-5,0,0,0]):
-            return False
-        if not suffix.isdecimal() or len(suffix)>20:
-            return False
-        if self.tag == label:
-            return running and self.left>0 and self.mm == data[2]
-        if running or int(suffix)<=self.last_id:
-            return False
-        self.last_id = int(suffix)
-        self.tag = label
-        self.origin = None
-        self.mm = float(data[2])
-        self.walk = walk
-        self.left = self.count = max(1,round(hz*(3 if walk else 1)))
-        return True
-
-    def advance(self):
-        self.left -= 1
-        return self.mm*(self.count-self.left)/self.count
-
-    def translation(self):
-        z = self.advance()
-        if not self.walk:
-            return [0.,0.,z]
-        u = z/2.5
-        def ease(x):
-            x = min(1.,max(0.,x))
-            return x**3*(10+x*(-15+6*x))
-        return [0.,1.625*(ease(u/.3)-ease((u-.7)/.3)),2.5*ease((u-.3)/.4)]
-
-    def cancel(self):
-        self.left = 0
-        self.tag = None
 
 
 class DeltaCtrlNode(Node):
@@ -1575,7 +1526,7 @@ class DeltaCtrlNode(Node):
             valid=reason == 'ok', reason=reason,control_fault=self.feedback_fault,control_armed=self.feedback_fault is None,
             wrench_tcp_base=wrench, **details, **fb,
             jacobian=jacobian, jacobian_rows='v_m_per_rad,w_rad_per_rad', qd_unit='deg/s_unverified',
-            walk_v2=True,
+            walk_v2=True, walk_seconds=WALK_SECONDS,
             walk_tag=getattr(getattr(self,'z_step',None),'tag',None),
             walk_phase=(1-self.z_step.left/self.z_step.count if getattr(getattr(self,'z_step',None),'left',0) else None),
             z_step_done=getattr(getattr(self,"z_step",None),"done",None),

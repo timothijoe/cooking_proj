@@ -605,12 +605,17 @@ def network_check():
         require(speed_mbps>=100,'联动预检要求至少 100 Mbps，请检查电脑到交换机的网线和端口。')
         ping=subprocess.run(['env','LC_ALL=C','ping','-n','-c','4','-i','0.25','-W','1',ip],
                             capture_output=True,text=True,timeout=6)
+        if ping.returncode and 'Operation not permitted' in ping.stderr:
+            raise RuntimeError(f'{ip} 当前进程无权执行 ping，无法确认时延，未通过网络预检')
         rtt=re.findall(r'time[=<]([0-9.]+) ms',ping.stdout)
         require(ping.returncode==0 and len(rtt)==4 and max(map(float,rtt))<20,
                 f'{ip} 探测丢包或延迟过高，往返毫秒 {rtt}，禁止联动')
 
-def open_right_hand(stack):
-    h=hand.w.SdkManager.instance().connect(address="6.6.7.191:50001",device_name='pair_right',options=w.ConnectOptions(enable_bridge=False))
+def open_right_hand(stack, *, observe_only=False):
+    opts = {'auto_time_sync_interval_ms': None} if observe_only else {}
+    h=hand.w.SdkManager.instance().connect(address="6.6.7.191:50001",
+        device_name='right_observer' if observe_only else 'pair_right',
+        options=w.ConnectOptions(enable_bridge=False, **opts))
     stack.callback(h.disconnect)
     require(h.serial_number==hand.SN,"右手序列号不符，停止")
     require(h.handedness().get()=='right' and h.ip().get()=='6.6.7.191' and

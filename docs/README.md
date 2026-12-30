@@ -1,5 +1,21 @@
 # Chop Wok 开发文档
 
+**右臂与右手联调交接 · 2026-12-30**　[实测进展、未回位与 J2 跟踪问题](agent/simulation/chronicles/2026-12-30-right-arm-status.md) · [ROS 2、天机 SDK 与控制器分工](agent/simulation/evolution/wuji2-teleop.md#右臂真机控制架构)
+
+**右臂水平后退 5 mm 再回位**　[现场按键、操作限制与仿真回放](agent/simulation/chronicles/2026-12-30-retreat5.md)
+
+**右臂真机联调**　[平掌悬停 01、C+ 悬空倒手与回位记录](agent/simulation/chronicles/2026-12-30-right-arm-air.md)
+
+**Wuji 2 右手遥操作**　[坐标系、旋转中心与中指方向](agent/simulation/evolution/wuji2-teleop.md) · [三组实验、视频和复现](agent/simulation/chronicles/2026-12-30-wuji2-teleop.md)
+
+**Wuji 1 左手持刀**　[20 轴参考角与左右手转换](agent/cutting/evolution/mixed-hands.md#wuji-1-左手握刀参考角) · [32 号复现、轨迹与接触检查](agent/cutting/chronicles/2026-12-30-wuji1-left-knife.md) · [左手回放](../local/research/experiments/wuji2_left_knife_32/Wuji1-left-knife.mp4)
+
+**Wuji 2 右手切菜保护套**　[E2 三款阶段交接与复算](agent/cutting/chronicles/2026-12-30-wuji2-e2.md) · [曲面、装配和待验证项目](agent/cutting/evolution/wuji2-guard.md) · [模型与录像包](../local/research/experiments/wuji2_full_arc_01/E2-comparison.zip)
+
+**Wuji 2 右手阶段交接**　[安装角排查、迁移、海绵视频与暂停点](agent/simulation/chronicles/2026-12-29-wuji2-handoff.md)
+
+**OMI V3**　[三指倒手与海绵接触](agent/assets/chronicles/omi-import-2026-12-29.md) · [离线复现](../tutorials/omi_offline.md)
+
 **OMI V2**　[迁移清单与后续同步](agent/assets/evolution/omi-migration.md) · [B 臂反馈、倒手限制与仿真复验](agent/assets/chronicles/omi-import-2026-12-28.md)
 
 **海绵 V1 · Sim2Real 首项任务**　[纪传体](agent/simulation/evolution/sponge.md) · [四组基线与复验证据](agent/simulation/chronicles/2026-12-28-sponge.md) · [操作教程](../tutorials/sponge.md)

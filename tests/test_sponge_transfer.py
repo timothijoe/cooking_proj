@@ -74,25 +74,22 @@ def test_support_faults_stop():
     reason="needs the optional sponge and teleop assets",
 )
 @pytest.mark.parametrize(
-    ("profile", "guard", "compact"),
+    ("profile", "guard", "posture"),
     [
-        ("coupled", False, False),
-        ("endpoint", False, False),
-        pytest.param(
-            "endpoint",
-            True,
-            False,
-            marks=pytest.mark.skipif(not ARCHIVE.is_file(), reason="needs archived right guard"),
-        ),
-        pytest.param(
-            "endpoint",
-            True,
-            True,
-            marks=pytest.mark.skipif(not ARCHIVE.is_file(), reason="needs archived right guard"),
-        ),
+        ("coupled", False, None),
+        ("endpoint", False, None),
+        *[
+            pytest.param(
+                "endpoint",
+                True,
+                posture,
+                marks=pytest.mark.skipif(not ARCHIVE.is_file(), reason="needs archived right guard"),
+            )
+            for posture in (None, "compact", "upright")
+        ],
     ],
 )
-def test_right_hand_two_rounds(tmp_path, profile, guard, compact):
+def test_right_hand_two_rounds(tmp_path, profile, guard, posture):
     out = tmp_path / "sim"
     subprocess.run(
         [
@@ -105,7 +102,7 @@ def test_right_hand_two_rounds(tmp_path, profile, guard, compact):
             "--profile",
             profile,
             *(["--guard"] if guard else []),
-            *(["--compact", "--lift-mm", "6", "6.5", "6"] if compact else []),
+            *([f"--{posture}", "--lift-mm", "6", "6.5", "6"] if posture else []),
         ],
         check=True,
         cwd=PROJECT,
@@ -130,7 +127,17 @@ def test_right_hand_two_rounds(tmp_path, profile, guard, compact):
         np.testing.assert_array_equal(np.fromstring(mesh.get("face"), sep=" ", dtype=int), faces.ravel())
         body = root.find(".//body[@name='r_middle_finger_middle']/body[@name='guard']")
         assert body.attrib == {"name": "guard"}
-        if compact:
+        if posture == "upright":
+            assert report["upright"] and not report["compact"]
+            np.testing.assert_allclose(report["initial_target_xy_mm"], [[-16, -2], [4, 13], [29, 9]])
+            np.testing.assert_array_equal(report["wrist_rotation_xyz_deg"], [0, 0, 0])
+            assert report["palm_tilt_peak_deg"] < 0.01
+            assert report["palm_deviation_peak_deg"] < 0.1
+            assert report["initial_index_middle_x_mm"] == pytest.approx(20, abs=0.1)
+            assert report["index_abduction_abs_peak_deg"] < 2
+            assert report["front_reverse_mm"] == 0
+            assert report["front_to_A_max_mm"] < 0.5
+        elif posture == "compact":
             np.testing.assert_allclose(report["initial_target_xy_mm"], [[-17, 2], [3, 13], [29, 9]])
             assert report["initial_index_middle_x_mm"] == pytest.approx(20, abs=0.1)
             assert report["initial_index_middle_3d_mm"] < 24
@@ -142,7 +149,7 @@ def test_right_hand_two_rounds(tmp_path, profile, guard, compact):
         assert report["index_min_gap_mm"] > 2
         assert trace["index_gap"].shape == trace["a_y"].shape
         assert report["index_min_gap_mm"] == pytest.approx(1000 * trace["index_gap"].min())
-        lo, hi = (5.6, 6.4) if compact else (8.0, 8.3)
+        lo, hi = (5.6, 6.4) if posture else (8.0, 8.3)
         assert all(lo < lift < hi for step in report["steps"] for lift in step["tip_lift_mm"])
         gaps = trace["index_gap"].copy()
         gaps[150, 3] = -0.00001
@@ -150,7 +157,7 @@ def test_right_hand_two_rounds(tmp_path, profile, guard, compact):
         np.testing.assert_allclose(trace["guard_xyz"][:, :, 1], trace["a_y"], rtol=0, atol=1e-10)
         start, finish = [np.flatnonzero((trace["phase"] == "move") & (trace["step"] == k))[0] for k in (0, 2)]
         z = trace["guard_xyz"][start:finish, :, 2]
-        assert (z.max() - z[0, 0]) * 1000 == pytest.approx(6.25 if compact else 7.44, abs=0.05)
+        assert (z.max() - z[0, 0]) * 1000 == pytest.approx(6.25 if posture else 7.44, abs=0.05)
     if profile == "endpoint":
         endpoint = report["endpoint"]
         assert endpoint["negative_steps"] == 0

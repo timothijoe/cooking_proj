@@ -1,0 +1,140 @@
+{
+  "pitch_wrist": {
+    "max_travel_from_start_mm": [
+      3.0604602424864905e-12,
+      32.06177210246356
+    ],
+    "positive_10deg_z_change_mm": [
+      -1.9895196601282805e-13,
+      -22.426568124549576
+    ],
+    "negative_10deg_z_change_mm": [
+      1.5916157281026244e-12,
+      26.064661523183375
+    ],
+    "min_hand_height_above_pad_plane_mm": 2.8742472743293055,
+    "middle_lowest_height_range_mm": [
+      2.8742472743293055,
+      51.35771303610065
+    ],
+    "return_error_mm": [
+      2.201043038304051e-12,
+      2.992526568033267e-12
+    ]
+  },
+  "pitch_tip": {
+    "max_travel_from_start_mm": [
+      32.06177210245376,
+      2.2492858582194737e-11
+    ],
+    "positive_10deg_z_change_mm": [
+      22.42656812454183,
+      -6.750155989720952e-12
+    ],
+    "negative_10deg_z_change_mm": [
+      -26.064661523170514,
+      2.05631067728973e-11
+    ],
+    "min_hand_height_above_pad_plane_mm": 25.293051512937563,
+    "middle_lowest_height_range_mm": [
+      25.293051512937563,
+      25.300815398891523
+    ],
+    "return_error_mm": [
+      7.17230509790076e-12,
+      7.558797447372123e-12
+    ]
+  },
+  "roll_wrist": {
+    "max_travel_from_start_mm": [
+      1.4850173190112777e-12,
+      20.912870519087367
+    ],
+    "positive_10deg_z_change_mm": [
+      8.526512829121202e-14,
+      0.5048546773226121
+    ],
+    "negative_10deg_z_change_mm": [
+      5.684341886080802e-14,
+      3.13323872130988
+    ],
+    "min_hand_height_above_pad_plane_mm": 25.040378171373902,
+    "middle_lowest_height_range_mm": [
+      25.040378171373902,
+      28.37276327271322
+    ],
+    "return_error_mm": [
+      1.1004928465211687e-12,
+      1.248701787606877e-12
+    ]
+  },
+  "roll_tip": {
+    "max_travel_from_start_mm": [
+      20.912870519088738,
+      1.0918101853930007e-11
+    ],
+    "positive_10deg_z_change_mm": [
+      -0.5048546773203668,
+      1.4210854715202004e-12
+    ],
+    "negative_10deg_z_change_mm": [
+      -3.1332387213075776,
+      2.5153212845907547e-12
+    ],
+    "min_hand_height_above_pad_plane_mm": 25.17203231702733,
+    "middle_lowest_height_range_mm": [
+      25.18519037694983,
+      25.30081539888189
+    ],
+    "return_error_mm": [
+      8.986916320358879e-12,
+      1.0374765396189801e-11
+    ]
+  },
+  "yaw_wrist": {
+    "max_travel_from_start_mm": [
+      2.9992395203151703e-12,
+      24.3739557257377
+    ],
+    "positive_10deg_z_change_mm": [
+      1.2789769243681803e-12,
+      1.3784529073745944e-12
+    ],
+    "negative_10deg_z_change_mm": [
+      1.4779288903810084e-12,
+      1.4068746168049984e-12
+    ],
+    "min_hand_height_above_pad_plane_mm": 25.300815398879198,
+    "middle_lowest_height_range_mm": [
+      25.300815398879198,
+      25.30081539888071
+    ],
+    "return_error_mm": [
+      2.6978644283351192e-12,
+      2.9868567381316075e-12
+    ]
+  },
+  "yaw_tip": {
+    "max_travel_from_start_mm": [
+      24.37395572575017,
+      1.469198657905521e-11
+    ],
+    "positive_10deg_z_change_mm": [
+      5.115907697472721e-13,
+      2.842170943040401e-14
+    ],
+    "negative_10deg_z_change_mm": [
+      4.405364961712621e-12,
+      3.154809746774845e-12
+    ],
+    "min_hand_height_above_pad_plane_mm": 25.300815398879102,
+    "middle_lowest_height_range_mm": [
+      25.300815398879102,
+      25.300815398882513
+    ],
+    "return_error_mm": [
+      1.0932999418206093e-11,
+      1.1164809580352904e-11
+    ]
+  }
+}

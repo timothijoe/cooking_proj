@@ -110,3 +110,27 @@ def test_level_gate():
     assert gate.state=='stopped'
     call(11)
     assert not any(call(12,rb,rb)) and gate.state=='stopped'
+
+
+def test_level_manual_translation_boost():
+    from cooking.real.xbox_hand_step import LevelGate
+    gate = LevelGate()
+    assert gate.translation([1.]*6, boost=True) == [0.]*6
+    gate.state = 'locked'
+    assert gate.translation([.5,0,0,1,2,3], boost=True) == [.6,0,0,0,0,0]
+    for z in (1., 2.5, 5., -5.):
+        assert gate.translation([0,0,z,1,2,3]) == [0,0,z,0,0,0]
+
+
+@pytest.mark.parametrize('reason',['RB 未按住','摇杆未回中','手柄断开'])
+def test_pending_stop(reason,capsys):
+    h,s = x.HandSession(False,cycle=True),StepSelector()
+    tick(h,s)
+    tick(h,s,[311],[311])
+    tick(h,s,[311,307],[307])
+    h.walk.pending = 308
+    h.walk.deadline = time.monotonic()+.4
+    assert not tick(h,s,[308] if reason=='RB 未按住' else [311,308],
+                    stick=float(reason=='摇杆未回中'),connected=reason!='手柄断开').any()
+    assert h.stop.is_set() and reason in capsys.readouterr().out
+    assert not tick(h,s,[311,308]).any()

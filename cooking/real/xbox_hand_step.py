@@ -1,4 +1,5 @@
 """One joystick reader. The arm owns ROS, the worker owns hand motion."""
+from collections import deque
 from contextlib import ExitStack
 from threading import Event, Lock, Thread
 from time import monotonic
@@ -6,6 +7,7 @@ from types import SimpleNamespace
 
 from cooking.real.gamepad_control import BTN_TR as RB
 from cooking.real import wuji_jog as jog
+from cooking.real import wuji_cycle
 
 
 class Released(Exception):
@@ -30,7 +32,7 @@ class HandSession:
     def open(self):
         print('仅悬空无接触。松开所有按键并回中，单独按住 RB 等三指就绪。'
               'X 食指 / Y 中指和无名指。' +
-              ('先 X 后 Y，各先抬腕 1.625 mm、再右移 2.5 mm、最后落下。换位指抬高目标 8 mm，落下后下探 2 mm 再回位，未控力。仅悬空，确认安装 Rx(180°)，基座 +Y 朝上、+Z 向右。' if self.cycle else '每键本次启动最多两次。'))
+              ('先 X 后 Y，各先抬腕 1.625 mm、再右移 2.5 mm、最后落下。换位指抬高目标 8 mm，落下后下探 2 mm 再回位，未控力。仅悬空，确认'+wuji_cycle.MOUNT_LABEL+'，基座 +Y 朝上、+Z 向右。' if self.cycle else '每键本次启动最多两次。'))
         if self.thumb:
             print('拇指也将使能，每半步小幅跟随。')
         if self.execute:
@@ -48,8 +50,15 @@ class HandSession:
         down = {k for k, v, init in pad.button_events if v and not init}
         released = any(k == RB and not v for k, v, _ in pad.button_events)
         centered = not mapping.action(pad.axes).any()
-        if not connected or RB not in held or released:
+        def interrupt(reason):
+            active = not self.stop.is_set()
             self.stop.set()
+            if active:
+                print(f'停止原因 {reason}，阶段 {getattr(self.walk,"stage","手控")}，'
+                      f'按键 {sorted(held)}，事件 {pad.button_events}，轴 {pad.axes}', flush=True)
+
+        if not connected or RB not in held or released:
+            interrupt('手柄断开' if not connected else 'RB 释放事件' if released else 'RB 未按住')
             self.neutral = connected and centered and not (held or down)
             return selector.tick(pad, mapping, connected)
         fb = None
@@ -57,7 +66,7 @@ class HandSession:
             if not self.feedback or monotonic()-self.feedback[0] > .3:
                 raise RuntimeError('缺少新鲜右臂反馈')
             fb = self.feedback[1]
-            if not fb.get('walk_v2') or not fb.get('control_armed') or fb.get('control_fault'):
+            if fb.get('walk_seconds') != wuji_cycle.WALK_SECONDS or not fb.get('walk_v2') or not fb.get('control_armed') or fb.get('control_fault'):
                 raise RuntimeError('请检查并重启新版 xbox0408 接收端')
         fresh, self.neutral = self.neutral, False
         if self.stop.is_set():
@@ -85,7 +94,7 @@ class HandSession:
                 self.ready.set()
                 print('仅预览，模拟三指就绪')
         if not self.ready.is_set() and (not centered or (held | down) - {RB}):
-            self.stop.set()
+            interrupt('就绪前有其他输入')
             return selector.cancel()
         # StepSelector cancels a pending tag on unrelated buttons.
         arm_pad = SimpleNamespace(
@@ -94,7 +103,7 @@ class HandSession:
             button_events=[e for e in pad.button_events if e[0] not in jog.GROUP])
         mode, action = selector.tick(arm_pad, mapping, connected)
         if mode == 'release' or self.stop.is_set():
-            self.stop.set()
+            interrupt('手臂选择器取消')
             return selector.cancel()
         now = monotonic()
         with self.lock:
@@ -106,11 +115,12 @@ class HandSession:
             return '等待三指就绪', action
         if self.cycle:
             fingers = down & jog.GROUP.keys()
-            if (self.walk.key or fingers) and (selector.tag or not centered or
+            if (self.walk.key or fingers or self.walk.pending) and (selector.tag or not centered or
                     (held|down)-{RB,*jog.GROUP}):
-                self.stop.set()
+                interrupt('摇杆未回中' if not centered else '步距冲突' if selector.tag else '其他按键冲突')
                 return selector.cancel()
             step = self.walk.tick(self.held, fingers, now, fb)
+            self.walk.stage = step[0] if step is not None else mode
             if step is not None:
                 return step
             return mode, action
@@ -142,6 +152,7 @@ class HandSession:
             pass
         except BaseException as exc:
             self.error = exc
+            print(f'手指线程异常停止 {exc!r}', flush=True)
         finally:
             self.stop.set()
             self.ready.clear()
@@ -155,7 +166,6 @@ class HandSession:
         mask = self.combo.mask = [1]*16+[0]*4 if self.thumb else p.MASK
         joints = slice(0 if self.thumb else 4,16)
         if self.cycle:
-            from cooking.real import wuji_cycle
             self.combo.walk = self.walk
             try:
                 paths = wuji_cycle.paths(q,self.walk.rotation,self.thumb)
@@ -190,6 +200,7 @@ class HandSession:
                                 None, None, self.stop)
         finally:
             self.stop.set()
+            stopped = monotonic()
             try:
                 h.disable(joints=mask)
                 p.hand.status(d)
@@ -200,6 +211,8 @@ class HandSession:
                 raise
             finally:
                 pub.close()
+                if self.cycle and self.walk.stats and not self.walk.settled:
+                    self.walk.stats.report(stopped, '中断')
 
     def close(self):
         self.stop.set()
@@ -212,7 +225,12 @@ class HandSession:
 
 class LevelGate:
     """Before hand enable, return SDK wire commands. None hands over to translation."""
-    def __init__(self):
+    def __init__(self, *, level_only=False, continuous=False):
+        if continuous and not level_only:
+            raise ValueError('连续调平漂移限值仅适用于独立手腕调平')
+        self.continuous = continuous
+        self.y_history = deque()
+        self.level_only = level_only
         self.state = 'reset'
         self.task = None
         self.origin = None
@@ -233,18 +251,28 @@ class LevelGate:
             return zero
         if self.state == 'locked':
             return None
+        if self.state == 'settle' and self.continuous:
+            import numpy as np
+            fb = self.sample(feedback, now)
+            if self.drift_stop(np.asarray(fb['tcp_pose'], float)[:3, 3], now):
+                return zero
         if self.state in ('reset','settle'):
             if not held and not down and neutral:
                 if self.state == 'settle':
                     if now-self.finished < .6:
                         return zero
-                    from cooking.real.wrist_level import level
-                    angle,pose = level(self.sample(feedback,now),[0,1,0])
-                    if self.drift_stop(pose[:3,3]):
+                    from cooking.real.wrist_level import level, level_blocker, TOLERANCE_DEG
+                    fb = self.sample(feedback,now)
+                    angle,pose = level(fb,[0,1,0])
+                    reason = level_blocker(angle, fb['tcp_pose'][1][0] > 0)
+                    if reason:
+                        raise RuntimeError(reason)
+                    if not self.continuous and self.drift_stop(pose[:3,3], now):
                         return zero
-                    if angle <= .25:
+                    if angle <= TOLERANCE_DEG:
                         self.state = 'locked'
-                        print(f'复核倾角 {angle:.3f}°，已禁用旋转。重新按 RB 等三指就绪。',flush=True)
+                        hint = '仅调平结束。' if self.level_only else '已禁用旋转。重新按 RB 等三指就绪。'
+                        print(f'复核倾角 {angle:.3f}°，{hint}',flush=True)
                         return None
                     print(f'复核倾角 {angle:.3f}°，需重新调平。',flush=True)
                 self.state = 'ready'
@@ -264,7 +292,7 @@ class LevelGate:
             if held != {RB,R3} or down != {R3}:
                 self.state = 'reset'
                 return zero
-            self.task = LevelHold()
+            self.task = LevelHold(continuous=self.continuous)
             self.state = 'level'
         elif held != {RB,R3} or down:
             self.state = 'reset'
@@ -274,7 +302,7 @@ class LevelGate:
         pos = np.asarray(fb['tcp_pose'],float)[:3,3]
         if self.origin is None:
             self.origin = pos.copy()
-        if self.drift_stop(pos):
+        if self.drift_stop(pos, now):
             return zero
         if self.task.origin is None:
             data = self.task.command(fb,now)
@@ -285,7 +313,9 @@ class LevelGate:
         distance = np.linalg.norm(error)
         if now-self.last_report >= .5:
             angle = np.degrees(np.arccos(np.clip(fb['tcp_pose'][1][0],-1,1)))
-            print(f'调平倾角 {angle:.3f}°，法兰中心漂移 {distance:.3f} mm',flush=True)
+            detail = (f'，ΔY {pos[1]-self.origin[1]:+.3f} mm，剩余补偿 {self.budget:.3f} mm'
+                      if self.continuous else '')
+            print(f'调平倾角 {angle:.3f}°，法兰中心漂移 {distance:.3f} mm{detail}',flush=True)
             self.last_report = now
         # Only correct while actively rotating. Never chase a stationary target.
         if any(data[3:]) and distance > .1 and self.budget > 0:
@@ -298,17 +328,30 @@ class LevelGate:
             print('请松开 RB 和 R3 并回中，等待复核。',flush=True)
         return data
 
-    def drift_stop(self, pos):
-        import numpy as np
-        drift = np.linalg.norm(pos-self.origin)
-        if not np.isfinite(drift) or drift >= 1.:
+    def drift_stop(self, pos, now):
+        from cooking.real.wrist_level import DROP_WINDOW_S, RAPID_DROP_MM, drift_reason
+        reason = drift_reason(pos-self.origin, continuous=self.continuous)
+        if self.continuous and reason is None:
+            # A fall from above the starting position can be large even at ΔY ≈ 0.
+            while self.y_history and self.y_history[0][0] < now - DROP_WINDOW_S:
+                self.y_history.popleft()
+            self.y_history.append((now, float(pos[1])))
+            stamp, high = max(self.y_history, key=lambda sample: sample[1])
+            drop = high - pos[1]
+            if drop >= RAPID_DROP_MM:
+                reason = (f'法兰快速下降，{now-stamp:.3f} 秒内下降 {drop:.3f} mm，'
+                          f'相对本次起点 ΔY {pos[1]-self.origin[1]:+.3f} mm')
+        if reason:
             self.state = 'stopped'
-            print(f'调平停止，法兰中心漂移 {drift:.3f} mm，限值 1 mm。松开按键，Ctrl+C 退出并检查。',flush=True)
+            print(f'调平停止，{reason}。松开按键并检查。',flush=True)
             return True
         return False
 
-    def translation(self, data):
-        return list(data[:3])+[0.]*3 if self.state == 'locked' else [0.]*6
+    def translation(self, data, *, boost=False):
+        if self.level_only or self.state != 'locked':
+            return [0.]*6
+        # Keep fixed-distance steps and high gear at their original scale.
+        return [v * 1.2 for v in data[:3]] + [0.]*3 if boost else list(data[:3])+[0.]*3
 
     @staticmethod
     def sample(feedback,now):

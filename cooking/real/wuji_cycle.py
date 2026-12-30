@@ -3,10 +3,35 @@ from xml.etree import ElementTree
 import numpy as np
 from cooking.real import wuji_jog as jog
 
+from cooking.real.wuji_mount import FLANGE_FROM_HAND, MOUNT_LABEL, palm_rotation
+
 TIP_LIFT_MM = 8.0
 DIP_MM = 2.0
-DIP_SECONDS = .45  # one way, wrist stationary
+WALK_SECONDS = 2.35
+DIP_SECONDS = .30  # one way, wrist stationary
 DIP_POINTS = 15
+
+
+class StepStats:
+    """Compare the measured joints with the preceding command, in radians."""
+    def __init__(self, key, started):
+        self.key, self.started = key, started
+        self.count = self.squares = self.peak = 0
+        self.worst = 0
+
+    def sample(self, delta, offset):
+        self.count += delta.size
+        self.squares += float(delta @ delta)
+        i = int(np.argmax(abs(delta)))
+        if abs(delta[i]) >= self.peak:
+            self.peak, self.worst = abs(delta[i]), offset+i
+
+    def report(self, now, result):
+        finger = ('拇指','食指','中指','无名指')[self.worst//4]
+        rms = np.degrees((self.squares/self.count)**.5)
+        print(f'{jog.LABEL[self.key]} {result} 耗时 {now-self.started:.3f} s，'
+              f'跟踪误差 RMS {rms:.3f}°，峰值 {np.degrees(self.peak):.3f}° '
+              f'{finger} S{self.worst%4+1}', flush=True)
 
 
 def ease(u):
@@ -15,7 +40,7 @@ def ease(u):
 
 
 def profile(u):
-    # 0.9 s lift, 1.2 s traverse at clearance, 0.9 s lower.
+    # 0.705 s lift, 0.94 s traverse at clearance, 0.705 s lower.
     return ease((u-.3)/.4), ease(u/.3)-ease((u-.7)/.3)
 
 
@@ -42,8 +67,7 @@ def _half_path(q, rotation, thumb, height, key, group):
     from cooking.real.wuji_right import MODEL, Model
     q = np.asarray(q).reshape(20)
     m = Model()
-    # Simulation mount Rx(pi), SDK +Z right, +Y up.
-    palm = np.asarray(rotation) @ np.diag([1.,-1.,-1.])
+    palm = palm_rotation(rotation)
     path = np.tile(q,(101+2*DIP_POINTS,1))
     for k in range(101+DIP_POINTS):
         u = min(1., k/100)
@@ -131,6 +155,9 @@ class Walk:
         self.phase = 0.
         self.settled = False
         self.edges = jog.Edges()
+        self.pending = None
+        self.stats = None
+        self.stage = '待命'
 
     def finger_phase(self, now):
         # The hand worker samples the short dip at its own rate.
@@ -141,7 +168,19 @@ class Walk:
 
     def tick(self, held, down, now, feedback):
         zero = np.zeros(6)
+        # A late press is valid only while still held. Never replay a tap.
+        if self.pending and (held != {self.pending} or down or now > self.deadline):
+            self.pending = None
         key = self.edges.read(held,down,self.key is not None)
+        if self.key is not None:
+            other = jog.PAIR if self.key == jog.INDEX else jog.INDEX
+            if (down == held == {other} and self.landed is not None
+                    and now-self.landed >= 2*DIP_SECONDS):
+                self.pending = other
+                self.deadline = now + .4
+                print('收尾期间按住下一键，松开取消', jog.LABEL[other], flush=True)
+        elif self.pending:
+            key, self.pending = self.pending, None
         if key and key != self.expected:
             print('下一步请按',jog.LABEL[self.expected],flush=True)
         elif key:
@@ -158,6 +197,7 @@ class Walk:
             self.phase = 0.
             self.settled = False
             self.tag = 'xbox:walk:'+str(int(now*1e9))
+            self.stats = None
             self.key = key
             print(jog.LABEL[key], '换位开始，腕右移 2.5 mm',flush=True)
         if not self.key:
@@ -167,10 +207,10 @@ class Walk:
             raise RuntimeError('倒手未完成，停止')
         if self.landed is not None:
             if not self.execute:
-                self.settled = age >= 3.3 + 2*DIP_SECONDS
+                self.settled = age >= WALK_SECONDS + .3 + 2*DIP_SECONDS
         elif not self.execute:
-            self.phase = min(1.,age/3.)
-            self.settled = age >= 3.3 + 2*DIP_SECONDS
+            self.phase = min(1.,age/WALK_SECONDS)
+            self.settled = age >= WALK_SECONDS + .3 + 2*DIP_SECONDS
         elif feedback.get('z_step_done') == self.tag:
             self.phase = 1.
         elif feedback.get('walk_tag') == self.tag and feedback.get('walk_phase') is not None:
@@ -179,7 +219,7 @@ class Walk:
             stage = '抬起' if self.phase < .3 else ('横移' if self.phase < .7 else '落下')
             return '倒手 '+jog.LABEL[self.key]+' '+stage,np.array([0.,0.,.0025,0.,0.,0.])
         if self.landed is None:
-            self.landed = now if self.execute else self.started+3.
+            self.landed = now if self.execute else self.started+WALK_SECONDS
         elapsed = now-self.landed
         self.phase = self.finger_phase(now)
         if elapsed < 2*DIP_SECONDS:
@@ -187,8 +227,60 @@ class Walk:
         if self.settled:
             self.expected = jog.PAIR if self.key == jog.INDEX else jog.INDEX
             self.key = self.tag = None
+            self.edges.ready = not (held or down)
             print('下一步',jog.LABEL[self.expected],flush=True)
         return '倒手收尾',zero
+
+
+def report_original_excursion(q, segments):
+    # Include the measured start, not just the proposed preparation pose.
+    origin = np.asarray(q).reshape(20)
+    peak = np.degrees(np.max(abs(np.vstack(segments) - origin), axis=0))
+    print(f'相对实测起点，候选轨迹中指 S3 最大变化 {peak[10]:.2f}°，无名指 S3 最大变化 {peak[14]:.2f}°。')
+    if peak.max() >= 8:
+        print('候选轨迹相对实测起点超出 8°，不可直接串联执行。')
+
+
+def preview_ring(q, r):
+    """Only for read-only diagnostics. Never return a motion path."""
+    from contextlib import redirect_stdout
+    from io import StringIO
+    sample = np.asarray(q, dtype=float).reshape(20).copy()
+    for degrees in (17, 20, 25, 30):
+        if degrees <= np.degrees(sample[14]):
+            continue
+        sample[14] = np.radians(degrees)
+        try:
+            with redirect_stdout(StringIO()) as report:
+                fallback = paths(sample, r)
+        except ValueError:
+            continue
+        # Check the full requested lift directly, without height fallback.
+        # Candidate angles are never substituted into the execution path.
+        for middle, ring in ((np.degrees(sample[10]), degrees), (28, 20), (30, 22), (32, 24)):
+            trial = sample.copy()
+            trial[[10, 14]] = np.radians([middle, ring])
+            if np.max(abs(trial - np.asarray(q).reshape(20))) >= np.deg2rad(8):
+                continue
+            try:
+                x, y = [_half_path(trial, r, False, TIP_LIFT_MM, key, jog.GROUP[key])
+                        for key in (jog.INDEX, jog.PAIR)]
+            except ValueError:
+                continue
+            if not np.allclose(x[-1], y[0]):
+                continue
+            print(f'仅离线假设中指 S3 为 {middle:.2f}°，无名指 S3 为 {ring}°，其余关节不变，未发送动作，当前实测仍未通过。')
+            report_original_excursion(q, (x, y))
+            for key in (jog.INDEX, jog.PAIR):
+                print(f'假设手型 {jog.LABEL[key]} 抬指目标 {TIP_LIFT_MM:.2f} mm')
+            return
+        print(f'仅离线假设无名指 S3 为 {degrees}°，其余关节不变，未发送动作，当前实测仍未通过。')
+        report_original_excursion(q, tuple(fallback.values()))
+        for line in report.getvalue().splitlines():
+            if '抬指目标' in line:
+                print('假设手型', line)
+        return
+    print('仅改变无名指 S3 的候选手型均未通过。')
 
 
 def check_live():
@@ -205,16 +297,24 @@ def check_live():
         arm = p.Arm(node,ros)
         arm.sample(4)
         h,s,d = p.open_right_hand(stack)
-        q = p.hand.position(s)
-        r = arm.sample(1)[0,:3,:3]
+        q = np.array(p.hand.position(s), copy=True)
+        r = arm.sample(1)[0,:3,:3].copy()
+        p.hand.status(d)
         for i,name in enumerate(('食指','中指','无名指'),1):
             print(name,'S1 至 S4（度）',np.degrees(q[4*i:4*i+4]).round(2))
         reason = wrist_envelope(arm.data)
-        print('下一次倒手腕部预检', reason or '包络通过')
+    # Close both subscriptions before CPU-intensive offline planning.
+    print('下一次倒手腕部预检', reason or '包络通过')
+    print(MOUNT_LABEL)
+    try:
         paths(q,r)
-        if reason:
-            raise SystemExit(1)
-        print('X/Y 三指轨迹规划通过，仅检查手指运动学，未使能、未发送动作。')
+    except ValueError as exc:
+        if '无名指' in str(exc):
+            preview_ring(q,r)
+        raise
+    if reason:
+        raise SystemExit(1)
+    print('X/Y 三指轨迹规划通过，仅检查手指运动学，未使能、未发送动作。')
 
 
 if __name__ == '__main__':

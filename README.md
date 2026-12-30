@@ -1,5 +1,7 @@
 # Chop Wok · 单手倒手与双臂切片
 
+**OMI V3**　[右手倒手与海绵接触](docs/agent/assets/chronicles/omi-import-2026-12-29.md) · [两轮对照视频](local/research/experiments/omi_v3_sponge_01/wuji2_sponge.mp4) · [十轮侧视](local/research/experiments/omi_v3_sponge_01/wuji2_ten_rounds.mp4)
+
 **Sim2Real 首项任务**　[白色海绵压缩与回弹](tutorials/sponge.md) · [仿真与实测边界](docs/agent/simulation/evolution/sponge.md)
 
 [资产版本与增量更新](tutorials/asset_updates.md) · [新机器交接](docs/handoff.md)

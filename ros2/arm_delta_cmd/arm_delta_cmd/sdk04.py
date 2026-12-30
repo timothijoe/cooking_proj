@@ -20,6 +20,26 @@ def vector(values, count):
     return values
 
 
+def observed_arms_deg(snapshot):
+    """Optional telemetry from the same SDK frame, never a command or reference.
+
+    An absent, faulted or unpopulated peer slot must not block the selected
+    arm's feedback. No second SDK request and no synthetic zero padding.
+    """
+    result = {}
+    for index, side in enumerate(("A", "B")):
+        try:
+            arm = snapshot["arms"][index]
+            if arm["state"]["err"] != 0:
+                continue
+            q = vector(arm["fb"]["fb_pos"], 7)
+            if any(q):
+                result[side] = q
+        except (IndexError, KeyError, TypeError, ValueError, OverflowError):
+            continue
+    return result
+
+
 def matrix(value):
     if not isinstance(value, (list, tuple)) or len(value) != 4:
         raise ValueError('SDK04 did not return a pose matrix')
@@ -204,6 +224,7 @@ class Robot04:
         fb = data['arms'][arm_index]['fb']
         received = (data['arms'][arm_index].get('cmd') or {}).get('joint_pos')
         return dict(rt_frame=int(data['frame_serial']),
+            observed_arms_deg=observed_arms_deg(data),
             controller_state=dict(data['arms'][arm_index]['state']), **self._user_feedback(data),
             controller_cmd_deg=vector(received,7) if received is not None else None,
             q_deg=vector(fb['fb_pos'],7), qd=vector(fb['fb_vel'],7),

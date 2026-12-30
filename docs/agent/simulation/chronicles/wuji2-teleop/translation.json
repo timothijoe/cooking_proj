@@ -1,0 +1,152 @@
+{
+  "body": {
+    "forward": {
+      "body_mm": [
+        20.0,
+        -0.0,
+        -0.0
+      ],
+      "min_height_above_plane_mm": 25.300815398879244
+    },
+    "back": {
+      "body_mm": [
+        -20.0,
+        0.0,
+        0.0
+      ],
+      "min_height_above_plane_mm": 25.300815398879244
+    },
+    "left": {
+      "body_mm": [
+        -0.0,
+        20.0,
+        0.0
+      ],
+      "min_height_above_plane_mm": 25.300815398879244
+    },
+    "right": {
+      "body_mm": [
+        0.0,
+        -20.0,
+        -0.0
+      ],
+      "min_height_above_plane_mm": 25.300815398879244
+    },
+    "up": {
+      "body_mm": [
+        0.0,
+        -0.0,
+        20.0
+      ],
+      "min_height_above_plane_mm": 25.300815398879557
+    },
+    "down": {
+      "body_mm": [
+        -0.0,
+        0.0,
+        -20.0
+      ],
+      "min_height_above_plane_mm": 5.300815398881902
+    }
+  },
+  "wrist": {
+    "forward": {
+      "body_mm": [
+        5.64921,
+        17.91846,
+        -6.85677
+      ],
+      "min_height_above_plane_mm": 18.44404246015585
+    },
+    "back": {
+      "body_mm": [
+        -5.64921,
+        -17.91846,
+        6.85677
+      ],
+      "min_height_above_plane_mm": 25.30081539887947
+    },
+    "left": {
+      "body_mm": [
+        -19.06324,
+        6.04838,
+        0.09996
+      ],
+      "min_height_above_plane_mm": 25.300815398879443
+    },
+    "right": {
+      "body_mm": [
+        19.06324,
+        -6.04838,
+        -0.09996
+      ],
+      "min_height_above_plane_mm": 25.200860092836585
+    },
+    "up": {
+      "body_mm": [
+        2.16317,
+        6.50738,
+        18.78762
+      ],
+      "min_height_above_plane_mm": 25.30081539887953
+    },
+    "down": {
+      "body_mm": [
+        -2.16317,
+        -6.50738,
+        -18.78762
+      ],
+      "min_height_above_plane_mm": 6.513195171623373
+    }
+  },
+  "horizontal": {
+    "forward": {
+      "body_mm": [
+        6.01368,
+        19.07448,
+        0.0
+      ],
+      "min_height_above_plane_mm": 25.30081539887913
+    },
+    "back": {
+      "body_mm": [
+        -6.01368,
+        -19.07448,
+        0.0
+      ],
+      "min_height_above_plane_mm": 25.300815398879216
+    },
+    "left": {
+      "body_mm": [
+        -19.07448,
+        6.01368,
+        0.0
+      ],
+      "min_height_above_plane_mm": 25.300815398879216
+    },
+    "right": {
+      "body_mm": [
+        19.07448,
+        -6.01368,
+        -0.0
+      ],
+      "min_height_above_plane_mm": 25.300815398879244
+    },
+    "up": {
+      "body_mm": [
+        0.0,
+        -0.0,
+        20.0
+      ],
+      "min_height_above_plane_mm": 25.300815398879557
+    },
+    "down": {
+      "body_mm": [
+        -0.0,
+        0.0,
+        -20.0
+      ],
+      "min_height_above_plane_mm": 5.300815398881902
+    }
+  }
+}

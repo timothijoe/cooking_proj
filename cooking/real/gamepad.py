@@ -140,6 +140,7 @@ def main():
               f'{math.degrees(mapping.rotation_rad_s)*2:g} °/s）。松开 RB 并回中后切档，断开手柄恢复 1×。')
         home_hint = '松开 RB 并回中后，A 本体 / B 法兰 / LB 右臂基座，切换后松键再按 RB；禁用回位'
     if gate:
+        print('倒手单步约 3.25 秒，手动平移低档 6 mm/s、高档 10 mm/s。')
         print('圆盖法向按法兰 +X，桌面法向按基座 +Y，未标定。回中先按住 RB 再持续按 R3；松开任一键停止。调平复核后仅平移，右摇杆 XY、十字键上下 Z，旋转禁用。')
     else:
         print('按住 RB 移动；'+home_hint+'；右摇杆 XY，十字键上下 Z，左摇杆 Rx/Ry，十字键左右 Rz。')
@@ -251,7 +252,7 @@ def main():
                     z_origin = z_reading
                 data = wire_action(original, args.output_convention)
                 if gate:
-                    data = gate.translation(data)
+                    data = gate.translation(data, boost=mode == 'human' and selector.speed == 1)
                 if args.z_step and pub is None and selector.tag:
                     selector.finished=selector.tag
             else:

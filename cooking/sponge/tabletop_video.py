@@ -26,7 +26,27 @@ ACCENTS = ("#69e5ce", "#ffc076", "#bca5ff")
 MUTED = "#a4bbca"
 
 
-def glove(folder):
+def apply_glove_mesh(root, assets):
+    """Use fitted cloth and rubber dots on a Wuji 2 right glove MJCF."""
+    skins = {s.get("name"): s for s in root.iter("skin")}
+    if not {"Wuji2_knit", "Wuji2_grip"} <= skins.keys():
+        raise ValueError("Expected the two Wuji 2 right glove skins")
+    files = {n: (assets / n).resolve() for n in ("knit.png", "Wuji2_knit.skn", "Wuji2_grip.skn")}
+    for path in files.values():
+        if not path.is_file():
+            raise FileNotFoundError(path)
+    asset = root.find("asset")
+    ET.SubElement(asset, "texture", name="wuji_weave", type="2d", file=str(files["knit.png"]))
+    ET.SubElement(asset, "material", name="wuji_textile", texture="wuji_weave",
+                  specular=".035", shininess=".15")
+    ET.SubElement(asset, "material", name="wuji_dots", rgba=".105 .12 .115 1",
+                  specular=".11", shininess=".35")
+    for name, mat in (("Wuji2_knit", "wuji_textile"), ("Wuji2_grip", "wuji_dots")):
+        skins[name].attrib.pop("rgba", None)
+        skins[name].attrib.update(file=str(files[name + ".skn"]), material=mat)
+
+
+def glove(folder, glove_assets=None):
     """Bind the original black glove to simulated body poses for playback."""
     payload = {}
     hand = NativeHand(True,payload)
@@ -39,6 +59,9 @@ def glove(folder):
             geom.set("rgba","0 0 0 0")
     deform = ET.SubElement(root,"deformable")
     for part in payload[prefix+"parts"]:
+        if glove_assets is not None and part in ("Wuji2_knit", "Wuji2_grip"):
+            ET.SubElement(deform, "skin", name=part, group="1")
+            continue
         p = prefix+part+"_"
         vertices = payload[p+"v"]
         weights = np.zeros((len(vertices),len(bones)),np.float32)
@@ -49,6 +72,8 @@ def glove(folder):
         tint = ".13 .15 .17 1" if part.startswith("Wuji") else (
             ".12 .13 .14 1" if part=="r_mount" else ".49 .52 .53 1")
         ET.SubElement(deform,"skin",name=part,file=path.name,rgba=tint,group="1")
+    if glove_assets is not None:
+        apply_glove_mesh(root, glove_assets)
     ET.indent(root)
     ET.ElementTree(root).write(folder/"display.xml")
     m = mj.MjModel.from_xml_path(str(folder/"display.xml"))
@@ -140,7 +165,7 @@ def montage(views,points,a,i):
     return plate
 
 
-def record(folder,out,preview=False):
+def record(folder,out,preview=False,glove_assets=None):
     a = dict(np.load(folder/"trajectory.npz"))
     assert json.loads((folder/"report.json").read_text())["passed"]
     a["normal"] = a["forces"].mean(axis=1)
@@ -148,7 +173,7 @@ def record(folder,out,preview=False):
     for forces in a["normal"].T:
         change = np.flatnonzero(np.diff(np.r_[False,forces>.05,False]))
         a["bands"].append(np.rint(change*521/len(forces)).astype(int).reshape(-1,2))
-    m = glove(folder)
+    m = glove(folder, glove_assets)
     d = mj.MjData(m)
     t = a["time"]
     idx = np.searchsorted(t,np.arange(0,t[-1],.5/FPS)).clip(0,len(t)-1)
@@ -195,5 +220,6 @@ if __name__=="__main__":
     cli.add_argument("folder",type=Path)
     cli.add_argument("out",type=Path)
     cli.add_argument("--preview",action="store_true")
+    cli.add_argument("--glove-assets", type=Path, help="Folder with fitted Wuji2 knit/grip skins and knit.png")
     args = cli.parse_args()
-    record(args.folder,args.out,args.preview)
+    record(args.folder,args.out,args.preview,args.glove_assets)

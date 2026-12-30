@@ -1,5 +1,9 @@
 # 双臂切割与工具装配 · 当前摘要
 
+2026-12-30 [Wuji 1 左手持刀参考角](evolution/mixed-hands.md#wuji-1-左手握刀参考角)来自 32 号九刀右手复跑与左手指尖拟合。切片阶段 861 个采样中五指均接触刀柄代理盒。起始 0.19 秒存在食指与刀身模型相交。刀与手掌固定，未验证自由握持。[回放、数据与复算](chronicles/2026-12-30-wuji1-left-knife.md)
+
+2026-12-30 [右手切菜保护套 E2](evolution/wuji2-guard.md)保留 R40、R60、R80。32 号右手映射回放的三次换指中，最小刀板间隙约 6.40 mm。第七刀提刀时三款重叠最深，R80 最小。切片指环与中指外罩、早期海绵护板与食指的相交仍待处理。尚未重算受力或加工。[三款数据、视频与恢复](chronicles/2026-12-30-wuji2-e2.md)
+
 [Isaac 左刀右扶](evolution/mixed-hands.md#左刀右扶)用原生左 Wuji1 握刀、右 Wuji2.2 三指倒手，双手绑定黑色手套。已完成九刀三次倒手的轨迹复现，未验证抓握力闭环。[换手记录](chronicles/2026-12-27-swapped.md)
 
 [Version 02 仿真包复验](../assets/chronicles/2026-12-28-bundles.md)与[原机复验](chronicles/2026-12-27-mujoco.md)通过 43 号指定样本与豆腐 V4 三刀。见[九刀验收条件](evolution/guard-guided.md#新机九刀验收)和[12 月 27 日录像说明](../replay/evolution/display.md#新机录像)。

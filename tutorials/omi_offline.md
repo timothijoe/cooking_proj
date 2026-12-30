@@ -1,5 +1,27 @@
 # 真机与遥操作 · 右臂与灵巧手的离线复验
 
+## OMI V3 与海绵接触
+
+[迁移记录、起姿参数和限制](../docs/agent/assets/chronicles/omi-import-2026-12-29.md) · [实时对照](../local/research/experiments/omi_v3_sponge_01/wuji2_sponge.mp4) · [十轮加速](../local/research/experiments/omi_v3_sponge_01/wuji2_ten_rounds.mp4)
+
+在工程根目录，使用带 MuJoCo 3.15.0 的海绵环境。需要 750 和 Wuji 2 右手资产、V1 海绵、V2 的 workspace_snapshot.json 和 wuji_right_v1/pose.json。渲染使用 Pillow、Noto Sans CJK 和 ffmpeg。下面的入口只使用本地数据。每次选一个新目录，防止覆盖上次结果。
+
+```bash
+out=local/research/experiments/omi_v3_repeat_01
+py=local/runtime/sponge_v1/bin/python
+export OPENBLAS_NUM_THREADS=1 MUJOCO_GL=egl
+"$py" -m cooking.sponge.omi_cycle "$out/air" --air --rounds 1
+"$py" -m cooking.sponge.omi_cycle "$out/raw"
+"$py" -m cooking.sponge.omi_cycle "$out/level" --prepared
+"$py" -m cooking.sponge.omi_video "$out"
+"$py" -m cooking.sponge.omi_cycle "$out/long" --prepared --rounds 10
+"$py" -m cooking.sponge.omi_video "$out" --long
+```
+
+每个工况保存 model.xml、trajectory.npz 和 report.json。主视频比较两轮 A 和 B，第二个视频以四倍速回放 B 的十轮。时间零点在模拟接近和静置之后。每轮累计移动 5 mm，轨迹不会因为支撑不足自动停止。看 steps 中的 support_min_N、moving_clear_max_N、end_load_N 和整体 max_drift_mm，不能按完成帧数判断成功。`--prepared` 是离线假设手型，不写入真实控制链。
+
+接收端与发送端按 2.35 秒主行程配套。接收端有限位移函数现在放在同包 wrist_step.py 内。ROS 源码换版后可用下文的编译命令，离线回放无需运行 ROS。旧 V2 复验会单独恢复旧安装方向。
+
 ## OMI V2 离线对照
 
 在项目根使用配套的仿真和遥操作资产。旧包缺少两份基准时，从 V2 源快照按 [targets 映射](../manifests/omi_v2.json)补齐。五份 J 日志可选，只有两份含机械臂轨迹。确认输出的 frames 为 6998 才覆盖本次全部历史反馈。
@@ -11,7 +33,7 @@ bash tools/real/wuji_pair.sh distance A
 .venv/bin/python -m cooking.sim2real.omi_v2
 .venv/bin/python -m pytest -q tests/real tests/test_omi_snapshot.py tests/test_local_bundle.py tests/test_asset_versions.py
 .venv/bin/python -m pytest -q tests/test_sponge*.py tests/test_m6lite750.py
-python3 tools/omi_snapshot.py diff omi_v2
+python3 tools/omi_snapshot.py diff omi_v3
 ```
 
 最后一条需要原上游和外部手模目录。Archived pose rejected 是存档起姿触发无名指限值的预期结果。Offline test fixture 使用另一组姿态，仅供离线比较。详见[实测和模拟的区别](../docs/agent/assets/chronicles/omi-import-2026-12-28.md)。

@@ -1,0 +1,125 @@
+{
+  "id": "flat_hover_01",
+  "name_zh": "平掌悬停 01",
+  "schema": "right_standard_pose_v1",
+  "role": "right_hand_standard_reference",
+  "source": "measured_static_feedback",
+  "capture_local": "2026-12-30T16:55:15.083+08:00",
+  "arm_host_ns": 1798620915079218397,
+  "robot": "M6Lite750",
+  "arm": "B",
+  "frame": "sdk_base",
+  "pose_unit": "mm",
+  "tcp": "flange",
+  "tcp_pose": [
+    [
+      0.005330038873862084,
+      0.9537110298552188,
+      0.30067733885566317,
+      408.14461636180306
+    ],
+    [
+      0.9999855016669957,
+      -0.005313781873885749,
+      -0.0008718620608101803,
+      -251.47490865150604
+    ],
+    [
+      0.0007662293549722484,
+      0.30067762660771663,
+      -0.9537255253043108,
+      64.12850377237909
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "axis_up_sdk_base": [
+    0,
+    1,
+    0
+  ],
+  "height_offset_mm": 0.0,
+  "height_rule": "Add offset_mm * axis_up_sdk_base to the translation only. Keep orientation and hand q_rad fixed. Arm q_deg is for zero offset only.",
+  "tilt_deg": 0.308529851586478,
+  "arm_joint_names": [
+    "right_joint1",
+    "right_joint2",
+    "right_joint3",
+    "right_joint4",
+    "right_joint5",
+    "right_joint6",
+    "right_joint7"
+  ],
+  "q_deg": [
+    -42.831272125,
+    -54.779651642,
+    15.614339828,
+    -102.190910339,
+    54.706291199,
+    -3.276457787,
+    9.344352722
+  ],
+  "right_hand": {
+    "model": "WUJI Hand 2",
+    "side": "right",
+    "firmware": "v3.0.0",
+    "order": "SDK nid_to_joint_index 0..19",
+    "joint_names": [
+      "r_thumb_cmc_flex",
+      "r_thumb_cmc_abd",
+      "r_thumb_mcp",
+      "r_thumb_ip",
+      "r_index_finger_mcp_flex",
+      "r_index_finger_mcp_abd",
+      "r_index_finger_pip",
+      "r_index_finger_dip",
+      "r_middle_finger_mcp_flex",
+      "r_middle_finger_mcp_abd",
+      "r_middle_finger_pip",
+      "r_middle_finger_dip",
+      "r_ring_finger_mcp_flex",
+      "r_ring_finger_mcp_abd",
+      "r_ring_finger_pip",
+      "r_ring_finger_dip",
+      "r_pinky_mcp_flex",
+      "r_pinky_mcp_abd",
+      "r_pinky_pip",
+      "r_pinky_dip"
+    ],
+    "q_rad": [
+      0.23352301120758057,
+      0.07454359531402588,
+      0.01632821559906006,
+      1.1128300428390503,
+      0.28541481494903564,
+      0.2301897406578064,
+      0.81098473072052,
+      0.3675547242164612,
+      0.48449599742889404,
+      0.14870399236679077,
+      0.6325095891952515,
+      0.40277743339538574,
+      0.3777090311050415,
+      0.1297283172607422,
+      0.5542780160903931,
+      0.3953603506088257,
+      0.3418610095977783,
+      0.15967953205108643,
+      0.6240034103393555,
+      0.10481500625610352
+    ],
+    "sample_count": 151,
+    "window_ms": [
+      -100,
+      100
+    ],
+    "aggregation": "median per joint around arm_host_ns",
+    "max_span_deg": 0.001509471806572818
+  },
+  "notes": "Reference only. +Y up is an installation assumption. Not an enabled motion target. Retains the measured residual tilt.",
+  "raw_capture": "local/research/experiments/flat_hover_01/capture"
+}

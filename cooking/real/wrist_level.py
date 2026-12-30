@@ -4,6 +4,45 @@ import json
 import time
 import numpy as np
 
+MAX_TILT_DEG = 15.
+TOLERANCE_DEG = .25
+TIMEOUT_S = 40.
+START_DELAY_S = .35
+DEFAULT_DRIFT_MM = 1.
+CONTINUOUS_DRIFT_MM = 4.
+CONTINUOUS_DOWN_MM = 4.
+DROP_WINDOW_S = .6
+RAPID_DROP_MM = 1.
+
+
+def drift_reason(delta, *, continuous=False):
+    """Measured flange displacement from this hold's origin in SDK base mm."""
+    delta = np.asarray(delta, float)
+    if delta.shape != (3,) or not np.isfinite(delta).all():
+        return '法兰中心位移无效'
+    # Report the downward violation explicitly even if a jump crosses both limits.
+    if continuous and -delta[1] >= CONTINUOUS_DOWN_MM:
+        return f'法兰中心沿基座 −Y 下降 {-delta[1]:.3f} mm，限值 {CONTINUOUS_DOWN_MM:g} mm'
+    limit = CONTINUOUS_DRIFT_MM if continuous else DEFAULT_DRIFT_MM
+    distance = np.linalg.norm(delta)
+    if distance >= limit:
+        return f'法兰中心漂移 {distance:.3f} mm，限值 {limit:g} mm'
+    return None
+
+
+def step_degrees(angle):
+    """Nominal correction for a single 10 Hz update."""
+    return min(.05, angle * .06)
+
+
+def level_blocker(angle, upward):
+    if not upward:
+        return '法兰 +X 未朝上，停止调平。请核对安装朝向和基座坐标。'
+    if not 0 <= angle <= MAX_TILT_DEG:
+        return (f'当前倾角 {angle:.3f}° 超出 {MAX_TILT_DEG:g}° 调平范围。'
+                '请松开 RB 和 R3，先检查起姿。')
+    return None
+
 
 def unit(v):
     v = np.asarray(v, float)
@@ -113,6 +152,9 @@ if __name__ == '__main__':
     normal = args.normal or [0,1,0]
     angle,target = level(data,normal)
     print(f'方案 A，假定圆盖法向沿法兰 X，平面倾角 {angle:.3f}°')
+    if args.normal is None:
+        reason = level_blocker(angle, data['tcp_pose'][1][0] > 0)
+        print('原手柄程序将拒绝调平。'+reason if reason else '倾角在程序范围内，仅检查了方向和角度。')
     print('保持法兰中心的几何目标',target.round(5),sep='\n')
     peak,drift,_ = screen(data,target)
     print(f'局部模型采样点最大关节变化 {peak:.3f}°，中心最大偏移 {drift:.6f} mm')

@@ -35,6 +35,11 @@ COMPACT_APPROACH_M = 0.0015  # clearance for the tilted index pad before load se
 COMPACT_XY = np.array([[-0.017, 0.002], [0.003, 0.013]])
 
 
+# Upright: translate the wrist only. Keep the original palm axes and fixed g72 mount.
+UPRIGHT_SHIFT_MM = np.array([-4., 16., 3.])
+UPRIGHT_XY = np.array([[-0.016, -0.002], [0.004, 0.013]])
+
+
 def ease(u):
     x = np.clip(u, 0.0, 1.0)
     return x**3 * (10 - 15 * x + 6 * x * x)
@@ -74,6 +79,7 @@ class Alternating:
         self.age = self.stable = 0
         self.follow = 0.0
 
+    landing_reserve = 0.00060
     tail = 0.0006  # slow retreat in m per 180 ticks, also applied during settling
 
     def guide(self, u):
@@ -82,7 +88,7 @@ class Alternating:
         pair = self.step % 2
         self.rise = 0.0032 if pair else 0.0012
         goal = self.stride * (self.step // 2) + (self.stride if pair else 0.00335)
-        settling = 0.00060 if pair else 0.0
+        settling = self.landing_reserve if pair else 0.0
         # Allow 45 more ticks (0.25 swing) for re-establishing three contacts.
         span = goal - self.start_retreat - 1.25 * self.tail - settling
         self.retreat = (
@@ -160,10 +166,12 @@ def contact_loads(m, d, pads):
 
 def run(
     out, height_offset=0.0, *, profile="coupled", guard=False, legacy_guard=False,
-    lift_mm=None, scene_xml=None, compact=False,
+    lift_mm=None, scene_xml=None, compact=False, upright=False,
 ):
-    if compact and (profile != "endpoint" or not guard or legacy_guard):
-        raise ValueError("Compact stance requires --profile endpoint --guard")
+    if compact and upright:
+        raise ValueError("Choose one wrist posture")
+    if (compact or upright) and (profile != "endpoint" or not guard or legacy_guard):
+        raise ValueError("Close index stances require --profile endpoint --guard")
     if not np.isfinite(height_offset) or abs(height_offset) > 0.003:
         raise ValueError("Initial height offset must be within ±3 mm")
     out.mkdir(parents=True, exist_ok=False)
@@ -179,16 +187,22 @@ def run(
     (out / "model.xml").write_text(xml)
     m = mj.MjModel.from_xml_string(xml)
     palm = axes(COMPACT_ROT_DEG) @ PALM if compact else PALM
-    origin = START + COMPACT_SHIFT_MM * 0.001 if compact else START
+    shift = UPRIGHT_SHIFT_MM if upright else COMPACT_SHIFT_MM
+    origin = START + shift * 0.001 if compact or upright else START
     p, d = Planner(m, palm=palm), mj.MjData(m)
     a = Alternating(height_offset, profile=profile, lift_mm=lift_mm, origin=origin)
-    if compact:
+    if collision_enabled:
+        a.points[:2, :2] = GUARD_LAND_XY
+    if compact or upright:
+        a.points[:2, :2] = UPRIGHT_XY if upright else COMPACT_XY
         a.points[:, 2] += COMPACT_APPROACH_M
         # Bias the redundant index IK solution, then solve all three fingertip targets.
         p.scratch.qpos[13:15] += np.deg2rad([-16, 16])
-        p.home[16] -= np.deg2rad(14)  # raise pinky clear of foam with the tilted wrist
-    if collision_enabled:
-        a.points[:2, :2] = COMPACT_XY if compact else GUARD_LAND_XY
+        if upright:
+            # Preserve rearward motion as the middle pad takes load again.
+            a.landing_reserve = 0.00072
+            p.scratch.qpos[17:19] += np.deg2rad([5, -5])  # middle PIP and DIP seed only
+        p.home[16] -= np.deg2rad(8 if upright else 14)  # keep the pinky above the foam
     initial_xy = a.points[:, :2].copy()
     guide = EndpointIK(p) if a.guided else None
     middle = d.body(BODY)
@@ -252,6 +266,7 @@ def run(
                 "qpos": d.qpos.copy(),
                 "ctrl": d.ctrl.copy(),
                 "wrist": wrist.xpos.copy(),
+                "palm_rotation": wrist.xmat.reshape(3, 3).copy(),
                 "tips": d.xpos[p.tips],
                 "loads": loads.copy(),
                 "forces": forces,
@@ -281,12 +296,17 @@ def run(
             guard_geometry="Guard/g72",
             initial_target_xy_mm=(1000 * initial_xy).tolist(),
         )
-    if compact:
+    if compact or upright:
+        actual = data["palm_rotation"]
+        cos_angle = (np.einsum("tij,ij->t", actual, PALM) - 1) / 2
         report.update(
-            compact=True,
+            compact=compact,
+            upright=upright,
+            palm_tilt_peak_deg=float(np.degrees(np.arcsin(np.abs(actual[:, 2, 0]).max()))),
+            palm_deviation_peak_deg=float(np.degrees(np.arccos(np.clip(cos_angle.min(), -1, 1)))),
             approach_clearance_mm=COMPACT_APPROACH_M * 1000,
-            wrist_shift_mm=COMPACT_SHIFT_MM.tolist(),
-            wrist_rotation_xyz_deg=COMPACT_ROT_DEG,
+            wrist_shift_mm=shift.tolist(),
+            wrist_rotation_xyz_deg=(0, 0, 0) if upright else COMPACT_ROT_DEG,
         )
     if collision_enabled:
         start = np.argmax(data["phase"] == "move") - 1
@@ -407,7 +427,9 @@ if __name__ == "__main__":
         metavar=("INDEX", "MIDDLE", "RING"),
         help="Independent tip lifts. The original >5 mm acceptance rule stays active.",
     )
-    cli.add_argument("--compact", action="store_true", help="Close index stance for --guard --profile endpoint")
+    posture = cli.add_mutually_exclusive_group()
+    posture.add_argument("--upright", action="store_true", help="Level palm and close index for --guard --profile endpoint")
+    posture.add_argument("--compact", action="store_true", help="Previous tilted palm for --guard --profile endpoint")
     modes = cli.add_mutually_exclusive_group()
     modes.add_argument(
         "--legacy-guard", action="store_true", help="Original shield, no shield-finger response"
@@ -425,5 +447,6 @@ if __name__ == "__main__":
         guard=args.guard,
         legacy_guard=args.legacy_guard,
         compact=args.compact,
+        upright=args.upright,
         lift_mm=args.lift_mm,
     )

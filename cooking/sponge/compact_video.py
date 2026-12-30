@@ -32,6 +32,16 @@ class Run:
             self.cuts = np.array(cuts + [len(step) - 1]) - cuts[0]
             sl = slice(cuts[0], None)
             v.q = f["qpos"][sl]
+            if "palm_rotation" in f:
+                roll_sin = f["palm_rotation"][sl, 2, 0]
+            else:
+                # Older runs only logged qpos. Reconstruct the same mount axis by FK.
+                roll_sin = np.empty(len(v.q))
+                for i, q in enumerate(v.q):
+                    v.d.qpos[:] = q
+                    mj.mj_kinematics(v.m, v.d)
+                    roll_sin[i] = v.d.body("r_mount").xmat[6]
+            self.tilt = np.degrees(np.arcsin(np.abs(roll_sin)))
             self.tips = f["tips"][sl] * 1000
             self.xyz = f["guard_end_xyz"][sl] * 1000
             self.abd = np.abs(np.degrees(v.q[:, 12]))
@@ -44,7 +54,7 @@ class Run:
                 for start, end in zip(cuts[::2], [cuts[2], len(step)-1])
             ]
         self.summary = dict(
-            x_span_mm=self.dx[0], abduction_peak_deg=self.abd.max(),
+            tilt_peak_deg=self.tilt.max(), x_span_mm=self.dx[0], abduction_peak_deg=self.abd.max(),
             tip_distance_mm=np.linalg.norm(self.tips[0, 1] - self.tips[0, 0]),
             index_gap_mm=v.info["index_min_gap_mm"], A_retreat_mm=self.travel[-1],
             A_reverse_mm=v.info["endpoint"]["max_reverse_mm"], A_lift_by_round_mm=self.zpeak,
@@ -104,13 +114,13 @@ def chart(d, x, title, runs, indices, field, top):
         d.ellipse((x0-6, y0-6, x0+6, y0+6), fill=r.color, outline=BASE, width=1)
 
 
-def side_by_side(runs, out):
+def side_by_side(runs, out, titles, keys):
     """Common world frame. Do not subtract the two different starting positions."""
     im = Image.new("RGB", (1600, 1100), BASE)
     d = ImageDraw.Draw(im)
     label(d, (30, 40), "护具 A 点   /   固定侧视", 30, bold=True)
     label(d, (1570, 40), "换位前姿态    ·    两轮实际轨迹    ·    向右为后退", 22, MUTED, anchor="rm")
-    for x, r, title, key in zip([28, 812], runs, ["原姿态", "收拢后"], ["baseline", "compact"]):
+    for x, r, title, key in zip([28, 812], runs, titles, keys):
         d.rectangle((x, 81, x+759, 680), fill=PANEL)
         label(d, (x+17, 110), title, 23, r.color, True)
         label(d, (x+740, 110), f"食指末节屈曲   {np.degrees(r.view.q[0,14]):.1f}°", 21, anchor="rm")
@@ -132,13 +142,13 @@ def side_by_side(runs, out):
         im.paste(img.crop((0, 47, 832, 625)).resize((760, 528), Image.Resampling.LANCZOS), (x, 141))
         np.savetxt(
             out / (key + ".csv"),
-            np.c_[np.arange(len(r.dx)) * 0.005, r.dx, r.abd, np.degrees(v.q[:,14]), r.xyz, r.travel],
+            np.c_[np.arange(len(r.dx)) * 0.005, r.dx, r.abd, np.degrees(v.q[:,14]), r.xyz, r.travel, r.tilt],
             delimiter=",", comments="", fmt="%.8f",
-            header="time_s,tip_span_x_mm,abs_mcp_abd_deg,dip_deg,A_x_mm,A_y_mm,A_z_mm,retreat_mm",
+            header="time_s,tip_span_x_mm,abs_mcp_abd_deg,dip_deg,A_x_mm,A_y_mm,A_z_mm,retreat_mm,palm_tilt_deg",
         )
     label(d, (30, 720), "世界坐标  (mm)", 22, bold=True)
     delta = runs[1].xyz[0] - runs[0].xyz[0]
-    label(d, (1570, 720), f"收拢后起点    ΔY {delta[1]:+.2f} mm      ΔZ {delta[2]:+.2f} mm", 21, anchor="rm")
+    label(d, (1570, 720), f"{titles[1]}起点    ΔY {delta[1]:+.2f} mm      ΔZ {delta[2]:+.2f} mm", 21, anchor="rm")
     for y in range(40, 7, -4):
         u = 99 + (40-y)*44
         d.line((u, 768, u, 1018), RULE)
@@ -170,7 +180,10 @@ def compare(old, new, out, still):
         if a.view.info["target_lift_mm"] != b.view.info["target_lift_mm"]:
             raise ValueError("Match fingertip lifts before comparing posture")
         tips = " / ".join(f"{x:g}" for x in b.view.info["target_lift_mm"])
-        info = {"baseline": a.summary, "compact": b.summary}
+        upright = b.view.info.get("upright", False)
+        titles = ["侧倾版" if a.view.info.get("compact") else "原姿态", "正姿版" if upright else "收拢后"]
+        keys = ("baseline", "upright" if upright else "compact")
+        info = {key: r.summary for key, r in zip(keys, runs)}
         (out / "summary.json").write_text(json.dumps(info, indent=2) + "\n")
 
         def draw(i):
@@ -178,22 +191,27 @@ def compare(old, new, out, still):
             step = min(3, int(np.searchsorted(b.cuts, i, side="right")) - 1)
             im = Image.new("RGB", SIZE, BASE)
             d = ImageDraw.Draw(im)
-            label(d, (30, 39), "食指收拢对比", 32, bold=True)
+            label(d, (30, 39), "手掌正姿对比" if upright else "食指收拢对比", 32, bold=True)
             label(d, (277, 41), f"同一护具   /   同一机位   /   指尖目标 {tips} mm", 21, MUTED)
             group = "食指后退" if step % 2 == 0 else "中指和无名指后退"
             label(d, (1570, 40), f"第 {step//2+1} 轮    ·    {group}", 24, anchor="rm")
-            for x, r, k, title in zip([28, 812], runs, indices, ["原姿态", "收拢后"]):
+            for x, r, k, title in zip([28, 812], runs, indices, titles):
                 d.rectangle((x, 81, x+759, 713), fill=PANEL)
                 label(d, (x+19, 108), title, 24, r.color, True)
+                if upright:
+                    label(d, (x+174, 108), f"掌部侧倾   {r.tilt[k]:.3f}°", 21, r.color)
                 label(d, (x+742, 108), f"食指外展角绝对值   {r.abd[k]:.1f}°", 21, anchor="rm")
                 im.paste(r.draw(k), (x, 136))
                 label(d, (x+18, 686), f"食指与护具最小间隙   {r.summary['index_gap_mm']:.2f} mm", 20)
                 label(d, (x+742, 686), f"A 点回摆   {r.summary['A_reverse_mm']:.3f} mm", 20, GOLD, anchor="rm")
-            chart(d, 30, "食指外展角绝对值  (°)", runs, indices, "abd", 36)
+            if upright:
+                chart(d, 30, "手掌侧倾角  (°)", runs, indices, "tilt", 18)
+            else:
+                chart(d, 30, "食指外展角绝对值  (°)", runs, indices, "abd", 36)
             chart(d, 814, "A 点累计后退  (mm)", runs, indices, "travel", 18)
             return im
 
-        side_by_side(runs, out)
+        side_by_side(runs, out, titles, keys)
         draw(0).save(out / "compare.png")
         draw(90).save(out / "swing.png")
         if not still:

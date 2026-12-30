@@ -26,3 +26,4 @@
 
 - [OMI V2 腕指交替倒手增量迁移](omi-import-2026-12-28.md)
 - [分层备份与空目录复验](essential-backup-2026-12-28.md)
+- [OMI V3 迁移与海绵接触验证](omi-import-2026-12-29.md)

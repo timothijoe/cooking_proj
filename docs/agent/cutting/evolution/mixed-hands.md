@@ -1,5 +1,23 @@
 # 750 混合双手、虎口与双肘
 
+## Wuji 1 左手握刀参考角
+
+要在仿真里看一组完整握姿，先用[姿态 JSON](../chronicles/wuji1-left-32/Wuji1-left-pose.json) 的 `representative_frame_rad`，对应[第五刀下刀的 14.95 秒](../../../../local/research/experiments/wuji2_left_knife_32/preview-14.95.png)。下表汇总 32 号左手拟合回放中下刀、切开、提刀共 861 个采样，每个关节单独取中位数，单位为度。各列按左手 URDF 的 `joint1` 至 `joint4` 排列。
+
+| 手指 | J1 | J2 | J3 | J4 |
+|---|---:|---:|---:|---:|
+| 拇指 | 39.4 | 33.1 | 21.7 | 12.9 |
+| 食指 | 34.5 | 16.7 | 81.2 | 61.5 |
+| 中指 | 57.2 | 14.7 | 76.6 | 58.9 |
+| 无名指 | 59.8 | 8.9 | 81.2 | 58.4 |
+| 小指 | 65.8 | 7.0 | 79.1 | 82.0 |
+
+**左右手转换**　指序从 `left_finger1`（拇指）到 `left_finger5`（小指）。用右手姿态作初值时，食指至小指的 J2 反号，拇指及其余关节保留原符号，再按原生左手运动链拟合指尖。表内已经完成转换，无需再次反号。这组约定只核对过本项目的 Wuji 1 模型。
+
+**使用范围**　表内是关节位置，不能直接作为真机伺服目标。原右手控制器给食指 J1 的目标是 51°，切片时右手该关节位置中位数约 34.54°。刀具固定在掌上，五指接触刀柄代理盒仍无法证明自由握持稳定。起始 0.19 秒有食指与刀身模型相交。
+
+[原始数据与复算方法](../chronicles/2026-12-30-wuji1-left-knife.md) · [20 轴角度、弧度与范围](../chronicles/wuji1-left-32/Wuji1-left-joints.csv) · [左手回放](../../../../local/research/experiments/wuji2_left_knife_32/Wuji1-left-knife.mp4)
+
 ## 左刀右扶
 
 Isaac 九刀场景使用两只各 20 轴的原生手。表中 URDF 相对 `local/essential/core/robots/m6lite750/`，黑色手套相对 `local/essential/core/hands/wuji_four_hands/models/`。

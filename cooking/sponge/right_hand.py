@@ -7,19 +7,20 @@ import mujoco as mj
 import numpy as np
 
 from ..cutting.setup750 import KIT, RIGHT_HOME, arm, axes, glove_urdf, quat
+from ..real.wuji_mount import LEGACY_MOUNT
 from ..real.resources import MODEL, POSE
 from ..robot import Chain, Robot
 from ..scene import FINGERS, _source
 from . import ASSETS
 from .dynamics import foam_element
 
-MOUNT = axes([180, 0, 0])
+MOUNT = LEGACY_MOUNT  # Preserve the original sponge benchmark by default.
 PALM = np.array([[-1.0, 0, 0], [0, 0, -1], [0, -1, 0]])
 START = np.array([0.014, -0.158, 0.080])
 COLORS = (".04 .74 .66 1", ".98 .54 .12 1", ".58 .42 .96 1")
 
 
-def scene():
+def scene(*, flange_from_hand=MOUNT):
     root = ET.parse(ASSETS / "sponge.xml").getroot()
     ET.SubElement(root, "compiler", angle="radian")
     ET.SubElement(root, "asset")
@@ -45,7 +46,7 @@ def scene():
             mesh.attrib.setdefault("content_type", "model/stl")
     root.find("asset").extend(hand.find("asset"))
     mount = hand.find("worldbody/body")
-    mount.set("quat", quat(MOUNT))
+    mount.set("quat", quat(flange_from_hand))
     tcp.append(mount)
     for joint in mount.iter("joint"):
         joint.set("armature", ".0002")
@@ -78,6 +79,8 @@ class Planner(Robot):
     def __init__(self, m, *, palm=PALM):
         self.m = m
         self.palm = palm.copy()
+        self.mount = np.empty((3, 3))
+        mj.mju_quat2Mat(self.mount.ravel(), m.body("r_mount").quat)
         # IK and the recorded hand pose both assume this URDF joint order.
         joints = [f"right_joint{i}" for i in range(1, 8)]
         joints += [f"r_thumb_{j}" for j in ("cmc_flex", "cmc_abd", "mcp", "ip")]
@@ -96,7 +99,7 @@ class Planner(Robot):
 
     def solve(self, wrist, targets, follow=0.0):
         m, s = self.m, self.scratch
-        self.seed = self.ik(wrist, self.palm @ MOUNT.T, self.seed, "right")
+        self.seed = self.ik(wrist, self.palm @ self.mount.T, self.seed, "right")
         s.qpos[7:11] = self.home[:4] + follow * np.array([0, 0, -0.035, 0.05])
         s.qpos[23:27] = self.home[16:] + follow * np.array([-0.06, 0, 0.045, 0.065])
         jac = np.empty((3, m.nv))

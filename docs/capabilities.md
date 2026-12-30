@@ -4,7 +4,10 @@
 
 | 任务 | 模块和选项 | 证据 | 限制与详情 |
 |---|---|---|---|
+| Wuji 2 右手遥操作仿真 | [平移与定点旋转](agent/simulation/evolution/wuji2-teleop.md) | [三组运动学对照与复算](agent/simulation/chronicles/2026-12-30-wuji2-teleop.md) | 合成手柄输入，未验证接触或实机 |
 | 海绵压缩与回弹 | `cooking.sponge` | 两种载荷、两档步长，四份轨迹一致 | [首项 Sim2Real 任务](agent/simulation/evolution/sponge.md)，待实物标定 |
+| M6Lite750 与 Wuji 2 静态 Real2Sim | [27 关节基准与四路图像](agent/simulation/chronicles/2026-12-30-wuji2-review.md) | [同姿态跨视角复核](agent/simulation/chronicles/2026-12-29-wuji2-pixel.md)和[整臂对照](agent/simulation/chronicles/2026-12-30-wuji2-arm-feedback.md) | 其他手势、基座标定、动态接触待验证 |
+| Wuji 2 右手倒手 | `cooking.sponge.omi_cycle` | 悬空抬升约 8 mm，完成两轮对照与十轮失效观察 | [接触支撑与行程边界未通过](agent/simulation/chronicles/2026-12-29-wuji2-handoff.md) |
 | 真机与遥操作 | `cooking.real`、`ros2/arm_delta_cmd` | 手柄控制逻辑测试、11 段灵巧手腕指协同记录回放 | [离线复验](../tutorials/omi_offline.md)，未验证真机带刀切割 |
 | 单手扶持、退腕、移指 | `cooking` | 测试、无窗口、Viewer 开窗 | [平底土豆，三种高度](agent/simulation/evolution/regrasp.md) |
 | 无特权接触输入倒手 | `cooking.proprio_regrasp` | 八组闭环运行、真实载荷独立验收、评估通道篡改复核 | [39 号](design/proprioceptive-regrasp.md)，监督学习负载代理，未重训整套切菜 PPO |

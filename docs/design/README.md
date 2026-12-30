@@ -3,6 +3,7 @@
 ## 开发计划
 
 - [从真实观测到多场景切菜验证（讨论稿）](real2worlds2real-plan.md)
+- [Real2Worlds2Real 复用评估与三项离线试验](real2worlds2real-review.md)
 
 - [文档职责与维护](documentation-system.md)
 - [系统架构与证据边界](architecture.md)

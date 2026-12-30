@@ -1,5 +1,7 @@
 # 基线与证据
 
+[Wuji 2 右手遥操作离线复核](agent/simulation/chronicles/2026-12-30-wuji2-teleop.md)覆盖 18 条平移、6 条旋转中心对照和 10 条固定指尖换轴轨迹。限悬空运动学。
+
 [海绵 V1 数值回归](agent/simulation/chronicles/2026-12-28-sponge.md)覆盖整面均压与球头局部接触。实测校准和真机联动仍未验收。
 
 [Version 02 本机复验](agent/assets/chronicles/2026-12-28-restore.md)记录双仿真与腕指回放。[空目录复验](agent/assets/chronicles/2026-12-28-bundles.md)核对主包独立运行与四包合并。[TJ 资产对照](agent/assets/chronicles/2026-12-28-essential-diff.md)按相对路径和 SHA-256 检查原始文件、新增模型与重复内容。

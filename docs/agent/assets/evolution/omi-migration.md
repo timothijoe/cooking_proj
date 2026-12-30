@@ -1,6 +1,8 @@
 # 真机与遥操作 · 来源快照与增量迁移
 
-当前基准为 [OMI V2](../../../../manifests/omi_v2.json)。[迁移记录和复验](../chronicles/omi-import-2026-12-28.md)包含未提交代码、分支、源包哈希、数据覆盖和限制。
+当前基准为 [OMI V3](../../../../manifests/omi_v3.json)。[合并记录、视频和验收](../chronicles/omi-import-2026-12-29.md)覆盖真实安装矩阵、腕指同步、测试和海绵接触。接收端 ZStep 拆至 wrist_step.py，安装参数拆至 cooking/real/wuji_mount.py。后续同步时这两处也要一起比对。
+
+历史基准为 [OMI V2](../../../../manifests/omi_v2.json)。[迁移记录和复验](../chronicles/omi-import-2026-12-28.md)包含未提交代码、分支、源包哈希、数据覆盖和限制。
 
 ## V2 的目录与边界
 
@@ -60,9 +62,9 @@
 
 ## 下次迁移
 
-1. 在切菜项目根执行 `python3 tools/omi_snapshot.py diff omi_v2`。只读输出当前 HEAD、前后 Git 状态及逐文件差异。可用 `--source` 和 `--hand` 指定移动后的仓库和外部手模根目录。缺资源时先确认挂载，不能据此删除本地文件。
+1. 在切菜项目根执行 `python3 tools/omi_snapshot.py diff omi_v3`。只读输出当前 HEAD、前后 Git 状态及逐文件差异。可用 `--source` 和 `--hand` 指定移动后的仓库和外部手模根目录。缺资源时先确认挂载，不能据此删除本地文件。
 2. 查看 added、modified、deleted。unchanged 且 local_changed 为真表示只有我们改过。adapted 表示上次迁入时两边内容已经不同。源端变化且任一标记为真时，取上次源包、最新源文件和我们当前文件逐项合并，保留本地路径、默认离线保护、版本选择与测试。新增文件需要审查目标，删除不自动同步。
-3. 在同学暂停改动时另存待审副本，例如 `python3 tools/omi_snapshot.py capture omi_v3_review`。工具检查两次源状态，变化时停止，同名目录拒绝覆盖。保留旧基准。无需切分支、提交或清理同学的工作树。
-4. 适配完成后复核同学的文件仍与待审版本一致，按[离线教程](../../../../tutorials/omi_offline.md)回归并更新资产清单。再执行 `python3 tools/omi_snapshot.py capture omi_v3`，将新目录的 index.json 同步到 `manifests/omi_v3.json`，保存配套切菜源码、测试结果并追加编年记录。下一轮从 `diff omi_v3` 开始。若上游已继续变动，只登记实际合并的版本。
+3. 在同学暂停改动时另存待审副本，例如 `python3 tools/omi_snapshot.py capture omi_v4_review`。工具检查两次源状态，变化时停止，同名目录拒绝覆盖。保留旧基准。无需切分支、提交或清理同学的工作树。
+4. 适配完成后复核同学的文件仍与待审版本一致，按[离线教程](../../../../tutorials/omi_offline.md)回归并更新资产清单。再执行 `python3 tools/omi_snapshot.py capture omi_v4`，将新目录的 index.json 同步到 `manifests/omi_v4.json`，保存配套切菜源码、测试结果并追加编年记录。下一轮从 `diff omi_v4` 开始。若上游已继续变动，只登记实际合并的版本。
 
 [首次迁移记录](../chronicles/omi-import-2026-12-27.md) · [只读对照工具](../../../../tools/omi_snapshot.py)

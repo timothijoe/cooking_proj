@@ -4,6 +4,10 @@ import math
 import os
 
 
+class ReceiverUnavailable(ValueError):
+    """The parameter service was not discovered before the deadline."""
+
+
 def discovery_environment():
     """Report only ROS discovery settings, never the full process environment."""
     defaults = dict(ROS_DOMAIN_ID='0 (default)', ROS_LOCALHOST_ONLY='unset',
@@ -70,8 +74,9 @@ def inspect_receiver(requested='auto', timeout=5., *, require_manual_receipts=Fa
             node = rclpy.create_node('omi_policy_receiver_preflight', enable_rosout=False)
         client = node.create_client(GetParameters, '/delta_ctrl_node/get_parameters')
         if not client.wait_for_service(timeout_sec=timeout):
-            raise ValueError('Receiver parameter service unavailable; check ROS domain/discovery and receiver process; '
-                             + discovery_environment())
+            raise ReceiverUnavailable(
+                'Receiver parameter service unavailable; check ROS domain/discovery and receiver process; '
+                + discovery_environment())
         req = GetParameters.Request(names=['delta_topic','manual_delta_topic'])
         future = client.call_async(req)
         rclpy.spin_until_future_complete(node, future, timeout_sec=timeout)

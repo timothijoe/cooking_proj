@@ -139,7 +139,7 @@ def test_cycle_crosses_90_seconds(monkeypatch):
     stop = threading.Event()
     combo = c.Combo()
     combo.cycle = True
-    combo.walk = Obj(key=None, phase=0., settled=False)
+    combo.walk = Obj(key=None, phase=0., settled=False, stats=None, started=89.)
     combo.walk.finger_phase = lambda now: combo.walk.phase
     def advance(dt):
         clock.t += dt

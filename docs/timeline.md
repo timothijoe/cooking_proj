@@ -85,7 +85,20 @@
 | 2026-12-28 | 运动学与单手倒手 | [Wuji 2 倒手的逐步退腕与真机准备情况](agent/simulation/chronicles/2026-12-28-wuji2-readiness.md) |
 | 2026-12-28 | 运动学与单手倒手 | [固定原护具，通过指尖落点避让](agent/simulation/chronicles/2026-12-28-wuji2-fixed-guard.md) |
 | 2026-12-28 | 运动学与单手倒手 | [原护具下收拢食指与腕部侧倾](agent/simulation/chronicles/2026-12-28-wuji2-compact.md) |
+| 2026-12-28 | 运动学与单手倒手 | [手掌回正，保持食指收拢](agent/simulation/chronicles/2026-12-28-wuji2-upright.md) |
 | 2026-12-28 | 资产与环境 | [OMI V2 腕指倒手、实测参考点与仿真复验](agent/assets/chronicles/omi-import-2026-12-28.md) |
 | 2026-12-28 | 资产与环境 | [分层备份与空目录复验](agent/assets/chronicles/essential-backup-2026-12-28.md) |
+| 2026-12-29 | 资产与仿真 | [OMI V3 迁入与三指倒手接触复验](agent/assets/chronicles/omi-import-2026-12-29.md) |
+| 2026-12-29 | 运动学与单手倒手 | [Wuji 2 安装补偿与阶段交接](agent/simulation/chronicles/2026-12-29-wuji2-handoff.md) |
+| 2026-12-29 | 运动学与单手倒手 | [M6Lite750 与 Wuji 2 静态 Real2Sim 和断电前读数](agent/simulation/chronicles/2026-12-29-wuji2-real2sim.md) |
+| 2026-12-29 | 运动学与单手倒手 | [Wuji 2 V6 静态外观拟合](agent/simulation/chronicles/2026-12-29-wuji2-pixel.md) |
+| 2026-12-30 | 运动学与单手倒手 | [M6Lite750 臂姿复核与 Wuji 2 换位规划](agent/simulation/chronicles/2026-12-30-wuji2-arm-feedback.md) |
+| 2026-12-30 | 双臂切割与工具装配 | [Wuji 2 右手切菜保护套 E2 三款、换指与刀板间隙](agent/cutting/chronicles/2026-12-30-wuji2-e2.md) |
+| 2026-12-30 | 运动学与单手倒手 | [Wuji 2 右手存档复核与三指姿态](agent/simulation/chronicles/2026-12-30-wuji2-review.md) |
+| 2026-12-30 | 双臂切割与工具装配 | [Wuji 1 左手持刀，32 号复跑与 20 轴握姿拟合](agent/cutting/chronicles/2026-12-30-wuji1-left-knife.md) |
+| 2026-12-30 | 运动学与单手倒手 | [15:32 双臂工作台现场重建](agent/simulation/chronicles/2026-12-30-workcell.md) |
+| 2026-12-30 | 运动学与单手倒手 | [Wuji 2 右手遥操作 · 平移、旋转中心和固定指尖换轴](agent/simulation/chronicles/2026-12-30-wuji2-teleop.md) |
+| 2026-12-30 | 运动学与单手倒手 | [右手水平单步遥操作 3 mm 仿真](agent/simulation/chronicles/2026-12-30-wrist-jog.md) |
+| 2026-12-30 | 运动学与单手倒手 | [右臂与右手真机交接、控制分层与跟踪停滞复核](agent/simulation/chronicles/2026-12-30-right-arm-status.md) |
 
 [按现行能力阅读](agent/README.md) · [视频与实验](experiments.md) · [返回总目录](README.md)

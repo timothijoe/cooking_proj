@@ -6,6 +6,7 @@ import numpy as np
 
 from cooking.assets import BASELINE, ROOT
 from cooking.real import replay, wuji_cycle, wuji_jog
+from cooking.real.wuji_mount import FLANGE_FROM_HAND, LEGACY_MOUNT
 from cooking.real.resources import POSE, RECORDINGS
 
 BASE = BASELINE / 'omi_v2'
@@ -59,9 +60,11 @@ def compare_arm(snapshot, recordings):
 
 def cycle_preview(q, rotation):
     """Prescribed wrist and joint targets, no contact, feedback or dynamics."""
-    paths = wuji_cycle.paths(q, rotation)
+    # Reproduce V2's palm axes despite the V3 planner's corrected default mount.
+    # Only adapt this historical fixture. Never transform raw live feedback.
+    palm = rotation @ LEGACY_MOUNT
+    paths = wuji_cycle.paths(q, palm @ FLANGE_FROM_HAND.T)
     model = replay.model()
-    palm = rotation @ np.diag([1., -1., -1.])
     results = []
     for key in (wuji_jog.INDEX, wuji_jog.PAIR):
         angles = paths[key]

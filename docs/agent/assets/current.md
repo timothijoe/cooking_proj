@@ -1,6 +1,8 @@
 # 资产与环境 · 当前摘要
 
-[OMI V2 增量迁移](chronicles/omi-import-2026-12-28.md)已完成。交替倒手通过独立姿态离线验证，存档实测起姿触发关节限制。后续以 [V2](evolution/omi-migration.md) 为基准。
+[OMI V3](chronicles/omi-import-2026-12-29.md) 已迁入。新旧腕指时序不兼容，接收端与发送端需要同步。
+
+[OMI V2 增量迁移](chronicles/omi-import-2026-12-28.md)已完成。交替倒手通过独立姿态离线验证，存档实测起姿触发关节限制。后续增量以 [V3](evolution/omi-migration.md) 为基准。
 
 [两件包装泡沫托](evolution/storage.md#包装泡沫托-v1)已按原尺寸入库，供静态几何使用。实际尺寸和形变参数待测。
 

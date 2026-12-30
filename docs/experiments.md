@@ -1,5 +1,17 @@
 # 演示编号与实验来源
 
+**Wuji 2 右手遥操作**　[三组实验与数据](agent/simulation/chronicles/2026-12-30-wuji2-teleop.md) · [六向平移](../local/research/experiments/wrist_frames_01/wrist-frames.mp4) · [旋转中心](../local/research/experiments/wrist_pivots_01/wrist-vs-tip.mp4) · [固定指尖换轴](../local/research/experiments/fingertip_axes_01/fingertip-axes.mp4)
+
+**M6Lite750 与 Wuji 2 右手**　2026-12-30 [分时段存档与复核](agent/simulation/chronicles/2026-12-30-wuji2-review.md) · [真机与 V5、V6 对照](../local/research/experiments/wuji2_pixel_v6_01/comparison.mp4) · [未参与拟合的机位](../local/research/experiments/wuji2_pixel_v6_01/overview_cam23.mp4) · [有无臂反馈对照](../local/research/experiments/wuji2_pixel_v6_01/arm_check/arm_views/arm_comparison.mp4)
+
+**Wuji 1 左手持刀**　2026-12-30 [32 号九刀复算与异常记录](agent/cutting/chronicles/2026-12-30-wuji1-left-knife.md) · [左手回放](../local/research/experiments/wuji2_left_knife_32/Wuji1-left-knife.mp4) · [姿态和轨迹包](../local/research/experiments/wuji2_left_knife_32/Wuji1-left-32.zip)
+
+**Wuji 2 右手 E2**　2026-12-30 [R40、R60、R80 离线对比与暂停点](agent/cutting/chronicles/2026-12-30-wuji2-e2.md) · [三款旋转](../local/research/experiments/wuji2_e2_rotate_01/E2-rotate.mp4) · [切片和海绵倒手](../local/research/experiments/wuji2_e2_trio_01/E2-R40-R60-R80.mp4) · [刀板间隙慢放](../local/research/experiments/wuji2_e2_knife_01/knife-gap.mp4) · [带压退腕](../local/research/experiments/wuji2_e2_knife_01/wrist-gap.mp4) · [第七刀剖面](../local/research/experiments/wuji2_full_arc_01/E2/overlap.png)
+
+**OMI V3**　2026-12-29 [真实安装方向、存档与调平起姿](agent/assets/chronicles/omi-import-2026-12-29.md) · [两轮对照](../local/research/experiments/omi_v3_sponge_01/wuji2_sponge.mp4) · [十轮侧视](../local/research/experiments/omi_v3_sponge_01/wuji2_ten_rounds.mp4)
+
+**TJ 手掌正姿**　2026-12-28 [手掌回正，保持食指收拢](agent/simulation/chronicles/2026-12-28-wuji2-upright.md)，含[同机位对比](../local/media/videos/wuji2_upright_tj_v1/low/compare.mp4)。
+
 **TJ 食指收拢**　2026-12-28 [腕部侧倾和原护具下的食指避让](agent/simulation/chronicles/2026-12-28-wuji2-compact.md)，含[前后对比](../local/media/videos/wuji2_compact_tj_v1/low/compare.mp4)和[侧视轨迹](../local/media/videos/wuji2_compact_tj_v1/low/side.png)。
 
 **TJ 固定护具**　2026-12-28 [保持原护具并调整落点](agent/simulation/chronicles/2026-12-28-wuji2-fixed-guard.md)，含[穿插与避让对比](../local/media/videos/wuji2_fixed_guard_tj_v1/landing/compare.mp4)。

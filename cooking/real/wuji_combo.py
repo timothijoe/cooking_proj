@@ -9,14 +9,17 @@ from cooking.real.gamepad_control import Mapping, wire_action
 from cooking.real.xbox_frames import FrameSelector, NAMES
 
 
-from cooking.real.wrist_level import level
+from cooking.real.wrist_level import (
+    START_DELAY_S, TIMEOUT_S, TOLERANCE_DEG, drift_reason, level, level_blocker, step_degrees,
+)
 
 R3 = 318
 
 
 class LevelHold:
     """Base-frame rotation only. A fresh press is required after completion."""
-    def __init__(self):
+    def __init__(self, *, continuous=False):
+        self.continuous = continuous
         self.origin = None
         self.done = False
 
@@ -27,26 +30,30 @@ class LevelHold:
         up = np.array([0.,1.,0.])
         angle, pose = level(feedback, up)
         x = np.asarray(feedback['tcp_pose'])[:3,0]
-        require(x@up>0 and angle<=8., '圆盖朝向或倾角超出 8° 调平范围')
+        reason = level_blocker(angle, x@up > 0)
+        if reason:
+            raise RuntimeError(reason)
         if self.origin is None:
             self.origin = pose[:3,3].copy()
             self.begin = self.mark = now
             self.best = self.initial = angle
             print(f'圆盖调平，起始倾角 {angle:.3f}°，保持 RB+R3',flush=True)
-        require(now-self.begin<25., '调平超时')
-        require(np.linalg.norm(pose[:3,3]-self.origin)<1., '调平中法兰中心漂移达到 1 mm')
+        require(now-self.begin<TIMEOUT_S, f'调平超时，当前倾角 {angle:.3f}°')
+        reason = drift_reason(pose[:3,3]-self.origin, continuous=self.continuous)
+        if reason:
+            raise RuntimeError(reason)
         require(angle<self.best+.2, '调平角度反向增大')
-        if angle<=.25:
+        if angle<=TOLERANCE_DEG:
             self.done=True
             print(f'进入调平容差，倾角 {angle:.3f}°，已请求停止，请松开 R3',flush=True)
             return zero
         if angle<self.best-.05:
             self.best,self.mark=angle,now
         require(now-self.mark<2., '调平无进展')
-        if now-self.begin<.35:
+        if now-self.begin<START_DELAY_S:
             return zero
         axis=np.cross(x,up)
-        step=np.deg2rad(min(.05,angle*.06))
+        step=np.deg2rad(step_degrees(angle))
         return wire_action(np.r_[np.zeros(3),axis*step/np.linalg.norm(axis)],'sdk-base-aligned')
 
 
@@ -136,7 +143,7 @@ class Combo:
         print('右摇杆 XY，十字键上下 Z，左摇杆 Rx/Ry，十字键左右 Rz。按住 RB 持续操作，松开停止，Ctrl+C 退出。', flush=True)
         print(('四指已就绪，含拇指。' if thumb else '三指已就绪。')+'保持 RB，摇杆移动，X 食指 / Y 中指和无名指各 5 mm。松 RB 停止并失能。', flush=True)
         if cycle:
-            print('回中后先 X 后 Y，腕随每步右移和抬落，等待下一步提示。',flush=True)
+            print('回中后先 X 后 Y，腕随每步右移和抬落，收尾时可提前按住下一键，保持至换位开始，松开取消。',flush=True)
         while not stop.is_set():
             poll_held, presses = poll()
             if thumb:
@@ -150,6 +157,10 @@ class Combo:
             require(now-last < .1, '组合控制周期超时')
             last = now
             error = np.max(abs(actual[joints]-target[joints]))
+            if cycle and self.walk.key is not None and not self.walk.settled:
+                if self.walk.stats is None:
+                    self.walk.stats = wuji_cycle.StepStats(self.walk.key, self.walk.started)
+                self.walk.stats.sample(actual[joints]-target[joints], joints.start)
             require(error < .04, '三指跟踪偏差超限')
             held, more = poll()
             key = edges.read((held|poll_held)-{RB}, presses|more, active is not None)
@@ -182,7 +193,10 @@ class Combo:
                     if stable is None:
                         stable = now
                     if now-stable >= .3:
-                        print(jog.LABEL[active], '完成', flush=True)
+                        if cycle:
+                            self.walk.stats.report(now, '完成')
+                        else:
+                            print(jog.LABEL[active], '完成', flush=True)
                         active = None
                         if cycle:
                             self.walk.settled = True
