@@ -33,7 +33,7 @@ class Bench:
         p = home.HOME.copy()
         ref = p.copy()
         ref[1,3] += 400*np.radians(self.error)
-        tool = dict(tool_kine=[0.]*6, tool_dyna=home.pair.TOOL, joint_k=self.active.copy(),
+        tool = dict(tool_kine=[0.]*6, tool_dyna=home.pair.TOOL, joint_k=list(self.active),
                     joint_d=list(k.BACKUP_D), sg_frame=1+self.i//50)
         fb = dict(rt_frame=self.i, host_ns=self.i*10000000, q_deg=q.tolist(), qd=[0.]*7,
                   controller_cmd_deg=cmd.tolist(), reference_joint_deg=cmd.tolist(),
@@ -165,3 +165,106 @@ def test_write_status():
     assert '最终值未复核' in state.stopped()
     state.verified = True
     assert '已复核' in state.stopped()
+
+
+class FirmBench(Bench):
+    def __init__(self, error=.04, initial=0):
+        super().__init__(error)
+        self.active = k.FIRM_PROFILES[initial]
+        self.guard = k.Monitor(firm=True)
+
+    def read(self):
+        fb = super().read()
+        kval, dval = self.active
+        tool = fb['controller_tool']
+        tool['joint_k'], tool['joint_d'] = kval.copy(), dval.copy()
+        if self.problem == 'partial' and self.writes:
+            tool['joint_d'] = list(k.BACKUP_D)
+        return fb
+
+    def write(self, kval, dval):
+        self.writes.append((kval, dval))
+        return -1 if self.problem == 'sdk' else 0
+
+
+def test_firm_round_trip_bounded_and_verified():
+    b = FirmBench()
+    b.run()
+    np.testing.assert_allclose(b.active, [k.FIRM_K, k.FIRM_D])
+    assert b.events[-1] == ('verified', 100)
+    b.run(0)
+    assert b.events[-1] == ('verified', 0)
+    assert b.active == (list(k.BACKUP_K), list(k.BACKUP_D))
+    changes = np.diff([k.FIRM_PROFILES[0]]+b.writes, axis=0)
+    assert np.max(abs(changes[:, 0]*b.error)) <= k.SPRING_STEP_NM
+    assert np.max(abs(changes[:, 1])) <= .02
+    for kval, dval in b.writes:
+        k.check_firm_range(kval, dval)
+
+
+@pytest.mark.parametrize('reason', ['partial','rb','stale','move','sdk','mode','target','rt'])
+def test_firm_stop_does_not_retry_or_rollback(reason):
+    b = FirmBench()
+    b.problem = reason
+    with pytest.raises(RuntimeError):
+        b.run()
+    assert len(b.writes) == 1
+    assert not any(e == 'verified' for e,_ in b.events)
+
+
+def test_firm_restore_from_interruption_and_reject_other_profiles():
+    b = FirmBench(initial=33)
+    with pytest.raises(RuntimeError, match='阻尼'):
+        k.Monitor().observe(b.read())
+    b.run(0)
+    assert b.active == k.FIRM_PROFILES[0]
+    with pytest.raises(RuntimeError, match='未成对'):
+        k.Monitor(firm=True).observe(Bench(initial=100).read())
+
+
+@pytest.mark.parametrize('bad', ['J1','J2','gap','arm'])
+def test_firm_refuses_unaligned_or_wrong_arm(bad):
+    b = FirmBench(error={'J2':-.24507,'gap':-.13}.get(bad, 0.))
+    fb = b.read()
+    if bad == 'arm':
+        fb['arm'] = 'A'
+    if bad == 'J1':
+        fb['wrist_jog_start'] = True
+        fb['controller_cmd_deg'][0] += .26054
+        fb['reference_joint_deg'][0] += .26054
+    with pytest.raises(RuntimeError, match={'arm':'右臂','gap':'禁止切换'}.get(bad, bad)):
+        b.guard.observe(fb)
+    assert not b.writes
+
+
+def test_firm_write_targets_only_b_and_checks_pair():
+    from types import SimpleNamespace
+    calls = []
+    robot = SimpleNamespace(module=SimpleNamespace(FXObjType=SimpleNamespace(OBJ_ARM1=1)),
+                            native=SimpleNamespace(runtime_set_joint_kd=lambda *args: calls.append(args) or 0))
+    status = cli.WriteStatus(firm=True)
+    kval, dval = k.FIRM_PROFILES[100]
+    for bad in ([8.1]+kval[1:], [np.nan]*7, kval[:-1], [4.]*7):
+        with pytest.raises((ValueError,RuntimeError)):
+            cli.write_gains(robot, status, bad, dval)
+    for bad in ([.61]*7, [.09]*7, [np.inf]*7, dval[1:], None):
+        with pytest.raises((ValueError,RuntimeError)):
+            cli.write_gains(robot, status, kval, bad)
+    assert not calls and not status.attempted
+    assert cli.write_gains(robot, status, kval, dval) == 0
+    assert calls == [(1, kval, dval)] and status.attempted
+
+
+def test_firm_backup_and_readonly(monkeypatch, tmp_path):
+    import json
+    b = FirmBench()
+    rows = [b.read() for _ in range(121)]
+    data = capture(rows)
+    data['control_publisher_counts'] = {'manual': 0}
+    assert cli.passive_check(data, rows, firm=True) == 0
+    monkeypatch.setattr(cli, 'recording', lambda name: tmp_path/name)
+    path = cli.backup(rows[-1], data['sg_frames'], 100, firm=True).with_suffix('.json')
+    saved = json.loads(path.read_text())
+    assert saved['before'] == rows[-1]
+    assert (saved['target_k'], saved['target_d']) == k.FIRM_PROFILES[100]
+    assert not b.writes

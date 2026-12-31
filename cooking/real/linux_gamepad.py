@@ -26,6 +26,7 @@ class LinuxGamepad:
 
     def poll(self):
         self.button_events = []
+        self.hat_events = []
         try:
             if self.fd is None:
                 self.fd = os.open(self.path, os.O_RDONLY | os.O_NONBLOCK)
@@ -58,6 +59,8 @@ class LinuxGamepad:
                     self.button_events.append((code, bool(value), initial))
                 elif kind == 2:
                     self.axes[self.axis_map[index]] = max(-1., value/32767.)
+                    if self.axis_map[index] in (ABS_HAT0X, ABS_HAT0Y):
+                        self.hat_events.append((self.axis_map[index],self.axes[self.axis_map[index]],initial))
             raise OSError('Joystick event backlog')
         except (OSError, IndexError) as exc:
             self.error = str(exc)

@@ -1,4 +1,5 @@
 import math
+from arm_delta_cmd.joint_impedance import PROJECT_K, PROJECT_D
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -48,8 +49,8 @@ def generate_launch_description():
         DeclareLaunchArgument('home_joints_deg', default_value=str(list(DEFAULT_HOME_JOINTS_DEG))),
         DeclareLaunchArgument('alternate_home_file', default_value=''),
         DeclareLaunchArgument('start_mode', default_value='3'),
-        DeclareLaunchArgument('imp_k', default_value='[6.0, 6.0, 6.0, 5.0, 3.0, 3.0, 2.0]'),
-        DeclareLaunchArgument('imp_d', default_value='[0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3]'),
+        DeclareLaunchArgument('imp_k', default_value=str(list(PROJECT_K))),
+        DeclareLaunchArgument('imp_d', default_value=str(list(PROJECT_D))),
         DeclareLaunchArgument('imp_vel_acc_pct', default_value='[10.0, 10.0]'),
         DeclareLaunchArgument('pd_vel_acc_pct', default_value='[100.0, 100.0]'),
         DeclareLaunchArgument('cart_k', default_value='[3000.0, 3000.0, 3000.0, 100.0, 100.0, 100.0, 20.0]'),

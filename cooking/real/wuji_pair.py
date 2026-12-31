@@ -5,6 +5,8 @@ from .resources import POSE, recording, require_hardware
 from . import wuji_air as hand
 from .wuji_air import np,w,Model,require,clock,RB,MASK,KEYS
 from cooking.real.receiver_preflight import inspect_receiver
+from ros2.arm_delta_cmd.arm_delta_cmd.wrist_step import (
+    PAIR_START_DEG, WRIST_JOG_START_DEG, verify_position_ratios, verify_position_start)
 TOPIC='/omi/xbox0408/frames_v1'
 FB='/tj/info/sdk_feedback'
 POLICY='/omi/action/decision'
@@ -84,13 +86,19 @@ class Plan:
             result[i]=self.table[k,i]+(a-k)*(self.table[k+1,i]-self.table[k,i])
         return result.ravel()
 
-def pose(data):
+def pose(data, *, position=False):
     st=data.get('controller_state') or {}
+    if data.get('position_jog', False) is not position:
+        raise RuntimeError('接收端模式不匹配，请核对 position receiver 与手柄入口')
+    mode = 1 if position else 2
     require(data.get('valid') and data.get('arm')=='B' and data.get('control_armed')
             and not data.get('control_fault') and data.get('calib_mode')=='identity'
             and data.get('frame')=='sdk_base' and data.get('pose_unit')=='mm'
-            and st.get('cur')==st.get('cmd')==2 and st.get('err')==0,'臂状态异常 '+str(st))
+            and st.get('cur')==st.get('cmd')==mode and st.get('err')==0,'臂状态异常 '+str(st))
     tool=data['controller_tool']
+    if position:
+        require(data.get('wrist_jog_start') is True, '需要右腕位置点动接收端')
+        verify_position_ratios(tool)
     require(np.allclose(tool['tool_kine'],np.zeros(6)) and
             np.allclose(tool['tool_dyna'],TOOL,atol=1e-8,rtol=1e-6),'右手负载或 TCP 不符')
     mats=np.array([data['tcp_pose'],data['reference_tcp_pose']])
@@ -104,6 +112,7 @@ BASE_TO_BODY=np.array([[1.,0.,0.],[0.,0.,-1.],[0.,1.,0.]])
 RIGHT_BASE=BASE_TO_BODY.T @ np.array([0.,-1.,0.])
 
 class Arm:
+    position_jog = False
     def __init__(self,node,ros):
         from std_msgs.msg import String,Float64MultiArray,MultiArrayDimension
         self.node=node;self.ros=ros;self.data=None;self.seq=None
@@ -124,7 +133,7 @@ class Arm:
                 require(self.node.count_publishers(TOPIC)==int(self.pub is not None)
                         and self.node.count_publishers(POLICY)==0
                         and self.node.count_publishers(FB)==1,'发布者冲突或反馈丢失')
-                return pose(d)
+                return pose(d, position=self.position_jog)
         raise RuntimeError('右臂反馈超时')
     def publish(self,v):
         require(np.isfinite(v) and abs(v)<=A_MAX_SPEED,'速度超限')
@@ -149,10 +158,19 @@ def displacements(base,now,sign,step=5.,axis=2,*,sdk_base=False,bidirectional=Fa
     require(abs(a-b)<.85,'跟踪偏差达到 0.85 mm，'+detail)
     return a,b
 
+def tracking_target(data):
+    # Until the first position command is echoed, the input register may be
+    # left over from impedance. Keep the raw signal intact for diagnostics.
+    if data.get('position_jog') and data.get('position_bootstrap'):
+        target = data.get('servo_cmd_deg')
+        require(target is not None and len(target)==7 and np.isfinite(target).all(), '位置模式缺少输出指令角')
+        return target
+    return data['controller_cmd_deg']
+
 def controller_offset(data):
     # First-order independent cross-check, even after receiver reinitialization.
     jac=np.asarray(data['jacobian'],dtype=float)
-    delta=np.asarray(data['controller_cmd_deg'])-np.asarray(data['q_deg'])
+    delta=np.asarray(tracking_target(data))-np.asarray(data['q_deg'])
     require(jac.shape==(6,7) and delta.shape==(7,) and
             data['jacobian_rows']=='v_m_per_rad,w_rad_per_rad','关节反馈或雅可比格式错误')
     return 1000*jac[:3]@np.deg2rad(delta)
@@ -170,19 +188,26 @@ def tracking(offset,baseline):
 class JointOffsetError(RuntimeError):
     pass
 
-def start_sample(m,data):
+def start_sample(m,data,*,wrist_jog=False):
+    if data.get('position_jog'):
+        require(wrist_jog, '位置模式仅允许右腕点动')
+        verify_position_start(*m, data['q_deg'], tracking_target(data))
     bias=controller_offset(data)
     gap=np.linalg.norm(m[1,:3,3]-m[0,:3,3]-bias)
     ref=data.get('reference_joint_deg')
     require(ref is not None and len(ref)==7,'缺少接收端参考关节角')
-    cmd=np.asarray(data['controller_cmd_deg'])
+    cmd=np.asarray(tracking_target(data))
     require(np.linalg.norm(bias)<10 and np.linalg.norm(m[1,:3,3]-m[0,:3,3])<10,'绝对偏差达到 10 mm')
     err=cmd-data['q_deg']
     continuous=gap<.1 and np.max(abs(cmd-ref))<.005
     discontinuity=f'起步目标不连续，差 {gap:.3f} mm，请核对联动 receiver 版本及状态'
     require(np.isfinite(err).all(),'关节偏差无效')
+    # Both processes must opt in. Old receivers and non-jog operations
+    # (notably K changes and mode re-entry) retain the original limits.
+    limits = (WRIST_JOG_START_DEG if wrist_jog and data.get('wrist_jog_start') is True
+              else PAIR_START_DEG)
     for n,value in enumerate(err,1):
-        limit=.20 if n==2 else .15
+        limit=limits[n-1]
         if abs(value)>=limit-1e-10:
             detail=f'J{n} 偏差 {value:+.5f}°，启动限值 {limit:.2f}°'
             require(continuous,detail+'，'+discontinuity)
@@ -191,10 +216,10 @@ def start_sample(m,data):
     return bias
 
 def j2_sample(data):
-    x,y=data['controller_cmd_deg'][1],data['q_deg'][1]
+    x,y=tracking_target(data)[1],data['q_deg'][1]
     return np.array([x,y,x-y])
 
-def preflight(arm, *, settling=False):
+def preflight(arm, *, settling=False, wrist_jog=False):
     history=[]
     joints=[]
     try:
@@ -203,7 +228,7 @@ def preflight(arm, *, settling=False):
         while len(history)<100:
             m=arm.sample(3. if not settling and not history else .08)
             try:
-                bias=start_sample(m,arm.data)
+                bias=start_sample(m,arm.data,wrist_jog=wrist_jog)
             except JointOffsetError as exc:
                 if not settling or clock()>=deadline:
                     raise
@@ -234,6 +259,10 @@ def speed(goal,ref,actual,added=0.):
 
 class Follow:
     """Wait for measured recovery before advancing again. No integral wind-up."""
+    pause_mm = .65
+    speed_limit = A_MAX_SPEED
+    acceleration = 1.35
+
     def __init__(self,soft=False):
         self.soft=soft
         self.ramp=None
@@ -251,7 +280,7 @@ class Follow:
             if lag>.48:return 0.
             self.paused=None
             self.ramp=None
-        if lag>=.65:
+        if lag>=self.pause_mm:
             self.paused=t
             print(f'{detail}，暂停推进，等待反馈恢复',flush=True)
             return 0.
@@ -261,8 +290,8 @@ class Follow:
         if goal-ref<=.025 or actual>=goal:return 0.
         # Leave headroom for feedback latency and the receiver watchdog.
         cap=self.advance_cap(lag)
-        lead_cap=max(.12,A_MAX_SPEED-6.*max(0.,actual-ref-.04))
-        return min(cap,lead_cap,.15+1.35*(t-self.ramp),4*(goal-ref))
+        lead_cap=max(.12,self.speed_limit-6.*max(0.,actual-ref-.04))
+        return min(cap,lead_cap,.15+self.acceleration*(t-self.ramp),4*(goal-ref))
 
 def synced_target(plan,stage,step,actual,ref,velocity,holding,paused):
     if plan.mode!='A':
@@ -305,16 +334,16 @@ class JogFollow(Follow):
     def __init__(self):
         super().__init__(soft=True)
 
-    def advance_cap(self,lag):
-        room=max(0.,.63-lag)
+    def advance_cap(self,lag,limit=.63):
+        room=max(0.,limit-lag)
         if self.axial is None:
             return room/.60
         # Bound both axial advance and the full 3D error for a stationary wrist.
         # Keep an independent scalar bound even when the residual is transverse.
         axial=max(self.pose_lag,abs(self.axial))
         transverse2=max(0.,self.added**2-self.axial**2)
-        available=max(0.,np.sqrt(max(0.,.63**2-transverse2))-axial)
-        return min(A_MAX_SPEED,available/.32,room/.24)
+        available=max(0.,np.sqrt(max(0.,limit**2-transverse2))-axial)
+        return min(self.speed_limit,available/.32,room/.24)
 
     def command(self,t,goal,ref,actual,added,axial=None):
         self.axial=axial
@@ -323,7 +352,7 @@ class JogFollow(Follow):
         v=super().command(t,goal,ref,actual,added)
         # Limit acceleration on recovery as well as on initial press.
         if hasattr(self,'last_t'):
-            v=min(v,self.last_v+1.35*max(0.,min(.1,t-self.last_t)))
+            v=min(v,self.last_v+self.acceleration*max(0.,min(.1,t-self.last_t)))
         self.last_t,self.last_v=t,v
         return v
 

@@ -1,5 +1,7 @@
 # Chop Wok 开发文档
 
+**右臂与右手当前版本 · 2026-12-31**　[C+ v4 操作、14:48 低位真机四轮、回位与排查](agent/simulation/chronicles/2026-12-31-right-arm-cplus-v4.md)
+
 **右臂与右手联调交接 · 2026-12-30**　[实测进展、未回位与 J2 跟踪问题](agent/simulation/chronicles/2026-12-30-right-arm-status.md) · [ROS 2、天机 SDK 与控制器分工](agent/simulation/evolution/wuji2-teleop.md#右臂真机控制架构)
 
 **右臂水平后退 5 mm 再回位**　[现场按键、操作限制与仿真回放](agent/simulation/chronicles/2026-12-30-retreat5.md)

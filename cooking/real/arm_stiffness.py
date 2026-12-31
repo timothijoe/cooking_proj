@@ -1,13 +1,17 @@
 """B-arm stiffness profiles and read-only preflight. No transport here."""
 import numpy as np
+from ros2.arm_delta_cmd.arm_delta_cmd.joint_impedance import (
+    PROJECT_K, PROJECT_D, validate_joint_impedance as check_firm_range)
 
 from .arm_tracking import PAUSE_MM
 from .flat_home import HOME, error
 from .wuji_pair import pose, start_sample
 
-PROJECT_K = (6.,6.,6.,5.,3.,3.,2.)
 BACKUP_K = (3.,3.,2.400000095,2.400000095,1.799999952,1.799999952,1.799999952)
 BACKUP_D = (.180000007,)*7
+
+# B-only onsite ramp uses the shared A/B endpoint. Preserve the original backup.
+FIRM_K, FIRM_D = PROJECT_K, PROJECT_D
 
 
 def check_backup(b):

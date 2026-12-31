@@ -1,9 +1,10 @@
-"""Offline-testable B-arm K ramp. The caller provides fresh feedback and a K-only writer."""
+"""Offline-testable B-arm gain ramps with injected feedback and writer."""
 import time
 
 import numpy as np
 
-from .arm_stiffness import BACKUP_D, BACKUP_K, PROJECT_K, check_unloaded
+from .arm_stiffness import (BACKUP_D, BACKUP_K, PROJECT_K, FIRM_K, FIRM_D,
+                            check_firm_range, check_unloaded)
 from .arm_tracking import StartWindow
 from .distance_jog import array
 from .flat_home import JOINTS, MAX_MM, MAX_Y, MAX_DEG, error, stationary
@@ -19,35 +20,51 @@ ACK_TIMEOUT = 2.
 MAX_POLL = .10
 
 
-def profile(i):
+def profile(i, start=BACKUP_K, target=PROJECT_K):
     # Runtime K is serialized as 7 floats. Reproduce the SDK's 9-place readback.
     require(0 <= i <= FULL, '刚度步号越界')
     t = i / FULL
-    k = BACKUP_K + np.subtract(PROJECT_K, BACKUP_K) * t
+    k = start + np.subtract(target, start) * t
     return [round(float(x), 9) for x in k.astype(np.float32)]
 
 
 PROFILES = [profile(i) for i in range(FULL+1)]
+FIRM_PROFILES = [(profile(i, BACKUP_K, FIRM_K), profile(i, BACKUP_D, FIRM_D))
+                 for i in range(FULL+1)]
 
 
-def next_profile(current, goal, joint_error):
+def next_profile(current, goal, joint_error, *, firm=False):
     """Largest increment whose estimated change in K*error fits the per-write budget."""
     err = array(joint_error, (7,))
     require(0 <= current <= FULL and goal in (0, FULL), '刚度起点或目标无效')
     for i in range(goal, current, 1 if current > goal else -1):
-        if np.max(abs(np.subtract(PROFILES[i], PROFILES[current])*err)) <= SPRING_STEP_NM:
+        if firm:
+            k, d = FIRM_PROFILES[i]
+            old_k, old_d = FIRM_PROFILES[current]
+            if np.max(abs(np.subtract(d, old_d))) > .02:
+                continue
+        else:
+            k, old_k = PROFILES[i], PROFILES[current]
+        if np.max(abs(np.subtract(k, old_k)*err)) <= SPRING_STEP_NM:
             return i
     raise RuntimeError('刚度调整余量不足')
 
 
-def settings(tool):
+def settings(tool, *, firm=False):
     d = array(tool['joint_d'], (7,))
     k = array(tool['joint_k'], (7,))
-    require(np.array_equal(d, BACKUP_D), '阻尼与原备份不同，停止，未写阻尼')
+    if not firm:
+        require(np.array_equal(d, BACKUP_D), '阻尼与原备份不同，停止，未写阻尼')
     require(np.allclose(array(tool['tool_kine'], (6,)), 0, atol=1e-8) and
             np.allclose(array(tool['tool_dyna'], (10,)), pair.TOOL, atol=1e-8, rtol=1e-6),
             '右手负载或 TCP 与核对值不同')
     require(tool['sg_frame'] > 0, 'SG 帧无效')
+    if firm:
+        check_firm_range(k, d)
+        try:
+            return FIRM_PROFILES.index((k.tolist(), d.tolist()))
+        except ValueError:
+            raise RuntimeError('K/D 未成对匹配原备份或偏硬档路径，禁止覆盖') from None
     try:
         return PROFILES.index(k.tolist())
     except ValueError:
@@ -61,14 +78,16 @@ def summary(tool):
 
 class Monitor:
     """Compare every sample to one fixed baseline, including across the operator prompt."""
-    def __init__(self):
+    def __init__(self, *, firm=False):
+        self.firm = firm
         self.first = self.last = None
 
     def observe(self, fb):
         state = fb['controller_state']
         require(state['cur'] == state['cmd'] == 2 and state['err'] == 0,
                 f'需要无故障的关节阻抗模式，实测 {state}')
-        index = settings(fb['controller_tool'])
+        require(fb.get('arm') == 'B', '调参只接受右臂 B 反馈')
+        index = settings(fb['controller_tool'], firm=self.firm)
         mats = array([fb['tcp_pose'], fb['reference_tcp_pose']], (2,4,4))
         actual, ref = mats
         bias = pair.start_sample(mats, fb)
@@ -135,11 +154,17 @@ def ramp(read, write_k, held, log, guard, start, goal, *, clock=time.monotonic):
     while current != goal:
         index, before, _ = sample()
         require(index == current, '写入前刚度改变')
-        nxt = next_profile(current, goal, guard.joint_error)
+        nxt = next_profile(current, goal, guard.joint_error, firm=guard.firm)
+        if guard.firm:
+            k, d = FIRM_PROFILES[nxt]
+            check_firm_range(k, d)
+            args = (k.copy(), d.copy())
+        else:
+            args = (PROFILES[nxt].copy(),)
         log('request', nxt)
         require(clock()-last < .04, '写入前反馈已过期')
         held()
-        require(write_k(PROFILES[nxt].copy()) == 0, 'SDK 写入 K 失败')
+        require(write_k(*args) == 0, 'SDK 写入关节参数失败')
         sent = last
         acknowledged = False
         while True:

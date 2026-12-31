@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 import numpy as np
 
 from . import wuji_air as hand, wuji_pair as pair
-from .gamepad_control import Mapping
+from .gamepad_control import ABS_X, ABS_Y, ABS_RX, ABS_RY, ABS_HAT0Y, Mapping
 from .hand_clearance import check_sweep, pad_heights, MIN_GAP_MM
 from .linux_gamepad import LinuxGamepad
 from .poses import right_standard
@@ -44,7 +44,8 @@ def timing(preset, quick):
     return (PRESET_S, np.deg2rad(4.)) if preset else (STEP_S, None)
 
 
-def plan(q, rotation, *, cplus=False, quick=False, report=False, repeat=False):
+def plan(q, rotation, *, cplus=False, quick=False, report=False, repeat=False, coupled=None, tcp_y_mm=None,
+         height_mode=False, manual_preset=False):
     """Optional full-hand preset followed by two alternating steps at a fixed wrist."""
     require(not quick or cplus, '快档仅支持完整 C+')
     require(not repeat or quick, '重复观察仅用于 C+ 快档')
@@ -64,7 +65,12 @@ def plan(q, rotation, *, cplus=False, quick=False, report=False, repeat=False):
     blend = np.array([ease(k/100) for k in range(101)])[:, None]
     approach = q+blend*(goal-q)
     approach[-1] = goal
-    paths = np.concatenate((approach[None], _walk(goal, rotation)))
+    if coupled is not None:
+        require(quick and not repeat and coupled.shape == (2,101,20)
+                and np.array_equal(coupled[0,0], goal) and np.array_equal(coupled[-1,-1], goal)
+                and np.allclose(coupled[0,-1],coupled[1,0],atol=1e-9,rtol=0)
+                and np.max(abs(coupled-goal)) < np.deg2rad(8.), '联动轨迹无效')
+    paths = np.concatenate((approach[None], _walk(goal, rotation) if coupled is None else coupled))
     if repeat:
         # Reset the three fingers together at the end of each unloaded cycle.
         # Use the same time law, speed and clearance checks as the walk.
@@ -78,13 +84,21 @@ def plan(q, rotation, *, cplus=False, quick=False, report=False, repeat=False):
         limit = root.find(f"joint[@name='{name}']/limit")
         require(limit is not None and np.all(paths[:,:,j] > float(limit.get('lower'))+.03)
                 and np.all(paths[:,:,j] < float(limit.get('upper'))-.03), f'{name} 接近限位')
-    for i, path in enumerate(paths):
+    # Coupled half-steps follow measured wrist travel and use a per-command slew cap.
+    for i, path in enumerate(paths if coupled is None else paths[:1]):
         duration, cap = timing(i == 0, quick)
         if cap is not None:
             require(np.max(abs(np.diff(path, axis=0)))*100/duration < cap, '手指参考速度超界')
-    samples, height = check_sweep(paths, rotation)
+    if manual_preset:
+        require(height_mode and coupled is not None and quick and cplus and tcp_y_mm is not None,
+                '低位预摆仅适用于手动调高联动')
+        samples, height = check_sweep(paths,rotation,tcp_y_mm=tcp_y_mm,manual_preset=True)
+    else:
+        samples, height = (check_sweep(paths, rotation) if tcp_y_mm is None else
+                           check_sweep(paths, rotation, tcp_y_mm=tcp_y_mm))
     if report:
-        print(f'实测起姿 → C+ → 倒手检查通过，共 {samples} 点。'
+        action = '当前高度单轮倒手' if manual_preset else '悬空调高' if height_mode else '倒手'
+        print(f'实测起姿 → C+ → {action}检查通过，共 {samples} 点。'
               f'模型间距检查 {MIN_GAP_MM:g} mm，海绵平面净空下界 {height:.1f} mm。'
               '未检查现场物体，尚未使能。', flush=True)
     return paths
@@ -185,17 +199,27 @@ class OffCenter(RuntimeError):
     """Recoverable only in disabled preflight and while waiting for a fresh RB."""
 
 
-def buttons(pad):
+def buttons(pad, *, manual_idle=False):
     held, down = hand.controls(pad)
     require({RB, *KEYS}.issubset(pad.button_map), '缺少 RB / X / Y')
     allowed = {RB, *KEYS}
     if getattr(pad, 'cplus', False):
         require(PRESET_KEY in pad.button_map, '缺少 A 键')
         allowed.add(PRESET_KEY)
+    if manual_idle or getattr(pad,'height_speed_button',False):
+        allowed.add(310)  # LB, only while in the manual height loop
     require((held | down) <= allowed, '按下了其他按键')
     presses = [k for k, v, initial in pad.button_events if v and not initial]
     require(len(presses) == len(down), '重复按键')
-    action = Mapping().action(pad.axes)
+    # Only button-only senders opt in. Ignore analog deflection,
+    # never stick clicks, D-pad, triggers or button-release events.
+    ignore_sticks = getattr(pad, 'cplus_repeat_buttons_only', False)
+    axes = pad.axes
+    if ignore_sticks:
+        axes = {k: v for k, v in axes.items() if k not in (ABS_X, ABS_Y, ABS_RX, ABS_RY)}
+    if manual_idle or getattr(pad,'height_active',False):
+        axes = {k:v for k,v in axes.items() if k!=ABS_HAT0Y}
+    action = Mapping().action(axes)
     issues = {}
     for value, (k, label) in zip(action, ((4,'右摇杆上下'), (3,'右摇杆左右'),
                                         (17,'方向键上下'), (0,'左摇杆左右'),
@@ -207,7 +231,8 @@ def buttons(pad):
             issues[label] = pad.axes[k]
     if issues:
         details = '、'.join(f'{name} {value:+.3f}' for name, value in issues.items())
-        raise OffCenter(f'{details}，请回中并松开扳机')
+        hint = '请松开方向键和扳机' if ignore_sticks else '请回中并松开扳机'
+        raise OffCenter(f'{details}，{hint}')
     return held, down
 
 
@@ -225,7 +250,9 @@ def guarded(pad):
 def neutral_preflight(pad, sample, states, diag, angles, quick):
     """Collect one uninterrupted idle window. An early button cannot arm the hand."""
     names = {RB: 'RB', PRESET_KEY: 'A', KEYS[0]: 'X', KEYS[1]: 'Y'}
-    print('手柄预检，暂时不要按 RB。松开所有按键和扳机，摇杆回中。', flush=True)
+    hint = ('本档忽略左右摇杆偏移' if getattr(pad, 'cplus_repeat_buttons_only', False)
+            else '摇杆回中')
+    print(f'手柄预检，暂时不要按 RB。松开所有按键和扳机，{hint}。', flush=True)
     intervals = []
     blocked = set()
     tick = time.monotonic()
@@ -241,7 +268,7 @@ def neutral_preflight(pad, sample, states, diag, angles, quick):
             held, down = buttons(pad)
         except OffCenter as exc:
             if blocked != 'axes':
-                print(f'预检检测到 {exc}。回中后自动重新检查，尚未使能。', flush=True)
+                print(f'预检检测到 {exc}。恢复后自动重新检查，尚未使能。', flush=True)
             blocked = 'axes'
             intervals.clear()
             tick = None
@@ -314,7 +341,7 @@ def height_report(q, sample):
     if not hasattr(sample, 'tcp'):
         return ''
     index, middle, ring = pad_heights(q, sample.tcp)
-    return (f' 反馈推算指腹高度（mm）食 {index:.2f}、中 {middle:.2f}、无名 {ring:.2f}，'
+    return (f' 相对模型海绵平面的指腹高度估计（mm）食 {index:.2f}、中 {middle:.2f}、无名 {ring:.2f}，'
             f'食指相对中指 {index-middle:+.2f} mm（正值较高）。')
 
 
@@ -326,7 +353,7 @@ def settle_limits(full, one_x):
 
 
 def segment(path, key, target, poll, send, clock=None, *, full=False, quick=False, one_x=False,
-            returning=False):
+            returning=False, preset_requested=False):
     require(not quick or full, '快档仅支持完整 C+')
     require(not one_x or quick, '单击 X 整轮仅用于 C+ 快档')
     continuation = key is None
@@ -336,6 +363,7 @@ def segment(path, key, target, poll, send, clock=None, *, full=False, quick=Fals
     clock = clock or time.monotonic
     active = slice(None) if full else ACTIVE
     preset = key == PRESET_KEY
+    require(not preset_requested or (preset and one_x and quick), '预摆触发方式错误')
     stage = {PRESET_KEY: 'A 预摆', KEYS[0]: 'X 食指', KEYS[1]: 'Y 中指和无名指',
              None: '自动交接中指和无名指'}[key]
     if returning:
@@ -364,6 +392,10 @@ def segment(path, key, target, poll, send, clock=None, *, full=False, quick=Fals
             raise RuntimeError(f'{stage} 跟踪偏差过大。{joint_error(actual, target, active)}')
         if preset and started is None:
             require(error < .025, '等待 A 时手型变化，取消预摆')
+            if preset_requested:
+                require(not held and not down, '预摆开始时只保持 RB')
+                started = now
+                deadline = now+duration+3.
         if full and not preset:
             require(np.max(abs(actual-CPLUS_RAD)) < np.deg2rad(8.), '倒手反馈超界')
             within = abs(actual-target) < limits
@@ -450,7 +482,8 @@ def segment(path, key, target, poll, send, clock=None, *, full=False, quick=Fals
 
 
 def trial(h, states, diag, pad, sample, *, cplus=False, quick=False, checked=None, one_x=False,
-          repeat=False):
+          repeat=False, coupled=None, preset_requested=False):
+    require(coupled is None or (one_x and quick and cplus and not repeat), '单轮联动入口错误')
     require(not repeat or one_x, '重复观察需要单击 X 整轮模式')
     require(not one_x or (cplus and quick), '单击 X 整轮仅用于 C+ 快档')
     pad.cplus = cplus
@@ -459,12 +492,19 @@ def trial(h, states, diag, pad, sample, *, cplus=False, quick=False, checked=Non
     # requires sequential requests. Verify every joint either way.
     selection = {} if cplus else {'joints': MASK}
     label = '五指' if cplus else '三指'
-    wait_rb(pad, sample, states, diag)
+    if preset_requested:
+        require(coupled is not None and getattr(coupled.arm,'position_combo',False)
+                and guarded(pad)==(set(),set()), '常驻预摆只允许持续按住 RB')
+    else:
+        wait_rb(pad, sample, states, diag)
     q = hand.position(states)
     if quick or (cplus and checked is not None):
         require(checked is not None and np.max(abs(q-checked)) < .01,
                 '本次预检后手型变化，未使能。请松键后重新运行')
-    paths = plan(q, sample(), cplus=cplus, quick=quick, report=cplus, repeat=repeat)
+    options = {} if coupled is None else dict(coupled=coupled.table, tcp_y_mm=coupled.low_y)
+    height_mode = getattr(getattr(coupled,'arm',None),'height_mode',False)
+    paths = plan(q, sample(), cplus=cplus, quick=quick, report=cplus, repeat=repeat,
+                 height_mode=height_mode, manual_preset=getattr(coupled,'manual_preset',False), **options)
     hand.status(diag)
     require(np.max(abs(hand.position(states)-q)) < .01, '规划期间手型变化')
     sample()
@@ -490,14 +530,21 @@ def trial(h, states, diag, pad, sample, *, cplus=False, quick=False, checked=Non
 
     def poll():
         nonlocal last_poll
+        before = time.monotonic()
         sample()
+        after_arm = time.monotonic()
         hand.status(diag, True, timeout=.04, mask=mask)
+        after_diag = time.monotonic()
         actual = hand.position(states)
+        after_hand = time.monotonic()
         held, down = guarded(pad)
         if one_x:
             now = time.monotonic()
-            if last_poll is not None:
-                require(now-last_poll < .04, '整轮控制更新超时')
+            if last_poll is not None and now-last_poll >= .04:
+                raise RuntimeError(f'整轮控制更新超时 {(now-last_poll)*1000:.1f} ms。'
+                    f'上次轮询后处理 {(before-last_poll)*1000:.1f}，臂反馈 {(after_arm-before)*1000:.1f}，'
+                    f'手诊断 {(after_diag-after_arm)*1000:.1f}，手反馈 {(after_hand-after_diag)*1000:.1f}，'
+                    f'手柄 {(now-after_hand)*1000:.1f} ms')
             last_poll = now
         return held, down, actual
 
@@ -513,13 +560,18 @@ def trial(h, states, diag, pad, sample, *, cplus=False, quick=False, checked=Non
             require(guarded(pad) == (set(), set()), '就绪前只保持 RB')
             send(q)
             seconds, _ = timing(True, quick)
-            print(f'保持 RB，单击并松开 A，五指约 {seconds:g} 秒摆到 C+。等到位再按 X。', flush=True)
-            walking = segment(paths[0], PRESET_KEY, target, poll, send, full=True, quick=quick, one_x=one_x)
+            hint = '已收到 A，保持 RB' if preset_requested else '保持 RB，单击并松开 A'
+            prompt = '等待调高就绪。' if height_mode else '等到位再按 X。'
+            print(f'{hint}，五指约 {seconds:g} 秒摆到 C+。{prompt}', flush=True)
+            walking = segment(paths[0], PRESET_KEY, target, poll, send, full=True, quick=quick, one_x=one_x,
+                              preset_requested=preset_requested)
             paths = paths[1:]
             require(np.all(abs(walking-goal) < settle_limits(True, one_x)) and
                     np.max(abs(paths-walking)) < np.deg2rad(8.), 'C+ 到位复核未通过')
             print('C+ 五指已到位，当前最大偏差 %.2f°。' % np.degrees(abs(walking-goal).max())
                   + height_report(walking, sample), flush=True)
+        if coupled is not None:
+            return coupled.exchange(poll, send, target)
         if repeat:
             count = 0
             while True:
@@ -555,7 +607,7 @@ def trial(h, states, diag, pad, sample, *, cplus=False, quick=False, checked=Non
         try:
             h.disable(**selection)
             hand.status(diag)
-            print('已回读确认右手失能，松开按键。', flush=True)
+            print('已回读确认右手失能。' if preset_requested else '已回读确认右手失能，松开按键。', flush=True)
         except BaseException:
             print('失能未确认，请使用独立急停。', flush=True)
             h.emergency_stop()

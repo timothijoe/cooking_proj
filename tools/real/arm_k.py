@@ -14,7 +14,8 @@ import time
 import numpy as np
 
 from cooking.real import wuji_air as hand, wuji_pair as pair
-from cooking.real.arm_k_ramp import Monitor, PROFILES, FULL, ramp, stable, summary
+from cooking.real.arm_k_ramp import Monitor, PROFILES, FIRM_PROFILES, FULL, ramp, stable, summary
+from cooking.real.arm_stiffness import FIRM_K, FIRM_D, check_firm_range
 from cooking.real.arm_tracking import PAUSE_MM, StartWindow
 from cooking.real.flat_home import validate
 from cooking.real.distance_jog import array
@@ -23,6 +24,7 @@ from cooking.real.linux_gamepad import LinuxGamepad
 from cooking.real.resources import PROJECT, recording, require_hardware
 from cooking.real.wuji_air import RB, require
 from .backup_arm_kd import collect
+from ros2.arm_delta_cmd.arm_delta_cmd.joint_impedance import matches_project
 
 
 def describe(frames):
@@ -46,9 +48,22 @@ def describe(frames):
         print(f'七轴伺服指令反馈与实测最大差 {servo_gap:.5f}°。')
 
 
-def check_window(frames):
+def firm_report(fb):
+    tool = fb['controller_tool']
+    delta = np.subtract(fb['controller_cmd_deg'], fb['q_deg'])
+    spring = np.subtract(FIRM_K, tool['joint_k'])*delta
+    print(f'偏硬档目标 K {list(FIRM_K)}，D {list(FIRM_D)}。')
+    if matches_project(tool['joint_k'], tool['joint_d']):
+        print('B 臂 K/D 已匹配，无需写入。以下位姿检查单独判断。')
+    print('目标减实测（°）', delta.round(5).tolist())
+    print('若保持当前角度直接切至偏硬档，弹性力矩项估计变化（N·m）', spring.round(3).tolist())
+
+
+def check_window(frames, *, firm=False):
     describe(frames)
-    guard = Monitor()
+    if firm:
+        firm_report(frames[-1])
+    guard = Monitor(firm=firm)
     window = StartWindow()
     index = None
     for fb in frames:
@@ -57,13 +72,14 @@ def check_window(frames):
         index = current
         ready = window.add(*row)
     require(ready and frames[-1]['host_ns']-frames[0]['host_ns'] >= 800_000_000, '静止采样不足')
-    print(f'只读复核通过，原值至项目默认值的进度 {index}%。未写参数。')
+    name = '偏硬档' if firm else '项目默认值'
+    print(f'只读复核通过，原值至{name}的进度 {index}%。未写参数。')
     return index
 
 
-def passive_check(data, frames):
+def passive_check(data, frames, *, firm=False):
     require(not any(data['control_publisher_counts'].values()), '还有控制程序发送动作')
-    return check_window(frames)
+    return check_window(frames, firm=firm)
 
 
 def receiver_present():
@@ -100,8 +116,8 @@ def exclusive(stack):
     return clear
 
 
-def connect(stack):
-    from ros2.arm_delta_cmd.arm_delta_cmd.sdk04 import Robot04, Kinematics04, load_sdk
+def connect_feedback(stack):
+    from ros2.arm_delta_cmd.arm_delta_cmd.sdk04 import Robot04, load_sdk
     root = PROJECT/'vendor/essential/teleop/tianji_v0408/readwait'
     require((root/'manifest.json').is_file(), '缺少 SDK 校验文件')
     robot = Robot04(load_sdk(root), feedback_timeout=.08)
@@ -109,6 +125,12 @@ def connect(stack):
     stack.callback(robot.release_robot)
     robot.connect('6.6.7.190')
     require(robot.sdk_version == robot.controller_version == '00040800', 'SDK 或控制器版本不符')
+    return robot
+
+
+def connect(stack):
+    from ros2.arm_delta_cmd.arm_delta_cmd.sdk04 import Kinematics04
+    robot = connect_feedback(stack)
     kine = Kinematics04(robot, 1)
     require(kine.remove_tool_kine(), '本地法兰模型初始化失败')
     return robot, kine
@@ -126,7 +148,7 @@ def snapshot(robot, kine):
     return fb
 
 
-def direct_check():
+def direct_check(*, firm=False):
     """Explicit read-only SDK session when no receiver is running. Never open the hand."""
     require_hardware()
     with ExitStack() as stack:
@@ -152,12 +174,15 @@ def direct_check():
     with path.open('x') as out:
         json.dump(frames, out, allow_nan=False)
     print(f'只读记录 {path}')
-    return check_window(frames)
+    return check_window(frames, firm=firm)
 
 
-def backup(fb, frames, goal):
+def backup(fb, frames, goal, *, firm=False):
     data = dict(schema='b-k-ramp-v1', arm='B', address='6.6.7.190', sg_frames=frames,
                 before=fb, target_k=PROFILES[goal], reference_source='controller_cmd_deg')
+    if firm:
+        k, d = FIRM_PROFILES[goal]
+        data.update(schema='b-kd-firm-v1', target_k=k, target_d=d)
     path = recording(f"b_k_ramp_{fb['host_ns']}.json")
     with path.open('x') as out:
         json.dump(data, out, ensure_ascii=False, allow_nan=False, indent=2)
@@ -180,13 +205,27 @@ def buttons(pad, *, allow_release=False):
 class WriteStatus:
     attempted: bool = False
     verified: bool = False
+    firm: bool = False
 
     def stopped(self):
         if not self.attempted:
-            return '本次未调用刚度写入接口。'
+            return '本次未调用关节参数写入接口。'
         if self.verified:
-            return '刚度已复核，退出时发生异常，请松开 RB 并核对状态。'
-        return '已尝试写入，最终值未复核。请松开 RB，停止后续写入，不自动回滚。用 check-direct 核对 K/D。'
+            return '关节参数已复核，退出时发生异常，请松开 RB 并核对状态。'
+        check = 'firm-check-direct' if self.firm else 'check-direct'
+        return f'已尝试写入，最终值未复核。请松开 RB，停止后续写入，不自动回滚。用 {check} 核对 K/D。'
+
+
+def write_gains(robot, status, k, d=None):
+    require(status.firm == (d is not None), '调参类型不匹配')
+    arm = robot.module.FXObjType.OBJ_ARM1
+    if status.firm:
+        check_firm_range(k, d)
+        require((k, d) in FIRM_PROFILES, '禁止写入未知 K/D')
+        status.attempted = True
+        return robot.native.runtime_set_joint_kd(arm, k, d)
+    status.attempted = True
+    return robot.native.runtime_set_joint_k(arm, k)
 
 
 def switch(goal, status):
@@ -211,7 +250,7 @@ def switch(goal, status):
 
         # Let initial SG feedback arrive before the first monitored window.
         time.sleep(.6)
-        guard = Monitor()
+        guard = Monitor(firm=status.firm)
         first = read()
         describe([first])
         guard.observe(first)
@@ -219,8 +258,13 @@ def switch(goal, status):
         if index == goal:
             print('已是目标刚度，未写入。')
             return
-        token = 'K6' if goal == FULL else 'RESTORE'
-        print(f'仅改 B 臂 K 到 {PROFILES[goal]}，阻尼保持不变。调参可能引起移动。')
+        if status.firm:
+            token = 'FIRM' if goal == FULL else 'RESTOREKD'
+            k, d = FIRM_PROFILES[goal]
+            print(f'仅改 M6 Lite 750 B 臂 K {k}，D {d}。调参可能引起移动。')
+        else:
+            token = 'K6' if goal == FULL else 'RESTORE'
+            print(f'仅改 B 臂 K 到 {PROFILES[goal]}，阻尼保持不变。调参可能引起移动。')
         require(input(f'确认双臂停稳、右手悬空失能、无接触、无人进入工作区、独立急停可用且无其他控制，'
                       f'输入 {token} 继续：').strip() == token, '已取消')
         pad = LinuxGamepad()
@@ -228,23 +272,23 @@ def switch(goal, status):
         require(subprocess.run(['fuser','-s',pad.path]).returncode == 1, '手柄已被占用')
         require(buttons(pad) == (set(), set()), '先松开全部按键')
         fb, _, frames = stable(read, guard, expected=index)
-        path = backup(fb, frames, goal)
+        path = backup(fb, frames, goal, firm=status.firm)
         out = stack.enter_context(path.open('x'))
 
         def log(event, i):
-            out.write(json.dumps(dict(time_ns=time.time_ns(), event=event, percent=i, k=PROFILES[i],
+            gains = dict(zip(('k','d'), FIRM_PROFILES[i])) if status.firm else dict(k=PROFILES[i])
+            out.write(json.dumps(dict(time_ns=time.time_ns(), event=event, percent=i, **gains,
                                       rt=guard.last[0], sg=guard.last[1]))+'\n')
             out.flush()
             if event == 'confirmed':
-                print(f'刚度已回读 {i}%')
+                print(f'关节参数已回读 {i}%')
 
         def held():
             require(buttons(pad)[0] == {RB}, 'RB 已松开')
 
-        def write_k(k):
+        def write_k(k, d=None):
             held()
-            status.attempted = True
-            return robot.native.runtime_set_joint_k(robot.module.FXObjType.OBJ_ARM1, k)
+            return write_gains(robot, status, k, d)
 
         print('就绪，单独按住 RB 到复核完成。松开停止后续写入。')
         deadline = time.monotonic()+30.
@@ -263,25 +307,34 @@ def switch(goal, status):
         stable(enabled_read, guard, expected=index)
         ramp(read, write_k, held, log, guard, index, goal)
         status.verified = True
-        print(f'复核完成，K {PROFILES[goal]}，七轴 D 保持原值。请松开 RB。未发送回位。')
+        if status.firm:
+            print(f'复核完成，K {k}，D {d}。请松开 RB。未发送回位。')
+        else:
+            print(f'复核完成，K {PROFILES[goal]}，七轴 D 保持原值。请松开 RB。未发送回位。')
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode', choices=('check','check-direct','apply','restore'), nargs='?', default='check')
+    parser.add_argument('mode', choices=('check','check-direct','apply','restore','firm-check',
+                                         'firm-check-direct','firm','firm-restore'), nargs='?', default='check')
     mode = parser.parse_args().mode
     require_hardware()
     signal.signal(signal.SIGTERM, signal.default_int_handler)
-    status = WriteStatus()
+    status = WriteStatus(firm=mode.startswith('firm'))
     try:
-        if mode == 'check':
+        if status.firm:
+            require(os.getenv('ROS_DOMAIN_ID') == '117' and
+                    os.getenv('ROS_AUTOMATIC_DISCOVERY_RANGE') == 'LOCALHOST', '请使用 arm_k.sh')
+        if mode in ('check','firm-check'):
             print(f'仅订阅 receiver，切换前要求目标与实测位置差小于 {PAUSE_MM:g} mm。')
-            passive_check(*collect(validate_frame=validate))
-        elif mode == 'check-direct':
+            def validate_frame(fb, prev, now):
+                validate(fb, prev, now, radius=21. if status.firm else 100.)
+            passive_check(*collect(validate_frame=validate_frame), firm=status.firm)
+        elif mode in ('check-direct','firm-check-direct'):
             print(f'独占只读 B 臂，切换前要求位置差小于 {PAUSE_MM:g} mm。')
-            direct_check()
+            direct_check(firm=status.firm)
         else:
-            switch(FULL if mode == 'apply' else 0, status)
+            switch(FULL if mode in ('apply','firm') else 0, status)
     except (Exception, KeyboardInterrupt) as exc:
         msg = status.stopped()
         reason = str(exc) or '已中断'

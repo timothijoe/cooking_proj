@@ -40,9 +40,15 @@ from std_msgs.msg import Float64MultiArray, String
 from std_srvs.srv import Trigger, SetBool
 from marvin_msgs.msg import Jointfeedback
 from geometry_msgs.msg import PoseStamped, WrenchStamped
-from .wrist_step import WALK_SECONDS, ZStep
+from .wrist_step import PAIR_START_DEG, WRIST_JOG_START_DEG, WALK_SECONDS, ZStep
+from .wrist_step import POSITION_LABEL, PositionStart, verify_position_ratios
+from .wrist_step import POSITION_FAST_LABEL, POSITION_FAST_SPEED
+from .wrist_step import PositionSegment, CplusSegment, CM_TIMEOUT, CM_SPEED, LIVE_ENVELOPE
+from .position_home import HOME_Q, HOME_RADIUS, PositionHome
+from . import cplus_control, cplus_height
 from .tactile_guard import TactileGuard
 from .sdk04 import tcp_wrench_from_joint_torque, controller_state_fault
+from .joint_impedance import PROJECT_K, PROJECT_D, validate_joint_impedance, matches_project
 import tf2_ros
 from geometry_msgs.msg import TransformStamped
 
@@ -81,11 +87,14 @@ def feedback_protected(callback):
     return guarded
 
 
-def pair_start_reference(robot, arm_index, tool=None):
+def pair_start_reference(robot, arm_index, tool=None, *, wrist_jog=False, position_start=None):
     """Validate fresh RT feedback without writing a joint target."""
     if arm_index != 1:
         raise RuntimeError('只允许 B 臂联动')
     history=[]
+    expected = 1 if position_start is not None else 2
+    limits = WRIST_JOG_START_DEG if wrist_jog and expected == 2 else PAIR_START_DEG
+    j1_history = []
     offsets=[]
     failure=None
     previous=None
@@ -93,19 +102,26 @@ def pair_start_reference(robot, arm_index, tool=None):
         if i: time.sleep(.01)
         fb=robot.load_feedback(arm_index)
         st=fb['controller_state']
-        if (st['cur'],st['cmd'],st['err'])!=(2,2,0) or fb['rt_frame']==previous:
-            raise RuntimeError('联动启动时阻抗状态异常或反馈未更新')
+        if ((st['cur'],st['cmd'],st['err'])!=(expected,expected,0)
+                or (previous is not None and fb['rt_frame'] <= previous)):
+            raise RuntimeError('右臂启动时模式异常或反馈未更新')
         previous=fb['rt_frame']
-        ref,measured=fb['controller_cmd_deg'],fb['q_deg']
+        if position_start is not None:
+            position_start.observe(fb, time.monotonic())
+            ref = position_start.anchor
+        else:
+            ref = fb['controller_cmd_deg']
+        measured = fb['q_deg']
         if any(v is None or len(v)!=7 or not all(math.isfinite(x) for x in v)
                for v in (ref,measured)):
             raise RuntimeError('B 臂目标或反馈关节角无效')
         offsets.append([x-y for x,y in zip(ref,measured)])
         for n,delta in enumerate(offsets[-1],1):
-            limit=.20 if n==2 else .15
+            limit=limits[n-1]
             if abs(delta)>=limit-1e-10 and failure is None:
                 # Latch the first violation, even if later samples recover.
                 failure=f'J{n} 偏差 {delta:+.5f}°，启动限值 {limit:.2f}°'
+        j1_history.append((ref[0], measured[0], offsets[-1][0]))
         history.append((ref[1],measured[1],ref[1]-measured[1]))
     if failure:
         print('启动已拒绝，100 帧只读诊断，角度单位为度。',flush=True)
@@ -117,6 +133,11 @@ def pair_start_reference(robot, arm_index, tool=None):
             for key in ('joint_k','joint_d'):
                 print(key,tool.get(key,'未读取'),flush=True)
         raise RuntimeError(failure)
+    if wrist_jog and any(abs(row[2]) >= PAIR_START_DEG[0] for row in j1_history):
+        if any(max(col)-min(col)>=.01 for col in zip(*j1_history)):
+            raise RuntimeError('J1 目标、实测或偏差变化达到 0.01°，拒绝启动')
+        print(f'右腕水平单步，J1 静态偏差 {j1_history[-1][2]:+.5f}°，'
+              f'启动限值 {limits[0]:.2f}°，100 帧稳定性通过。', flush=True)
     if any(max(col)-min(col)>=.01 for col in zip(*history)):
         raise RuntimeError('J2 目标、实测或偏差变化达到 0.01°，拒绝启动')
     return ref,history[-1][2]
@@ -203,10 +224,9 @@ class DeltaCtrlNode(Node):
         self.declare_parameter('alternate_home_file', '')
         # 启动模式: 3=关节阻抗 (低刚度, 末端可手推柔顺), 1=位置跟随
         self.declare_parameter('start_mode', 3)
-        # 关节阻抗模式 K/D (set_joint_kd_params: K 单位 N·m/deg 范围 0~22,
-        # D 建议 0.3 左右)
-        self.declare_parameter('imp_k', [6.0, 6.0, 6.0, 5.0, 3.0, 3.0, 2.0])
-        self.declare_parameter('imp_d', [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3])
+        # M6 Lite A/B joint impedance. Reuse-only sessions never write gains.
+        self.declare_parameter('imp_k', list(PROJECT_K))
+        self.declare_parameter('imp_d', list(PROJECT_D))
         # eef 位姿表达坐标系: FK 只能给出臂基坐标系位姿, 机器人根坐标系
         # (如 base_link) 与臂基之间存在安装偏移, 通过 /tf 查询 root_frame ->
         # arm_base_frame 的变换并左乘 (发布 /tj/info/eef_left 用)。
@@ -319,6 +339,8 @@ class DeltaCtrlNode(Node):
                 f"start_mode 参数必须是 1 (位置跟随)、3 (关节阻抗)、4 (PD 前馈) 或 5 (笛卡尔阻抗), got {self.start_mode}")
         if len(self.imp_k) != 7 or len(self.imp_d) != 7:
             raise ValueError('imp_k / imp_d 必须是 7 元素列表')
+        if self.start_mode == STATE_TORQUE:
+            validate_joint_impedance(self.imp_k, self.imp_d)
 
         for name, value in [('ctrl_rate', self.ctrl_rate),
                             ('delta_timeout', self.delta_timeout),
@@ -344,6 +366,41 @@ class DeltaCtrlNode(Node):
         if self.delta_splits < 1:
             raise ValueError(f'delta_splits 必须 >= 1, got {self.delta_splits}')
         self.xbox_frames = self.manual_delta_topic == '/omi/xbox0408/frames_v1'
+        self.position_jog = os.environ.get('WUJI_POSITION_JOG_ONLY') == '1'
+        self.position_fast = self.position_jog and os.environ.get('WUJI_POSITION_JOG_FAST') == '1'
+        self.position_live = os.environ.get('WUJI_POSITION_LIVE') == '1'
+        self.segment = (PositionSegment(live=self.position_live)
+                        if os.environ.get('WUJI_POSITION_JOG_10') == '1' else None)
+        self.manual_height = os.environ.get('WUJI_CPLUS_ONCE') == 'height70'
+        self.position_combo = self.manual_height or os.environ.get('WUJI_CPLUS_ONCE') == 'control'
+        self.position_repeat = self.position_combo or os.environ.get('WUJI_CPLUS_ONCE') == 'repeat'
+        self.position_once = self.position_repeat or os.environ.get('WUJI_CPLUS_ONCE') == '1'
+        self.position_home = os.environ.get('WUJI_POSITION_HOME') == '1'
+        if self.position_home:
+            if (not self.segment or self.position_live or self.position_once or self.manual_smoothing_s != 0.
+                    or self.arm != 'B' or self.max_step_deg < .05):
+                raise ValueError('独立回位只能使用专用 B 臂位置接收端')
+            self.segment = PositionHome()
+        if self.position_once:
+            if not self.segment or self.position_live or self.manual_smoothing_s != 0.:
+                raise ValueError('单轮联动需要独立位置接收端')
+            self.segment = (cplus_height.HeightSegment(manual=True) if self.manual_height
+                            else cplus_control.walk_segment() if self.position_combo
+                            else CplusSegment(repeat=self.position_repeat))
+        if self.position_live and not self.segment:
+            raise ValueError('连续移动需要 position-live 接收端')
+        if self.segment and (not self.position_jog or self.position_fast):
+            raise ValueError('10 mm/s 档只能使用专用位置接收端')
+        if self.position_jog and not (
+                self.xbox_frames and self.start_mode == STATE_POSITION and
+                os.environ.get('WUJI_PAIR_ONLY') == os.environ.get('WUJI_WRIST_JOG_ONLY') == '1'
+                and os.environ.get('OMI_XBOX_REUSE_STATE') == '1'
+                and self.manual_command_rate == 10. and self.manual_timeout == (CM_TIMEOUT if self.segment else .12)
+                and self.envelope_radius_mm == (HOME_RADIUS if self.position_home else
+                                                cplus_height.MANUAL_ENVELOPE if self.manual_height else
+                                                LIVE_ENVELOPE if self.position_live or self.position_repeat else 21.)
+                and self.ctrl_rate == 200.):
+            raise ValueError('位置点动只允许专用右臂接收端沿用已有状态')
         self.manual_frame = FRAME_BASE
         self.z_step = ZStep()
         if self.xbox_frames and (self.arm != 'B' or self.delta_frame != 'base'
@@ -412,9 +469,9 @@ class DeltaCtrlNode(Node):
         self.manual_sub = self.create_subscription(
             Float64MultiArray, self.manual_delta_topic, self.manual_delta_callback, qos)
 
-        self.home_srv = self.create_service(
+        self.home_srv = None if self.position_jog else self.create_service(
             Trigger, '/delta_ctrl_node/home_poses', self.home_poses_callback)
-        if self.alternate_home_joints_deg is not None:
+        if not self.position_jog and self.alternate_home_joints_deg is not None:
             self.alternate_home_srv = self.create_service(
                 Trigger, '/delta_ctrl_node/alternate_home_poses', self.alternate_home_poses_callback)
         if self.qualification_static_test:
@@ -569,6 +626,8 @@ class DeltaCtrlNode(Node):
         if not root:
             raise RuntimeError('Set sdk04_dir or OMI_SDK04_DIR to the archived SDK00040800')
         self.robot = Robot04(load_sdk(root))
+        if self.xbox_frames:
+            self.robot.required_mode = 1 if self.position_jog else 2
         self.robot.allow_targets = not self.qualification_static_test
         self.robot.connect(self.robot_ip)
         self.dcss = object()  # SDK04 owns its feedback buffers; legacy argument is unused.
@@ -638,8 +697,26 @@ class DeltaCtrlNode(Node):
         # 记录启动时 TCP 位置锚点 (工作空间包络基准)
         if self.envelope_radius_mm > 0:
             tcp0 = self.kine.fk(self.cur_joints)
+            if getattr(self,'position_combo',False):
+                # One fixed origin for all walk/return cycles. Restarting the
+                # sender or receiver must not give another 50 mm of travel.
+                self.combo_home_tcp = self.kine.fk(list(HOME_Q))
+                if (not tcp0 or not self.combo_home_tcp or
+                        not math.dist([r[3] for r in tcp0[:3]],
+                                      [r[3] for r in self.combo_home_tcp[:3]]) < self.envelope_radius_mm-1.):
+                    raise RuntimeError('超出常驻回位范围，请先使用独立回位')
+                if getattr(self,'manual_height',False):
+                    self.segment.set_live_anchor(self.combo_home_tcp)
+                    if not cplus_height.in_lane([r[3] for r in tcp0[:3]],self.segment.horizontal):
+                        raise RuntimeError('超出手动调高与倒手范围')
+                    count = cplus_height.station([r[3] for r in tcp0[:3]],self.segment.horizontal)
+                    # Odd half-count marks a non-resumable position. Only lift or return.
+                    self.segment.halves = 2*count if count is not None else 1
+                tcp0 = self.combo_home_tcp
             if tcp0:
                 self.tcp_anchor = [tcp0[r][3] for r in range(3)]
+                if getattr(self, 'position_live', False) or getattr(self, 'position_once', False):
+                    self.segment.set_live_anchor(tcp0)
                 self.get_logger().info(
                     f'工作空间包络启用: TCP 锚点 {[round(v, 1) for v in self.tcp_anchor]} mm, '
                     f'半径 {self.envelope_radius_mm} mm')
@@ -649,15 +726,38 @@ class DeltaCtrlNode(Node):
         # 只设速度/加速度百分比不切状态, 会导致机械臂向控制器内部零位指令运动
         if reuse:
             verified_tool = self._verify_xbox_state()
+            if self.position_jog:
+                action = '仅接受平掌悬停 01 回位' if getattr(self,'position_home',False) else '仅接受水平点动'
+                if getattr(self,'position_combo',False):
+                    action = '常驻 C+ 倒手、回位及独立悬空调高，以平掌悬停 01 为中心'
+                self.get_logger().info(f"右臂位置跟随，速度 {verified_tool['vel_ratio']}%，"
+                                       f"加速度 {verified_tool['acc_ratio']}%，{action}")
+            else:
+                k, d = verified_tool.get('joint_k', []), verified_tool.get('joint_d', [])
+                matched = matches_project(k, d)
+                report = self.get_logger().info if matched else self.get_logger().warning
+                report(f'右臂沿用控制器 K {k}，D {d}，'
+                       f'与项目目标{"一致" if matched else "不一致"}，未写入参数')
             if os.environ.get('WUJI_PAIR_ONLY') == '1':
-                # Preserve the existing impedance equilibrium. Anchor remains measured.
-                ref, j2 = pair_start_reference(self.robot, self.arm_idx, verified_tool)
+                # Position mode starts from the verified output, impedance from its equilibrium.
+                wrist_jog = os.environ.get('WUJI_WRIST_JOG_ONLY') == '1'
+                self.position_start = PositionStart(self.kine.fk) if self.position_jog else None
+                ref, j2 = pair_start_reference(self.robot, self.arm_idx, verified_tool,
+                                               wrist_jog=wrist_jog,
+                                               position_start=self.position_start)
+                self.wrist_jog_start = wrist_jog
                 if abs(j2)>=.15:
                     self.get_logger().warning(f'J2 静态偏差 {j2:+.5f}°，已检查稳定性，仍须通过联动预检')
                 self.cur_joints = list(ref)
-                self.get_logger().info('联动增量沿用控制器当前关节目标，未下发指令')
+                if self.position_jog:
+                    old = self.kine.fk(self.position_start.initial)
+                    gap = math.dist(self.position_start.origin, [r[3] for r in old[:3]])
+                    self.get_logger().info(f'输入回读与实测差 {gap:.3f} mm。已核对 100 帧输出指令与实测，'
+                                           '从输出指令起步，未下发指令')
+                else:
+                    self.get_logger().info('联动增量沿用控制器当前关节目标，未下发指令')
             self.cmd_fb_err_strikes = 0
-            self.get_logger().info('已核对右臂工具和关节阻抗，未写入负载或切换模式')
+            self.get_logger().info('已核对右臂工具和控制模式，未写入负载或切换模式')
         elif not self._set_mode(self.start_mode):
             raise RuntimeError(f'进入启动模式 {self.start_mode} 失败')
         if self.start_mode == STATE_PD and hasattr(self.robot, 'enable_pd_diagnostics'):
@@ -672,8 +772,9 @@ class DeltaCtrlNode(Node):
             f'机械臂连接成功, 当前模式: {self._mode_name(self.start_mode)}')
 
     def _verify_xbox_state(self):
-        if self.arm != 'B' or self.start_mode != STATE_TORQUE or self.calib_mode != 'identity':
-            raise RuntimeError('需要 B 臂、关节阻抗、法兰 TCP')
+        expected_mode = STATE_POSITION if self.position_jog else STATE_TORQUE
+        if self.arm != 'B' or self.start_mode != expected_mode or self.calib_mode != 'identity':
+            raise RuntimeError('需要 B 臂、匹配的控制模式、法兰 TCP')
         tool = self.robot.load_tool(self.arm_idx)
         actual = list(tool['tool_kine']) + list(tool['tool_dyna'])
         expected = [0.] * 6 + list(self.tool_dynamic_params)
@@ -682,8 +783,13 @@ class DeltaCtrlNode(Node):
             raise RuntimeError('控制器 TCP 或负载与 Xbox 配置不一致，停止启动')
         sub = self.robot.subscribe(self.dcss)
         state = sub['states'][self.arm_idx]['raw_state']
-        if state['cur'] != 2 or state['cmd'] != 2 or state['err'] != 0:
-            raise RuntimeError(f'右臂未处于无故障的关节阻抗模式：{state}')
+        raw_mode = 1 if self.position_jog else 2
+        if state['cur'] != raw_mode or state['cmd'] != raw_mode or state['err'] != 0:
+            raise RuntimeError(f'右臂未处于无故障的{self._mode_name(expected_mode)}模式，回读 {state}')
+        if self.position_jog:
+            verify_position_ratios(tool)
+            if self.robot.native.current_state(1) != 1:
+                raise RuntimeError('SDK 未确认右臂位置跟随')
         self.cur_joints = list(sub['outputs'][self.arm_idx]['fb_joint_pos'])
         return tool
 
@@ -831,7 +937,38 @@ class DeltaCtrlNode(Node):
         self.hil_finish("external_manual_takeover", accepted=False)
         return self._delta_callback(msg, manual=True)
 
+    def _accept_segment(self, label, data):
+        now = time.monotonic_ns()
+        if not getattr(self,'position_combo',False):
+            return self.segment.accept(label,data,now)
+        if getattr(self,'manual_height',False):
+            selected = cplus_control.route_manual(self.segment,label,data,now,self.combo_home_tcp)
+        else:
+            selected = cplus_control.route(self.segment,label,data,now,self.cur_joints,self.combo_home_tcp)
+        if selected is None:
+            return False
+        self.segment = selected
+        return True
+
     def _delta_callback(self, msg: Float64MultiArray, *, manual):
+        if getattr(self, 'position_jog', False):
+            d = msg.data
+            fast = getattr(self, 'position_fast', False)
+            segment = getattr(self, 'segment', None)
+            label = POSITION_FAST_LABEL if fast else POSITION_LABEL
+            limit = (CM_SPEED if segment else POSITION_FAST_SPEED if fast else 1.) / 10.
+            vertical = (getattr(self,'position_combo',False) and segment is not None
+                        and len(msg.layout.dim)==1
+                        and msg.layout.dim[0].label.startswith(cplus_control.HEIGHT))
+            if not (manual and len(msg.layout.dim) == 1
+                    and d is not None and len(d) == 6
+                    and not any(d[i] for i in ((0,2,3,4,5) if vertical else (1,3,4,5)))
+                    and math.hypot(d[0], d[2]) <= limit + 1e-9
+                    and (self._accept_segment(msg.layout.dim[0].label, d)
+                         if segment else msg.layout.dim[0].label == label)):
+                with self.lock:
+                    self._stop_manual_motion()
+                return dict(accepted=False, reason='position_jog_only')
         if msg.data is None or len(msg.data) != 6:
             if manual:
                 with self.lock:
@@ -891,7 +1028,7 @@ class DeltaCtrlNode(Node):
                         return dict(accepted=True)
                     if getattr(self,'z_step',None):
                         self.z_step.cancel()
-                    if label not in ('xbox:flange', 'xbox:body', 'xbox:base'):
+                    if not getattr(self, 'position_jog', False) and label not in ('xbox:flange', 'xbox:body', 'xbox:base'):
                         self._stop_manual_motion()
                         return dict(accepted=False, reason='missing_xbox_frame')
                     frame = FRAME_TCP if label == 'xbox:flange' else FRAME_BASE
@@ -991,6 +1128,8 @@ class DeltaCtrlNode(Node):
     def _rearm_feedback_with_neutral(self,msg,manual):
         """Fresh feedback + a NEW manual zero can reanchor; policy cannot rearm."""
         if self.feedback_fault is None:return None
+        if getattr(self, 'position_jog', False):
+            return dict(accepted=False,reason='position_restart_required')
         if not manual or any(float(v) for v in msg.data):return dict(accepted=False,reason='feedback_fault_requires_manual_neutral')
         try:
             self._check_controller_state()
@@ -1017,6 +1156,8 @@ class DeltaCtrlNode(Node):
 
     def _stop_manual_motion(self):
         """Called with self.lock held; invalid manual input must not retain speed."""
+        if getattr(self, 'segment', None):
+            self.segment.closed = True
         if self.queue_source == 'manual':
             self.manual_velocity = [0.0] * 6
             self.manual_velocity_smoothed = [0.0] * 6
@@ -1051,6 +1192,8 @@ class DeltaCtrlNode(Node):
             since = time.monotonic() - (self.last_manual_time if manual else self.last_policy_time)
             timeout = self.manual_timeout if manual else self.delta_timeout
             if since >= timeout:
+                if getattr(self, 'segment', None):
+                    self.segment.closed = True
                 self.hil_finish('receiver_timeout', accepted=False)
                 self.traj_queue = []
                 self.have_goal = False
@@ -1062,6 +1205,10 @@ class DeltaCtrlNode(Node):
                     throttle_duration_sec=5.0)
                 return
 
+            startup = getattr(self, 'position_start', None)
+            if startup is not None and not startup.confirmed:
+                if not startup.observe(self.robot.load_feedback(self.arm_idx), time.monotonic()):
+                    return
             # 每周期只计算一个子增量, 本点下发后才会计算下一点。
             if manual:
                 velocity = self.manual_velocity
@@ -1088,9 +1235,29 @@ class DeltaCtrlNode(Node):
                 sub_t = step.translation()
                 sub_r = [0.]*3
             q_ref = list(self.cur_joints)
-            ok, cmd, tgt_mat = self.tk.solve_tcp_delta_ik(
-                step.origin if step_tag else q_ref, list(sub_t), list(sub_r),
-                self.manual_frame if manual and getattr(self, 'xbox_frames', False) else self.frame)
+            segment = getattr(self, 'segment', None)
+            if segment:
+                current = self.robot.load_feedback(self.arm_idx)
+                fk_ref, fk_actual = self.kine.fk(q_ref), self.kine.fk(current['q_deg'])
+                if not fk_ref or not fk_actual:
+                    raise RuntimeError('位置点动 FK 无效')
+                ref_xyz = [r[3] for r in fk_ref[:3]]
+                actual_xyz = [r[3] for r in fk_actual[:3]]
+            if isinstance(segment, PositionHome):
+                cmd = segment.candidate(q_ref, current['q_deg'], ref_xyz, actual_xyz,
+                                        current['rt_frame'], time.monotonic_ns())
+                if cmd is None:
+                    return
+                ok, tgt_mat = True, None
+            else:
+                if segment:
+                    sub_t = segment.delta(ref_xyz, actual_xyz, current['rt_frame'],
+                                          math.hypot(*velocity[:3]), time.monotonic_ns())
+                    if sub_t is None:
+                        return
+                ok, cmd, tgt_mat = self.tk.solve_tcp_delta_ik(
+                    step.origin if step_tag else q_ref, list(sub_t), list(sub_r),
+                    self.manual_frame if manual and getattr(self, 'xbox_frames', False) else self.frame)
             if not ok:
                 self.hil_finish('ik_failed', accepted=False)
                 self.traj_queue = []
@@ -1122,11 +1289,15 @@ class DeltaCtrlNode(Node):
             # 每个点位下发前检查包络, 超界点及后续子增量都不下发。
             if self.tcp_anchor is not None:
                 t_end = self.kine.fk(cmd)
+                if segment and not t_end:
+                    raise RuntimeError('位置点动目标 FK 无效')
                 if t_end:
                     p = [t_end[r][3] for r in range(3)]
                     dist = math.sqrt(sum(
                         (p[i] - self.tcp_anchor[i]) ** 2 for i in range(3)))
                     if dist > self.envelope_radius_mm:
+                        if isinstance(segment, PositionHome):
+                            raise RuntimeError('回位目标超出启动包络')
                         self.hil_finish('envelope_rejected', accepted=False)
                         self.traj_queue = []
                         self.have_goal = False
@@ -1154,11 +1325,20 @@ class DeltaCtrlNode(Node):
         # IK 在跑、指令在发, 机械臂不动, 指令-反馈偏差持续增大)
         clear_result = self.robot.clear_set()
         sent = self._compensate(cmd)
+        if segment:
+            if self.tcp_anchor is None or max(abs(c-q) for c,q in zip(sent,q_ref)) > .05:
+                raise RuntimeError('位置点动包络或关节增量异常')
+            if not segment.allowed(ref_xyz, actual_xyz, p, time.monotonic_ns()):
+                return
+        if startup is not None and not startup.confirmed:
+            startup.first_target(sent, time.monotonic())
         sdk_result = self.robot.set_joint_cmd_pose(arm=self.arm, joints=[float(v) for v in sent])
         if getattr(self, 'motion_diagnostics', False):
             # Impedance mode does not smooth targets on the controller: send timing is the smoothness.
             self.command_send_times.append(time.monotonic())
         if not sdk_result:
+            if isinstance(segment, PositionHome):
+                raise RuntimeError('SDK 拒绝回位目标，取消剩余回位')
             state = ((sub or {}).get('states') or [])
             output = ((sub or {}).get('outputs') or [])
             details = dict(sdk_call='set_joint_cmd_pose', sdk_return=sdk_result,
@@ -1181,7 +1361,13 @@ class DeltaCtrlNode(Node):
                 self.policy_velocity = [0.0] * 6
                 self.queue_is_retreat = False
             return
-        self.robot.send_cmd()
+        sent_ok = self.robot.send_cmd()
+        if isinstance(segment, PositionHome):
+            if not sent_ok:
+                raise RuntimeError('回位目标发送失败')
+            segment.commit()
+        elif segment:
+            segment.travel += math.hypot(*sub_t)
 
         stop = False
         with self.lock:
@@ -1506,7 +1692,12 @@ class DeltaCtrlNode(Node):
         if self.sdk_tool is None or host_ns - self.sdk_tool_read_ns >= 1_000_000_000:
             try:
                 self.sdk_tool = self.robot.load_tool(self.arm_idx)
+                if getattr(self, 'position_jog', False):
+                    verify_position_ratios(self.sdk_tool)
             except Exception as exc:
+                if getattr(self, 'position_jog', False):
+                    self._latch_feedback_fault(str(exc))
+                    return
                 self.get_logger().warn('SDK04 tool read failed: ' + str(exc), throttle_duration_sec=5.0)
             self.sdk_tool_read_ns = host_ns
         with self.lock:
@@ -1527,6 +1718,18 @@ class DeltaCtrlNode(Node):
             wrench_tcp_base=wrench, **details, **fb,
             jacobian=jacobian, jacobian_rows='v_m_per_rad,w_rad_per_rad', qd_unit='deg/s_unverified',
             walk_v2=True, walk_seconds=WALK_SECONDS,
+            wrist_jog_start=getattr(self, 'wrist_jog_start', False),
+            position_jog=getattr(self, 'position_jog', False),
+            position_fast=getattr(self, 'position_fast', False),
+            position_10=bool(getattr(self, 'segment', None) and not self.segment.live
+                             and not getattr(self, 'position_home', False)),
+            position_home=getattr(self, 'position_home', False),
+            position_combo=getattr(self, 'position_combo', False),
+            position_live=getattr(self, 'position_live', False),
+            position_once=getattr(self, 'position_once', False),
+            position_repeat=getattr(self, 'position_repeat', False),
+            once_halves=getattr(getattr(self,'segment',None),'halves',0),
+            position_bootstrap=bool(getattr(self, 'position_start', None) and not self.position_start.confirmed),
             walk_tag=getattr(getattr(self,'z_step',None),'tag',None),
             walk_phase=(1-self.z_step.left/self.z_step.count if getattr(getattr(self,'z_step',None),'left',0) else None),
             z_step_done=getattr(getattr(self,"z_step",None),"done",None),
@@ -1536,6 +1739,11 @@ class DeltaCtrlNode(Node):
             envelope_radius_mm=self.envelope_radius_mm,
             envelope_anchor_mm=getattr(self, "tcp_anchor", None),
             controller_tool=self.sdk_tool, calib_mode=self.calib_mode, tool_xyzabc=self.tool_xyzabc)
+        if message['position_home']:
+            message.update(home_q_deg=HOME_Q, home_tick=self.segment.tick, home_tag=self.segment.tag,
+                           home_done=self.segment.done, home_closed=self.segment.closed)
+        if message['position_combo']:
+            message.update(cplus_control.feedback(self.segment))
         self.sdk_feedback_pub.publish(String(data=json.dumps(message)))
 
     def shutdown(self):

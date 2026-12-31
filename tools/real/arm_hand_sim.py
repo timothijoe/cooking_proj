@@ -7,7 +7,8 @@ import numpy as np
 
 from cooking.real.arm_stiffness import PROJECT_K, check_backup, review, check_unloaded
 from cooking.real import flat_home as home
-from cooking.real.fingers_only import CPLUS_RAD, Model, palm_rotation, check_sweep
+from cooking.real.poses.cplus import CPLUS_RAD
+from cooking.real.cplus_gait import paths
 from cooking.real.wuji_cycle import ease
 from .retreat5_sim import ROOT, SCENE, pose
 
@@ -15,47 +16,19 @@ DEST=ROOT/'arm_hand_k_01'
 BACKUP=ROOT.parent/'recordings/omi_right/b_kd_1798634072699253767.json'
 
 
-def paths(distance):
-    q=np.asarray(CPLUS_RAD)
-    model=Model()
-    palm=palm_rotation(home.HOME[:3,:3])
-    result=np.tile(q,(2,101,1))
-    for stage in (0,1):
-        for j in range(101):
-            u=np.clip((j-20)/60.,0.,1.)
-            rise=ease(j/20)-ease((j-80)/20)
-            for i in (1,2,3):
-                active=(i==1)==(stage==0)
-                sl=slice(4*i,4*i+4)
-                z=(1 if i==1 else -1)*(u if stage==0 else 1-u)*distance/2
-                shift=np.array([0.,3.*rise if active else 0.,z])
-                length=np.linalg.norm(shift)
-                if length>1.e-8:
-                    model.toward_wrist=palm.T@shift/length
-                    a=model.step(i,q[sl],length)
-                    offset=palm@(model.fk(i,a)-model.fk(i,q[sl]))
-                    if np.linalg.norm(offset-shift)>.025:
-                        raise ValueError('指端逆解偏差')
-                    result[stage,j,sl]=a
-    np.testing.assert_allclose(result[0,-1],result[1,0],atol=1e-8)
-    np.testing.assert_array_equal(result[-1,-1],q)
-    peak=float(np.degrees(abs(result-q)).max())
-    if peak>=8.:
-        raise ValueError(f'手指最大变化 {peak:.3f}° 达到原 8° 规划限制')
-    check_sweep(np.concatenate([np.tile(q,(1,101,1)),result]),home.HOME[:3,:3])
-    return result,peak
-
-
-def scene(k,damping):
+def scene(k,damping, *, position=False):
     # Omit the deformable sponge in air. Check height against its original plane.
     tree=ET.parse(SCENE)
+    if position:
+        # Keep the scene's native position actuators. Stock MuJoCo has no "discrete".
+        tree.find('option').set('integrator','implicitfast')
     for item in tree.findall('.//*[@file]'):
         item.set('file',str(SCENE.parent/item.get('file')))
     world=tree.find('worldbody')
     world.remove(world.find('flexcomp'))
     key=tree.find('keyframe/key')
     key.set('qpos',' '.join(key.get('qpos').split()[:54]))
-    for i,act in enumerate(list(tree.find('actuator'))[:7]):
+    for i,act in enumerate([] if position else list(tree.find('actuator'))[:7]):
         # Linear spring model in radians. No vendor firmware emulation.
         act.set('kp',str(np.degrees(k[i])))
         act.set('kv',str(np.degrees(damping[i])))

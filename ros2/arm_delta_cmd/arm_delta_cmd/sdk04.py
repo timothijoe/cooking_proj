@@ -12,6 +12,8 @@ import math
 from pathlib import Path
 import time
 
+from .joint_impedance import validate_joint_impedance
+
 
 def vector(values, count):
     values = [float(v) for v in values]
@@ -149,6 +151,7 @@ class Robot04:
         self.commands_accepted = 0
         self.last_target = None
         self.allow_targets = True
+        self.required_mode = None
         self.blocked_command_attempts = 0
         self.qualification_feedback_unavailable = False
         self.zero_frame_retries = 0
@@ -239,6 +242,9 @@ class Robot04:
         state = data['arms'][arm_index]['state']
         reason = controller_state_fault(state)
         if reason:raise RuntimeError(reason)
+        if self.required_mode is not None and (arm_index != 1 or
+                state['cur'] != self.required_mode or state['cmd'] != self.required_mode):
+            raise RuntimeError(f'右臂模式与接收端不符，停止下发 {state}')
         return dict(state)
 
     def load_tool(self, arm_index):
@@ -253,6 +259,9 @@ class Robot04:
         for name in ('joint_k', 'joint_d'):
             if name in tool:
                 result[name] = vector(tool[name], 7)
+        if self.required_mode == 1:
+            for name in ('vel_ratio', 'acc_ratio'):
+                result[name] = tool[name]
         return result
 
     @staticmethod
@@ -272,6 +281,8 @@ class Robot04:
         obj = {'A':0,'B':1}[arm]
         self.require_motion_ready(obj)
         state = self.native.current_state(obj)
+        if self.required_mode is not None and state != self.required_mode:
+            raise RuntimeError('发送前 SDK 模式发生变化，停止下发')
         if state not in (1,2,3,11):     # position, joint impedance, Cartesian impedance, PD
             self.last_return = 'unsupported_or_faulted_mode_'+str(state)
             return False
@@ -352,7 +363,9 @@ class Robot04:
             expected = 1
         elif legacy_mode == 3:
             vel, acc = map(float, imp_vel_acc_pct)
-            self.last_return = self.native.switch_to_imp_joint_mode(obj,2000,vel,acc,vector(k,7),vector(d,7))
+            k, d = vector(k,7), vector(d,7)
+            validate_joint_impedance(k, d)
+            self.last_return = self.native.switch_to_imp_joint_mode(obj,2000,vel,acc,k,d)
             expected = 2
         else:
             raise ValueError('SDK04 receiver supports legacy modes 1, 3, 4 (PD) and 5 (Cartesian impedance) only')
