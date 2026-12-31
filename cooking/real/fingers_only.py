@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 import numpy as np
 
 from . import wuji_air as hand, wuji_pair as pair
-from .gamepad_control import ABS_X, ABS_Y, ABS_RX, ABS_RY, ABS_HAT0Y, Mapping
+from .gamepad_control import ABS_X, ABS_Y, ABS_RX, ABS_RY, ABS_HAT0X, ABS_HAT0Y, Mapping
 from .hand_clearance import check_sweep, pad_heights, MIN_GAP_MM
 from .linux_gamepad import LinuxGamepad
 from .poses import right_standard
@@ -29,6 +29,8 @@ PRESET_S = 15.
 PRESET_KEY = 304  # A
 FULL = [1]*20
 SETTLE_RAD = .015
+MIDDLE_S1 = 8  # r_middle_finger_mcp_flex in SDK order
+ORANGE_MIDDLE_S1_DEG = 1.
 PINKY_S1 = 16  # r_pinky_mcp_flex in SDK order
 PINKY_S1_RAD = np.deg2rad(1.)
 QUICK_PRESET_S = 3.
@@ -45,7 +47,7 @@ def timing(preset, quick):
 
 
 def plan(q, rotation, *, cplus=False, quick=False, report=False, repeat=False, coupled=None, tcp_y_mm=None,
-         height_mode=False, manual_preset=False):
+         height_mode=False, manual_preset=False, orange=False):
     """Optional full-hand preset followed by two alternating steps at a fixed wrist."""
     require(not quick or cplus, '快档仅支持完整 C+')
     require(not repeat or quick, '重复观察仅用于 C+ 快档')
@@ -60,6 +62,10 @@ def plan(q, rotation, *, cplus=False, quick=False, report=False, repeat=False, c
             np.allclose(rotation.T@rotation,np.eye(3),atol=1e-5) and np.linalg.det(rotation)>.999,
             '右腕朝向无效')
     goal = np.asarray(CPLUS_RAD)
+    if orange:
+        from .orange_profile import goal as orange_goal
+        require(manual_preset and coupled is not None, '弧形预摆仅用于 V5-B 联动')
+        goal = orange_goal()
     if np.max(abs(goal-q)) >= np.deg2rad(30.):
         raise RuntimeError('C+ 预摆变化达到 30°，未使能。'+joint_error(q, goal, slice(None)))
     blend = np.array([ease(k/100) for k in range(101)])[:, None]
@@ -218,7 +224,9 @@ def buttons(pad, *, manual_idle=False):
     if ignore_sticks:
         axes = {k: v for k, v in axes.items() if k not in (ABS_X, ABS_Y, ABS_RX, ABS_RY)}
     if manual_idle or getattr(pad,'height_active',False):
-        axes = {k:v for k,v in axes.items() if k!=ABS_HAT0Y}
+        # Only the height loop and its idle dispatcher call direction() on
+        # both raw axes. Preset, exchange and home still require a neutral hat.
+        axes = {k:v for k,v in axes.items() if k not in (ABS_HAT0X,ABS_HAT0Y)}
     action = Mapping().action(axes)
     issues = {}
     for value, (k, label) in zip(action, ((4,'右摇杆上下'), (3,'右摇杆左右'),
@@ -345,15 +353,17 @@ def height_report(q, sample):
             f'食指相对中指 {index-middle:+.2f} mm（正值较高）。')
 
 
-def settle_limits(full, one_x):
+def settle_limits(full, one_x, *, orange=False):
     limits = np.full(20, SETTLE_RAD if full else .025)
     if one_x:
         limits[PINKY_S1] = PINKY_S1_RAD
+        if full and orange:
+            limits[MIDDLE_S1] = np.deg2rad(ORANGE_MIDDLE_S1_DEG)
     return limits
 
 
 def segment(path, key, target, poll, send, clock=None, *, full=False, quick=False, one_x=False,
-            returning=False, preset_requested=False):
+            returning=False, preset_requested=False, pacer=None, orange=False):
     require(not quick or full, '快档仅支持完整 C+')
     require(not one_x or quick, '单击 X 整轮仅用于 C+ 快档')
     continuation = key is None
@@ -364,6 +374,7 @@ def segment(path, key, target, poll, send, clock=None, *, full=False, quick=Fals
     active = slice(None) if full else ACTIVE
     preset = key == PRESET_KEY
     require(not preset_requested or (preset and one_x and quick), '预摆触发方式错误')
+    require(pacer is None or preset_requested, '跟踪调速仅用于联动预摆')
     stage = {PRESET_KEY: 'A 预摆', KEYS[0]: 'X 食指', KEYS[1]: 'Y 中指和无名指',
              None: '自动交接中指和无名指'}[key]
     if returning:
@@ -372,7 +383,7 @@ def segment(path, key, target, poll, send, clock=None, *, full=False, quick=Fals
     motion_end = None
     peak_error = 0.
     elapsed = 0.
-    limits = settle_limits(full, one_x)
+    limits = settle_limits(full, one_x, orange=orange)
     outside = np.zeros(20, dtype=int)
     hold_s = .5 if preset else .25
     longest = 0.
@@ -388,6 +399,7 @@ def segment(path, key, target, poll, send, clock=None, *, full=False, quick=Fals
         require(0 <= now-last < (.04 if quick else .08), '手指控制更新超时')
         dt, last = now-last, now
         error = np.max(abs(actual[active]-target[active]))
+        rate = 1. if pacer is None else pacer.advance(now,target,actual,error)
         if not error < .04:
             raise RuntimeError(f'{stage} 跟踪偏差过大。{joint_error(actual, target, active)}')
         if preset and started is None:
@@ -431,7 +443,7 @@ def segment(path, key, target, poll, send, clock=None, *, full=False, quick=Fals
             # feedback instead of skipping ahead or clipping joints separately.
             if now > started:
                 if quick:
-                    elapsed += min(dt, QUICK_MAX_DT)
+                    elapsed += rate*min(dt, QUICK_MAX_DT)
                 else:
                     elapsed += min(dt, .020) if preset else dt
             phase = min(100., elapsed*100/duration)
@@ -502,6 +514,9 @@ def trial(h, states, diag, pad, sample, *, cplus=False, quick=False, checked=Non
         require(checked is not None and np.max(abs(q-checked)) < .01,
                 '本次预检后手型变化，未使能。请松键后重新运行')
     options = {} if coupled is None else dict(coupled=coupled.table, tcp_y_mm=coupled.low_y)
+    orange = bool(getattr(coupled, 'orange', False))
+    if orange:
+        options['orange'] = True
     height_mode = getattr(getattr(coupled,'arm',None),'height_mode',False)
     paths = plan(q, sample(), cplus=cplus, quick=quick, report=cplus, repeat=repeat,
                  height_mode=height_mode, manual_preset=getattr(coupled,'manual_preset',False), **options)
@@ -511,7 +526,7 @@ def trial(h, states, diag, pad, sample, *, cplus=False, quick=False, checked=Non
     require(guarded(pad) == (set(), set()), '就绪前只保持 RB')
     target = q.copy()
     walking = None if cplus else q
-    goal = np.asarray(CPLUS_RAD)
+    goal = paths[0,-1] if cplus else np.asarray(CPLUS_RAD)
     pub = h.joint_command().publish()
 
     def send(values):
@@ -537,7 +552,12 @@ def trial(h, states, diag, pad, sample, *, cplus=False, quick=False, checked=Non
         after_diag = time.monotonic()
         actual = hand.position(states)
         after_hand = time.monotonic()
-        held, down = guarded(pad)
+        try:
+            held, down = guarded(pad)
+        except OffCenter as exc:
+            if orange and walking is None:
+                raise OffCenter(f'A 预摆尚未通过到位复核，{exc}。请等「C+ 调高就绪」再按方向键。') from exc
+            raise
         if one_x:
             now = time.monotonic()
             if last_poll is not None and now-last_poll >= .04:
@@ -562,11 +582,15 @@ def trial(h, states, diag, pad, sample, *, cplus=False, quick=False, checked=Non
             seconds, _ = timing(True, quick)
             hint = '已收到 A，保持 RB' if preset_requested else '保持 RB，单击并松开 A'
             prompt = '等待调高就绪。' if height_mode else '等到位再按 X。'
-            print(f'{hint}，五指约 {seconds:g} 秒摆到 C+。{prompt}', flush=True)
+            if getattr(coupled,'pacer',None):
+                print(f'{hint}，弧形预摆约 {seconds:g} 秒，跟踪滞后时减速或短暂停留。看到「C+ 调高就绪」前只保持 RB，提前按方向键会中止。',flush=True)
+            else:
+                print(f'{hint}，五指约 {seconds:g} 秒摆到 C+。{prompt}', flush=True)
             walking = segment(paths[0], PRESET_KEY, target, poll, send, full=True, quick=quick, one_x=one_x,
-                              preset_requested=preset_requested)
+                              preset_requested=preset_requested,pacer=getattr(coupled,"pacer",None),
+                              orange=orange)
             paths = paths[1:]
-            require(np.all(abs(walking-goal) < settle_limits(True, one_x)) and
+            require(np.all(abs(walking-goal) < settle_limits(True, one_x, orange=orange)) and
                     np.max(abs(paths-walking)) < np.deg2rad(8.), 'C+ 到位复核未通过')
             print('C+ 五指已到位，当前最大偏差 %.2f°。' % np.degrees(abs(walking-goal).max())
                   + height_report(walking, sample), flush=True)

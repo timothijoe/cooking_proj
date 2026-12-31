@@ -1,0 +1,21 @@
+{
+  "id": "potato-feishu_20261231-001",
+  "kind": "potato",
+  "label": "土豆",
+  "batch": "feishu_20261231",
+  "specimen": 1,
+  "file": "local/essential/core/meshes/produce/feishu_20261231/potato/001/potato.glb",
+  "sha256": "aae41b20e2573bcfd2fe4e0e45db29ba11c31df40fb632c3c14a07255840bea3",
+  "source": "feishu_20261231/potato/potato.glb",
+  "unit": "m",
+  "up": "+Z",
+  "size_mm": [
+    69.9706,
+    83.2366,
+    58.1587
+  ],
+  "volume_cm3": 180.5961,
+  "triangles": 121478,
+  "measured_mass_g": null,
+  "physical_calibration": null
+}

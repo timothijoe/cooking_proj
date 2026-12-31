@@ -12,9 +12,20 @@ def test_hat_release_even_if_repressed():
     assert direction(pad)==1
     pad.hat_events=[(17,0.,False),(17,-1.,False)]
     assert direction(pad) is None
-    pad.axes[16]=1.
-    with pytest.raises(RuntimeError):
-        direction(pad)
+    pad.hat_events=[(16,-1.,False),(16,0.,False)]
+    assert direction(pad) is None
+
+
+@pytest.mark.parametrize('x',[-1.,1.])
+@pytest.mark.parametrize('y',[-1.,0.,1.])
+def test_side_or_diagonal_cancels_height(x,y):
+    assert direction(SimpleNamespace(axes={16:x,17:y})) is None
+
+
+@pytest.mark.parametrize('axes',[{17:1.},{16:.5,17:1.},{16:1.,17:float('nan')}])
+def test_invalid_hat_still_aborts(axes):
+    with pytest.raises(RuntimeError,match='方向键反馈无效'):
+        direction(SimpleNamespace(axes=axes))
 
 
 @pytest.mark.parametrize('sign',[-1,1])

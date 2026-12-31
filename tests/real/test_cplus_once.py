@@ -9,6 +9,22 @@ from cooking.real.poses import right_standard, cplus
 from ros2.arm_delta_cmd.arm_delta_cmd.wrist_step import CplusSegment, ONCE_LABEL, LIVE_LABEL, CM_LABEL, REPEAT_LABEL
 
 
+def test_feedback_age_boundary_and_rejected_frame_details():
+    previous = dict(rt_frame=691893, host_ns=1798705660613363714)
+    # Synthetic next sample after the last successful potato frame.
+    stamp = previous['host_ns'] + 10_000_000
+    fb = dict(rt_frame=691903, host_ns=stamp, sender_callback_ns=stamp+8_000_000)
+    once.check_feedback_age(fb, stamp, None, 'test')
+    once.check_feedback_age(fb, stamp+29_999_999, previous, 'test')
+    with pytest.raises(RuntimeError,match='帧 691903.*30.000 ms.*8.000 ms.*22.000 ms.*691893.*10.000 ms'):
+        once.check_feedback_age(fb, stamp+30_000_000, previous, '右臂反馈延迟过大')
+    with pytest.raises(RuntimeError,match='腕部反馈过期'):
+        once.check_feedback_age(fb, stamp-1, None, '腕部反馈过期')
+    fb.update(dds_source_ns=stamp+1_000_000, dds_received_ns=stamp+1_100_000)
+    with pytest.raises(RuntimeError,match='打戳到发布 1.000 ms，DDS 传递 0.100 ms，接收到回调 6.900 ms'):
+        once.check_feedback_age(fb, stamp+30_000_000, previous, '右臂反馈延迟过大')
+
+
 def test_one_receiver_budget():
     r = CplusSegment()
     r.set_live_anchor(np.eye(4))
@@ -157,7 +173,7 @@ def test_coupled_trial(monkeypatch,fault):
         assert (measured()-refs[0])@axis == pytest.approx(5.,abs=.045)
         np.testing.assert_allclose(sent[-1],cplus.CPLUS_RAD,atol=1e-10)
     else:
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError, match='右臂反馈延迟过大.*50.000 ms' if fault=='stale' else None):
             trial()
         assert receiver.halves == (0 if fault=='early' else 1)
     assert events==['on','off']

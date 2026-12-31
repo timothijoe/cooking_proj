@@ -18,7 +18,7 @@ from .receiver_preflight import subscription_identity
 from .wuji_mount import palm_rotation
 from ros2.arm_delta_cmd.arm_delta_cmd.cplus_height import MANUAL_ENVELOPE
 from ros2.arm_delta_cmd.arm_delta_cmd.wrist_step import (
-    POSITION_LABEL, POSITION_FAST_LABEL, POSITION_FAST_SPEED, CM_LABEL, CM_TIMEOUT, CM_SPEED, CM_LEAD,
+    rt_advanced, POSITION_LABEL, POSITION_FAST_LABEL, POSITION_FAST_SPEED, CM_LABEL, CM_TIMEOUT, CM_SPEED, CM_LEAD,
     LIVE_LABEL, LIVE_RADIUS, LIVE_GUARD, LIVE_ENVELOPE, ONCE_LABEL, REPEAT_LABEL)
 
 STEP = 3.  # SDK base mm
@@ -466,7 +466,17 @@ class RightArm(pair.Arm):
     def sample(self, timeout=.08):
         previous = self.seq
         poses = super().sample(timeout)
-        require(previous is None or self.seq > previous, '反馈帧号回退')
+        # Use stamps of accepted samples, not callbacks during ROS discovery.
+        stamp = self.data['host_ns']
+        prior_stamp = getattr(self, '_sample_stamp', None)
+        elapsed_ms = None if prior_stamp is None else (stamp-prior_stamp)/1e6
+        # Planning a preset can pause this reader. Feedback age and control
+        # deadlines are checked independently and are never extended here.
+        if not rt_advanced(previous, self.seq, elapsed_ms, max_gap_ms=1000.):
+            raise RuntimeError(f'反馈帧号回退或异常，帧 {previous} → {self.seq}，间隔 {elapsed_ms} ms')
+        self._sample_stamp = stamp
+        if previous is not None and self.seq < previous:
+            print(f'右臂反馈计数回绕，帧 {previous} → {self.seq}，间隔 {elapsed_ms:.2f} ms。',flush=True)
         if self.pub is not None:
             endpoints = self.node.get_subscriptions_info_by_topic(pair.TOPIC)
             require(self.pub.get_subscription_count() == len(endpoints) == 1
@@ -553,6 +563,7 @@ def session(stack, mode, device, stick, *, zt, position=False, fast=False, cm=Fa
     require(arm.pub.get_subscription_count() == 1, '需要唯一接收端')
     # Discard any feedback previously read during publisher discovery.
     arm.seq = arm.data['rt_frame']
+    arm._sample_stamp = arm.data['host_ns']
     start_feedback(arm, '确认后复核', zt=zt)
     current = pair.pose(arm.data, position=position)
     require(np.max(np.linalg.norm(current[:, :3, 3]-original[:, :3, 3], axis=1)) < .35

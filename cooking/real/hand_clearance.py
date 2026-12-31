@@ -164,7 +164,7 @@ def check_sweep(paths, rotation, *, tcp_y_mm=None, manual_preset=False):
                     diff = current - np.minimum(initial,MIN_HEIGHT_MM)
                     if diff.min() < -1e-6:
                         digit = ('手掌','拇指','食指','中指','无名指','小指')[diff.argmin()]
-                        raise InsufficientHeight(f'预摆会降低{digit}的低位净空，请先用 Y 上移')
+                        raise InsufficientHeight(f'预摆会降低{digit}的低位净空。')
                 height = float(current.min())
                 minimum = PRESET_RESERVE_MM
             if height < minimum:

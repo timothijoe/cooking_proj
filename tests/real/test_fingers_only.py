@@ -627,6 +627,24 @@ def test_idle_axes_must_recenter_before_fresh_window(monkeypatch, capsys, axis, 
         f.guarded(pad)
 
 
+def test_height_diagonal_preserves_rb_and_trigger_guards():
+    pad = SimpleNamespace(poll=lambda:True, button_map=[f.RB,*f.KEYS],
+                          axes={16:-1.,17:1.}, buttons={f.RB:True},
+                          button_events=[], height_active=True)
+    assert f.guarded(pad)==(set(),set())
+    pad.button_events = [(f.RB,False,False),(f.RB,True,False)]
+    with pytest.raises(f.ReleasedRB):
+        f.guarded(pad)
+    pad.button_events = []
+    pad.axes[5] = 0.
+    with pytest.raises(f.OffCenter,match='RT'):
+        f.guarded(pad)
+    pad.axes[5] = -1.
+    pad.height_active = False
+    with pytest.raises(f.OffCenter,match='方向键左右'):
+        f.guarded(pad)
+
+
 @pytest.mark.parametrize('case', ['fresh', 'held', 'drift', 'disconnect'])
 def test_wait_rb_recovers_only_after_neutral_and_fresh_press(monkeypatch,capsys,case):
     tick = [0]

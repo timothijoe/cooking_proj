@@ -1,0 +1,582 @@
+{
+  "02": {
+    "settings": {
+      "out": "local/research/experiments/orange_roll_02",
+      "sample": "mandarin-feishu_20261231-001",
+      "mass": 0.19,
+      "friction": 0.5,
+      "depth": 9.0,
+      "offset": -10.0,
+      "dt": 0.0005
+    },
+    "results": [
+      {
+        "case": "reference",
+        "peak_shift_mm": 2.9050770871115423,
+        "peak_tilt_deg": 3.9260762871110675,
+        "end_shift_mm": 2.0222081383564285,
+        "end_tilt_deg": 2.2275989317099003,
+        "peak_orientation_deg": 4.735611330980102,
+        "peak_finger_n": 1.6740465849548827,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.4724869971635277,
+        "walk_peak_tilt_deg": 4.2626355252346615,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.45299556096858495,
+            "swing_peak_n": 0.4812642745908838,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.4897286121477885,
+            "swing_peak_n": 0.5551360133144162,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.4391321776823065,
+            "swing_peak_n": 0.4912081340157958,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.36171803805055014,
+            "swing_peak_n": 0.44167655043966414,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.0,
+            "swing_peak_n": 0.3370024602015145,
+            "no_contact_pct": 0.0
+          }
+        ]
+      },
+      {
+        "case": "half",
+        "peak_shift_mm": 2.4341860934338984,
+        "peak_tilt_deg": 3.8228691687944,
+        "end_shift_mm": 1.8835232375261208,
+        "end_tilt_deg": 2.732259406815519,
+        "peak_orientation_deg": 3.9664374455524127,
+        "peak_finger_n": 0.9249678023223696,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.5188885694785614,
+        "walk_peak_tilt_deg": 3.478718684739366,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.2674658385016886,
+            "swing_peak_n": 0.2603119557128495,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.30740881309116364,
+            "swing_peak_n": 0.25825754240657345,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.2785833130988444,
+            "swing_peak_n": 0.25313314870716636,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.23800529605861384,
+            "swing_peak_n": 0.20963102747537787,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.006519163210368456,
+            "swing_peak_n": 0.18153917201097006,
+            "no_contact_pct": 0.0
+          }
+        ]
+      },
+      {
+        "case": "soft_middle",
+        "peak_shift_mm": 2.105795012784897,
+        "peak_tilt_deg": 3.587447779637907,
+        "end_shift_mm": 1.7632842137301916,
+        "end_tilt_deg": 2.810297390512776,
+        "peak_orientation_deg": 3.5895547507065095,
+        "peak_finger_n": 0.7045215102117257,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.2225200190187424,
+        "walk_peak_tilt_deg": 1.974659260825258,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.12175039028167278,
+            "swing_peak_n": 0.12469943979808416,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.15077675120244532,
+            "swing_peak_n": 0.09641671861177659,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.13727574335532883,
+            "swing_peak_n": 0.07679275843929054,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.1607549658905858,
+            "swing_peak_n": 0.039846614853006466,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.053977753138836404,
+            "swing_peak_n": 0.0,
+            "no_contact_pct": 0.0
+          }
+        ]
+      }
+    ]
+  },
+  "fine": {
+    "settings": {
+      "out": "local/research/experiments/orange_roll_fine",
+      "sample": "mandarin-feishu_20261231-001",
+      "mass": 0.19,
+      "friction": 0.5,
+      "depth": 9.0,
+      "offset": -10.0,
+      "dt": 0.00025
+    },
+    "results": [
+      {
+        "case": "reference",
+        "peak_shift_mm": 3.0783118381898666,
+        "peak_tilt_deg": 3.973632854424591,
+        "end_shift_mm": 2.108396644691571,
+        "end_tilt_deg": 2.0439864362466986,
+        "peak_orientation_deg": 5.332857073409316,
+        "peak_finger_n": 1.6827287820646704,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.3872545162546137,
+        "walk_peak_tilt_deg": 4.444304515384058,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.45430184445761285,
+            "swing_peak_n": 0.47608614401665245,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.4923774991278704,
+            "swing_peak_n": 0.45854119201648735,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.4353797033830768,
+            "swing_peak_n": 0.419308388210518,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.3390246071151923,
+            "swing_peak_n": 0.36345900046495644,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.0,
+            "swing_peak_n": 0.3248521947461775,
+            "no_contact_pct": 0.0
+          }
+        ]
+      },
+      {
+        "case": "half",
+        "peak_shift_mm": 2.5623673952820347,
+        "peak_tilt_deg": 3.825036060658095,
+        "end_shift_mm": 1.9881580704815622,
+        "end_tilt_deg": 2.67606197057231,
+        "peak_orientation_deg": 4.195523148453327,
+        "peak_finger_n": 0.9231090166389908,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.4294236554808608,
+        "walk_peak_tilt_deg": 3.5665175992013722,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.26196889486951297,
+            "swing_peak_n": 0.2550397527517068,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.30304618376364945,
+            "swing_peak_n": 0.24372898262745513,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.26502079386390853,
+            "swing_peak_n": 0.22155337598825078,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.22967981904195112,
+            "swing_peak_n": 0.19558935201326025,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.0,
+            "swing_peak_n": 0.17528915917573623,
+            "no_contact_pct": 0.0
+          }
+        ]
+      },
+      {
+        "case": "soft_middle",
+        "peak_shift_mm": 2.167076359562829,
+        "peak_tilt_deg": 3.7617884297681554,
+        "end_shift_mm": 1.738260767192629,
+        "end_tilt_deg": 2.8088183745377244,
+        "peak_orientation_deg": 3.762534143105744,
+        "peak_finger_n": 0.6933362084705109,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.286474274248356,
+        "walk_peak_tilt_deg": 2.15225451768351,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.12106870206857397,
+            "swing_peak_n": 0.1242319723402192,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.14982936844800396,
+            "swing_peak_n": 0.09600361008566519,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.12352540166273202,
+            "swing_peak_n": 0.07065247212168707,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.12246055132936289,
+            "swing_peak_n": 0.03662607960060175,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.050664107643200895,
+            "swing_peak_n": 0.0,
+            "no_contact_pct": 0.0
+          }
+        ]
+      }
+    ]
+  },
+  "low": {
+    "settings": {
+      "out": "local/research/experiments/orange_roll_low",
+      "sample": "mandarin-feishu_20261231-001",
+      "mass": 0.19,
+      "friction": 0.3,
+      "depth": 9.0,
+      "offset": -10.0,
+      "dt": 0.0005
+    },
+    "results": [
+      {
+        "case": "reference",
+        "peak_shift_mm": 3.607688923724494,
+        "peak_tilt_deg": 3.773939837842316,
+        "end_shift_mm": 2.8653083207452212,
+        "end_tilt_deg": 1.6459487252029197,
+        "peak_orientation_deg": 5.160897932871917,
+        "peak_finger_n": 1.7848322751364014,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.6807474262567006,
+        "walk_peak_tilt_deg": 4.296323712199322,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.44239729542068634,
+            "swing_peak_n": 0.5011513410051919,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.3413452915738471,
+            "swing_peak_n": 0.5958495391799361,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.2460609864101587,
+            "swing_peak_n": 0.4894052028480021,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.12182152093431424,
+            "swing_peak_n": 0.4039678403514538,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.0,
+            "swing_peak_n": 0.29818652817957236,
+            "no_contact_pct": 0.0
+          }
+        ]
+      },
+      {
+        "case": "half",
+        "peak_shift_mm": 2.6355800801458598,
+        "peak_tilt_deg": 3.801212277339748,
+        "end_shift_mm": 2.090455935854446,
+        "end_tilt_deg": 2.698580405138522,
+        "peak_orientation_deg": 4.129552725241507,
+        "peak_finger_n": 0.9096761526304041,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.3727866876745547,
+        "walk_peak_tilt_deg": 3.5653286279346403,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.26774496973408046,
+            "swing_peak_n": 0.25944783400703125,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.29991736187562945,
+            "swing_peak_n": 0.25878554447078156,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.2757406461732938,
+            "swing_peak_n": 0.24389891445454603,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.22353313799657118,
+            "swing_peak_n": 0.20076859284162618,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.0,
+            "swing_peak_n": 0.1766317647564162,
+            "no_contact_pct": 0.0
+          }
+        ]
+      },
+      {
+        "case": "soft_middle",
+        "peak_shift_mm": 2.7909047163488823,
+        "peak_tilt_deg": 3.07543169070847,
+        "end_shift_mm": 2.7868869483177066,
+        "end_tilt_deg": 2.7669301349682853,
+        "peak_orientation_deg": 4.720459055144556,
+        "peak_finger_n": 0.6160469217955364,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.9096789334572954,
+        "walk_peak_tilt_deg": 1.4611327845997542,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.12227424001787843,
+            "swing_peak_n": 0.12649376777283675,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.16616361673039684,
+            "swing_peak_n": 0.09863512332326094,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.14361311907891808,
+            "swing_peak_n": 0.07378447584084333,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.12757040339967082,
+            "swing_peak_n": 0.018654825345764427,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.06742636353245116,
+            "swing_peak_n": 0.0,
+            "no_contact_pct": 0.0
+          }
+        ]
+      }
+    ]
+  },
+  "high": {
+    "settings": {
+      "out": "local/research/experiments/orange_roll_high",
+      "sample": "mandarin-feishu_20261231-001",
+      "mass": 0.19,
+      "friction": 0.7,
+      "depth": 9.0,
+      "offset": -10.0,
+      "dt": 0.0005
+    },
+    "results": [
+      {
+        "case": "reference",
+        "peak_shift_mm": 2.9604506688061347,
+        "peak_tilt_deg": 3.9209812726581976,
+        "end_shift_mm": 2.0727444351236315,
+        "end_tilt_deg": 2.211580193006187,
+        "peak_orientation_deg": 5.019543484705355,
+        "peak_finger_n": 1.6686631254173019,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.4238732040473816,
+        "walk_peak_tilt_deg": 4.295014939482235,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.4526651114633602,
+            "swing_peak_n": 0.4772072499594628,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.49304965779913157,
+            "swing_peak_n": 0.566029276568399,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.4420695159619802,
+            "swing_peak_n": 0.4815136543045513,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.3467049435298772,
+            "swing_peak_n": 0.4199208994221831,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.0,
+            "swing_peak_n": 0.36868055570528097,
+            "no_contact_pct": 0.0
+          }
+        ]
+      },
+      {
+        "case": "half",
+        "peak_shift_mm": 2.4584763558249443,
+        "peak_tilt_deg": 3.8195083085815353,
+        "end_shift_mm": 1.9133728078895342,
+        "end_tilt_deg": 2.732943351754312,
+        "peak_orientation_deg": 4.012726040738573,
+        "peak_finger_n": 0.911258571771011,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.4921434255703936,
+        "walk_peak_tilt_deg": 3.487333263679296,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.26852338369898904,
+            "swing_peak_n": 0.2584432993116296,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.3061106267516994,
+            "swing_peak_n": 0.25963745648591086,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.2793409510380536,
+            "swing_peak_n": 0.24930924443908234,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.2379100106339041,
+            "swing_peak_n": 0.2129424053230556,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.006165567661727827,
+            "swing_peak_n": 0.17265813762159005,
+            "no_contact_pct": 0.0
+          }
+        ]
+      },
+      {
+        "case": "soft_middle",
+        "peak_shift_mm": 2.112555728161608,
+        "peak_tilt_deg": 3.576564555415604,
+        "end_shift_mm": 1.7751480736778191,
+        "end_tilt_deg": 2.805834273913657,
+        "peak_orientation_deg": 3.581894549417171,
+        "peak_finger_n": 0.6931379090135142,
+        "other_peak_n": 0.0,
+        "walk_peak_mm": 1.2270967295991382,
+        "walk_peak_tilt_deg": 1.9618333301824522,
+        "rounds": [
+          {
+            "cycle": 1,
+            "support_min_n": 0.12046646331033646,
+            "swing_peak_n": 0.12578393721895517,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 2,
+            "support_min_n": 0.14902151883606946,
+            "swing_peak_n": 0.09493896345040666,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 3,
+            "support_min_n": 0.1286745680585519,
+            "swing_peak_n": 0.07459029214683231,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 4,
+            "support_min_n": 0.15939883088049528,
+            "swing_peak_n": 0.036989870233265575,
+            "no_contact_pct": 0.0
+          },
+          {
+            "cycle": 5,
+            "support_min_n": 0.055119705420792565,
+            "swing_peak_n": 0.0,
+            "no_contact_pct": 0.0
+          }
+        ]
+      }
+    ]
+  }
+}

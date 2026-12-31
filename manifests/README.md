@@ -1,5 +1,7 @@
 # 资源清单与本机恢复
 
+[实物食材样本库](produce/README.md)按批次、种类和样本编号保存独立 GLB，支持后续追加。
+
 [包装泡沫托 V1](../docs/agent/assets/chronicles/2026-12-28-foam-trays.md)新增 4 个核心 GLB、PLY 和 2 个扩展 STL。未修改海绵动力学模型。
 
 海绵 V1 的[原包摘要与仿真参考值](sponge_v1.json)供回归使用。[实测记录表头](sponge_measurements.csv)与[操作说明](../tutorials/sponge.md)用于后续实测。核心层增加 5 项、扩展层增加 4 项，固定仿真包另收 6 项基线，研究包增加 12 项。旧机器可单独恢复 `sponge_data_v1` 补齐这 18 项。

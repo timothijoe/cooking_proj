@@ -41,7 +41,7 @@ from std_srvs.srv import Trigger, SetBool
 from marvin_msgs.msg import Jointfeedback
 from geometry_msgs.msg import PoseStamped, WrenchStamped
 from .wrist_step import PAIR_START_DEG, WRIST_JOG_START_DEG, WALK_SECONDS, ZStep
-from .wrist_step import POSITION_LABEL, PositionStart, verify_position_ratios
+from .wrist_step import POSITION_LABEL, PositionStart, verify_position_ratios, rt_advanced
 from .wrist_step import POSITION_FAST_LABEL, POSITION_FAST_SPEED
 from .wrist_step import PositionSegment, CplusSegment, CM_TIMEOUT, CM_SPEED, LIVE_ENVELOPE
 from .position_home import HOME_Q, HOME_RADIUS, PositionHome
@@ -97,17 +97,18 @@ def pair_start_reference(robot, arm_index, tool=None, *, wrist_jog=False, positi
     j1_history = []
     offsets=[]
     failure=None
-    previous=None
+    previous=previous_time=None
     for i in range(100):
         if i: time.sleep(.01)
         fb=robot.load_feedback(arm_index)
         st=fb['controller_state']
+        now=time.monotonic()
         if ((st['cur'],st['cmd'],st['err'])!=(expected,expected,0)
-                or (previous is not None and fb['rt_frame'] <= previous)):
+                or (previous is not None and not rt_advanced(previous,fb['rt_frame'],(now-previous_time)*1000))):
             raise RuntimeError('右臂启动时模式异常或反馈未更新')
-        previous=fb['rt_frame']
+        previous,previous_time=fb['rt_frame'],now
         if position_start is not None:
-            position_start.observe(fb, time.monotonic())
+            position_start.observe(fb, now)
             ref = position_start.anchor
         else:
             ref = fb['controller_cmd_deg']

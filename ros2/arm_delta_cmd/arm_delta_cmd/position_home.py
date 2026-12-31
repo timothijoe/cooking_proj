@@ -57,9 +57,7 @@ class PositionHome(PositionSegment):
 
     def candidate(self, q, measured, ref, actual, frame, now_ns):
         self.fresh(now_ns)
-        if self.frame is not None and frame <= self.frame:
-            raise RuntimeError('回位反馈帧未更新')
-        self.frame = frame
+        self.check_frame(frame, now_ns, '回位反馈帧未更新')
         if not self.tick:
             self.start = list(q)
             self.ticks = duration_ticks(q, ref)

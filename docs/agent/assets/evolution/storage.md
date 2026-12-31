@@ -1,5 +1,7 @@
 # 共享运行时与本地数据分层
 
+2026-12-31 [食材样本库](../../../../manifests/produce/README.md)新增橘子与土豆 GLB，core 358 项，版本前缀 `5a297a30a698`。下方保留旧版数据。
+
 [12 月 28 日分层备份与空目录复验](../chronicles/essential-backup-2026-12-28.md)包含恢复位置、Git 基点、增量来源及护具所需的额外数据。
 
 当前 core 为 356 项、ID 前缀 `97158291031c`，extended 为 622 项、ID 前缀 `9b42f85fef30`。teleop 仍为 `7520192788ea`。下方保留初版值，详见[海绵](../../simulation/chronicles/2026-12-28-sponge.md)及[泡沫托增量](../chronicles/2026-12-28-foam-trays.md)。

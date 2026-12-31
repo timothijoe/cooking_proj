@@ -16,6 +16,28 @@ POSITION_START_MM = .25
 POSITION_START_DEG = .05
 
 
+# Inferred from this SDK04 setup's recorded RT serials and host times.
+# A 1 kHz counter rolls over near 1,000,000. The SDK adapter rejects zero.
+RT_PERIOD = 1_000_000
+
+
+def rt_advanced(previous, current, elapsed_ms, *, max_gap_ms=60.):
+    """Accept a crossing only when both counter endpoints and the clock agree."""
+    if type(current) is not int or current <= 0:
+        return False
+    if previous is None:
+        return True
+    if current > previous:
+        # A delayed packet from before rollover is numerically much larger.
+        return not (previous <= 1000 and current >= RT_PERIOD-1000
+                    and elapsed_ms is not None and elapsed_ms <= 1000)
+    if (current == previous or elapsed_ms is None or not 0 < elapsed_ms <= max_gap_ms
+            or not RT_PERIOD-max_gap_ms <= previous <= RT_PERIOD
+            or current > max_gap_ms):
+        return False
+    return abs((RT_PERIOD-previous+current)-elapsed_ms) <= 3.
+
+
 def verify_position_ratios(tool):
     for key in ('vel_ratio', 'acc_ratio'):
         value = tool.get(key)
@@ -55,7 +77,8 @@ class PositionStart:
                 raise RuntimeError('位置模式首点未及时回读，停止发送')
             if math.dist(self.origin, [row[3] for row in actual[:3]]) >= .1:
                 raise RuntimeError('首点回读期间右臂偏移过大')
-            if (fb['rt_frame'] > frame and list(raw) != self.initial
+            if (rt_advanced(frame, fb['rt_frame'], (now-self.frame_time)*1000, max_gap_ms=100.)
+                    and list(raw) != self.initial
                     and max(abs(a-b) for a,b in zip(raw,target)) < .00001):
                 self.confirmed = True
                 return True
@@ -71,7 +94,7 @@ class PositionStart:
         if (max(abs(a-b) for a,b in zip(servo,self.anchor)) >= .005 or
                 math.dist(self.origin, [row[3] for row in actual[:3]]) >= .1):
             raise RuntimeError('位置模式起步前右臂未保持静止')
-        self.frame = fb['rt_frame']
+        self.frame, self.frame_time = fb['rt_frame'], now
         return True
 
     def first_target(self, target, now):
@@ -189,12 +212,16 @@ class PositionSegment:
         self.stamp = stamp
         return True
 
+    def check_frame(self, frame, now_ns, message):
+        elapsed_ms = (now_ns-self.frame_ns)/1e6 if self.frame is not None else None
+        if not rt_advanced(self.frame,frame,elapsed_ms):
+            raise RuntimeError(f'{message}，帧 {self.frame} → {frame}，间隔 {elapsed_ms} ms')
+        self.frame, self.frame_ns = frame, now_ns
+
     def delta(self, ref, actual, frame, speed, now_ns):
         if self.closed or now_ns-self.stamp >= CM_TIMEOUT*1e9:
             raise RuntimeError('10 mm/s 档输入已过期，取消剩余行程')
-        if self.frame is not None and frame <= self.frame:
-            raise RuntimeError('10 mm/s 档运动反馈未更新')
-        self.frame = frame
+        self.check_frame(frame, now_ns, '10 mm/s 档运动反馈未更新')
         if self.origin is None:
             self.origin = ref
             self.start = actual

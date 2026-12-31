@@ -14,18 +14,38 @@ from . import fingers_only as fingers, omi_wrist_jog as jog, wuji_pair as pair, 
 from .arm_response import feedback_snapshot
 from .cplus_gait import paths
 from .flat_home import error as home_error
-from .poses.cplus import CPLUS_RAD
 from .resources import recording, require_hardware
 from .receiver_preflight import inspect_receiver
 from .wuji_air import require
 
 X = fingers.KEYS[0]
-LIMITS = fingers.settle_limits(True, True)
 FIXED = np.r_[0:4,16:20]
 
 
 class RequestHome(Exception):
     """Leave the X wait loop and verify hand disable before moving the arm."""
+
+
+def check_feedback_age(fb, now_ns, previous, reason):
+    """Report a rejected frame separately. It must never become a motion sample."""
+    stamp = fb['host_ns']
+    age = now_ns - stamp
+    if 0 <= age < 30_000_000:
+        return
+    detail = (f"{reason}，帧 {fb.get('rt_frame')}，host_ns={stamp}，"
+              f"帧龄 {age/1e6:.3f} ms，要求 0 ≤ 帧龄 < 30 ms")
+    callback = fb.get('sender_callback_ns')
+    if callback is not None:
+        detail += (f'，接收端打戳到手柄回调 {(callback-stamp)/1e6:.3f} ms'
+                   f'，回调到检查 {(now_ns-callback)/1e6:.3f} ms')
+        src, rx = fb.get('dds_source_ns'), fb.get('dds_received_ns')
+        if src and rx and stamp <= src <= rx <= callback:
+            detail += (f'（打戳到发布 {(src-stamp)/1e6:.3f} ms，'
+                       f'DDS 传递 {(rx-src)/1e6:.3f} ms，接收到回调 {(callback-rx)/1e6:.3f} ms）')
+    if previous:
+        detail += (f"，上条轨迹帧 {previous['rt_frame']}，"
+                   f"两帧时间戳差 {(stamp-previous['host_ns'])/1e6:.3f} ms")
+    raise RuntimeError(detail)
 
 
 class Single:
@@ -102,7 +122,8 @@ class Single:
         require(fb.get('position_once') is True and fb.get('position_repeat',False) is self.repeat
                 and np.array_equal(self.anchor,fb['envelope_anchor_mm']),
                 '请核对 C+ 接收端版本和启动锚点')
-        require(0 <= time.time_ns()-fb['host_ns'] < 30_000_000, '右臂反馈延迟过大')
+        self.checked_ns = time.time_ns()
+        check_feedback_age(fb, self.checked_ns, self.rows[-1] if self.rows else None, '右臂反馈延迟过大')
         if self.surface:
             require(np.linalg.norm((self.initial[0,:3,3]-self.anchor)[[0,2]])<.5
                     and np.max(abs(poses[:,1,3]-self.initial[0,1,3]))<.25,'手动倒手高度或锚点异常')
@@ -205,12 +226,14 @@ class Single:
         self.started = False
 
     def one_press(self, poll, send, target):
+        limits = fingers.settle_limits(True, True, orange=bool(getattr(self.arm, "orange", False)))
         self.task = t = Exchange(self.table,quick=self.repeat,lift_mm=self.lift_mm,strokes=self.strokes)
         self.tag = None
         self.stopped = -1
         lift_wait = None
         if self.surface:
-            print(f'第 {self.completed+1}/{self.rounds} 轮，保持 RB，松开 X 和十字键。本轮后退 5 mm。',flush=True)
+            label = f'第 {self.completed+1}/{self.rounds} 轮'
+            print(f'{label}，保持 RB，松开 X 和十字键。本轮后退 5 mm。',flush=True)
         elif self.combo:
             print(f'第 {self.completed+1}/{self.rounds} 轮就绪。保持 RB，单击 X 倒手或 Y 失能回位。',flush=True)
         elif self.repeat:
@@ -240,13 +263,13 @@ class Single:
                         raise RequestHome
                 require(0 < dt < .04 and now < deadline,'联动周期或等待超时')
                 require(held <= {X} and down <= {X},'联动期间只允许 RB 和单次 X')
-                require(0 <= time.time_ns()-self.arm.data['host_ns'] < 30_000_000,'腕部反馈过期')
+                check_feedback_age(self.arm.data, time.time_ns(), self.rows[-1] if self.rows else None, '腕部反馈过期')
                 error = abs(q-target)
-                require(np.max(error)<.04 and np.max(abs(q-CPLUS_RAD))<np.deg2rad(8.),
+                require(np.max(error)<.04 and np.max(abs(q-self.table[0,0]))<np.deg2rad(8.),
                         '三指跟踪偏差过大。'+fingers.joint_error(q,target,slice(None)))
-                require(np.all(error[FIXED]<LIMITS[FIXED]), '拇指或小指偏离 C+')
+                require(np.all(error[FIXED]<limits[FIXED]), '拇指或小指偏离 C+')
                 if not self.started:
-                    require(np.all(error<LIMITS),'等待 X 时手型偏离 C+')
+                    require(np.all(error<limits),'等待 X 时手型偏离 C+')
                     if self.repeat and not ready and (held or down):
                         # A held or queued X must never start the next exchange.
                         send(target)
@@ -274,7 +297,7 @@ class Single:
                     for substep in range(count):
                         # Do not move the wrist until the raised group catches up.
                         if self.repeat and t.tick==t.lift:
-                            if (not np.all(abs(q-self.table[t.stage,20]) < LIMITS)
+                            if (not np.all(abs(q-self.table[t.stage,20]) < limits)
                                     or (self.strokes is not None and np.max(abs(t.hand-target))>=.001)):
                                 if lift_wait is None:
                                     lift_wait = now
@@ -282,13 +305,13 @@ class Single:
                                 break
                             lift_wait = None
                         settled = (self.stopped == t.stage and self.gap < .045
-                                   and np.all(abs(q-t.hand) < LIMITS)
+                                   and np.all(abs(q-t.hand) < limits)
                                    and np.max(abs(t.hand-target))<.001)
                         t.update(True,False,self.actual,0. if settled else 1.,fresh=substep==0)
                         if t.cycles:
                             break
                 if t.tick > t.lift and self.tag != t.stage:
-                    require(np.all(abs(q-self.table[t.stage,20]) < LIMITS),
+                    require(np.all(abs(q-self.table[t.stage,20]) < limits),
                             '抬指未到位，取消本段腕部移动')
                     print(('食指' if not t.stage else '中指和无名指')+
                           '换位，腕部后退 2.5 mm，保持 RB。',flush=True)
@@ -303,13 +326,17 @@ class Single:
                     require(time.monotonic()-now<.015, '手指发送耗时过长')
                     self.arm.publish(speed)
                 self.rows.append(dict(feedback_snapshot(self.arm.data),phase=t.phase,half=t.stage+1,
+                                      sender_callback_ns=self.arm.data.get('sender_callback_ns'),
+                                      dds_source_ns=self.arm.data.get('dds_source_ns'),
+                                      dds_received_ns=self.arm.data.get('dds_received_ns'),
+                                      sender_checked_ns=self.checked_ns,
                                       cycle=self.completed+1,lift_mm=self.lift_mm,lift_ticks=t.lift,
                                       speed_profile='fast-1.5' if self.strokes is not None else 'standard',
                                       total_mm=float(self.offset+self.actual),
                                       wrist_mm=float(self.actual),speed_mm_s=float(speed),
                                       hand_rad=q.tolist(),hand_target_rad=target.tolist()))
                 if t.cycles:
-                    require(self.arm.data['once_halves']==2*(self.completed+1) and np.all(abs(q-CPLUS_RAD)<LIMITS)
+                    require(self.arm.data['once_halves']==2*(self.completed+1) and np.all(abs(q-self.table[0,0])<limits)
                             and abs(self.actual-5.)<.06 and self.gap<.045,'单轮终点复核失败')
                     if self.strokes is not None:
                         print(f'4 mm 快档本轮用时 {now-started_at:.2f} 秒。',flush=True)

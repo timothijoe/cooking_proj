@@ -66,9 +66,7 @@ class HeightSegment(PositionSegment):
 
     def delta(self, ref, actual, frame, speed, now_ns):
         self.check(ref,actual,now_ns)
-        if self.frame is not None and frame <= self.frame:
-            raise RuntimeError('上下平移反馈未更新')
-        self.frame = frame
+        self.check_frame(frame, now_ns, '上下平移反馈未更新')
         if not 0 < speed <= SPEED_MM_S:
             raise RuntimeError('上下平移速度异常')
         if self.origin is None:

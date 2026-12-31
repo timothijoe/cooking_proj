@@ -1,0 +1,21 @@
+{
+  "id": "mandarin-feishu_20261231-001",
+  "kind": "mandarin",
+  "label": "橘子",
+  "batch": "feishu_20261231",
+  "specimen": 1,
+  "file": "local/essential/core/meshes/produce/feishu_20261231/mandarin/001/mandarin.glb",
+  "sha256": "7dc1c823893c7b3c75b485bb4a632f43bb00e0631de72b83ca759311ac50f9e4",
+  "source": "feishu_20261231/mandarin/mandarin.glb",
+  "unit": "m",
+  "up": "+Z",
+  "size_mm": [
+    75.3521,
+    77.1348,
+    63.4429
+  ],
+  "volume_cm3": 212.1957,
+  "triangles": 118852,
+  "measured_mass_g": null,
+  "physical_calibration": null
+}

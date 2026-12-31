@@ -41,9 +41,12 @@ def test_exclusive_routes():
 @pytest.mark.parametrize('fast,interrupt,height',[(False,False,False),(True,False,False),
                                                   (True,True,False),(False,False,True),
                                                   (False,False,'manual'),(False,False,'low'),
+                                                  (True,False,'raise_air'),(True,False,'air'),(True,True,'air'),(True,False,'fruit'),
+                                                  (True,False,'fruit_resume'),(True,False,'air_two'),(True,False,'fruit_early'),
+                                                  (True,False,'fruit_stale'),(True,False,'fruit_diagonal'),
                                                   (True,False,'surface'),(True,True,'surface'),(True,False,'return'),
                                                   (True,False,'resume'),(True,False,'low_preset'),(True,False,'ten'),(False,False,'two')])
-def test_persistent_exchange(monkeypatch,fast,interrupt,height):
+def test_persistent_exchange(monkeypatch,fast,interrupt,height,tmp_path):
     # One simulated degree moves the flange 8 mm along the walk direction.
     origin = cc.home.HOME
     axis = -cc.jog.forward(origin)
@@ -56,9 +59,16 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
     node.position_combo = node.position_jog = node.xbox_frames = True
     returning = height == 'return'
     low_preset = height == 'low_preset'
-    rounds = {'ten':10,'two':2}.get(height,1)
+    prior = 6 if height in ('fruit_resume','fruit_early') else 0
+    prior_mm = 29.820 if prior else 0.
+    diagonal = height=='fruit_diagonal'
+    if diagonal:
+        prior, prior_mm = 2, 9.998
+    rounds = {'ten':10,'two':2,'fruit':10,'fruit_resume':4,'air_two':2}.get(height,1)
     resume = height == 'resume'
-    surface = resume or returning or low_preset or height == 'surface' or rounds>1
+    raising = height=='raise_air'
+    orange = raising or diagonal or height in ('air','air_two','fruit','fruit_resume','fruit_early','fruit_stale')
+    surface = orange or resume or returning or low_preset or height == 'surface' or rounds>1
     manual = surface or height in ('manual','low')
     low = height == 'low'
     node.manual_height = manual
@@ -78,6 +88,12 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
     node.cur_joints = cc.home.JOINTS.tolist()
     if manual and not returning:
         node.cur_joints[0] -= (65. if low else 50.608 if low_preset else 29.82)/8.
+    if orange:
+        node.cur_joints[0] = cc.home.JOINTS[0]+(29.3 if raising else 29.7)/8.
+    if prior:
+        node.cur_joints[0] = cc.home.JOINTS[0]-(.012 if diagonal else 22.57)/8.
+        node.cur_joints[1] += prior_mm/8.
+        node.segment.halves = prior*2
     if resume:
         node.cur_joints[0] = cc.home.JOINTS[0]-40.613/8.
         node.cur_joints[1] += 4.908/8.
@@ -93,6 +109,8 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
         return True,new,None
     node.tk.solve_tcp_delta_ik.side_effect = ik
     arm = cc.Arm.__new__(cc.Arm)
+    if orange:
+        arm.orange = "fruit" if height.startswith("fruit") else "air"
     arm.fast_15 = fast
     arm.height_mode = bool(height)
     arm.manual_height = manual
@@ -119,10 +137,21 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
             # Passive hand offsets (degrees), last sample of the 14:19 lift.
             device.q += np.deg2rad([0.,-.292,-.571,.325,2.511,.019,-.801,-.714,
                 .859,.019,-.318,.474,.175,.207,-.129,.204,9.122,.008,-.546,-.667])
+    if orange:
+        from .test_orange_trial import mock_params
+        from cooking.real import orange_trial as trial
+        writes = mock_params(monkeypatch,tmp_path,device)
+        if arm.orange=='fruit':
+            trial.air_result(tmp_path/'prior',True)
     def send(q):
         assert not isinstance(node.segment,rx.PositionHome) or node.segment.closed
         device.q = np.array(q)
+        if height in ('air','air_two') and device.enabled:
+            # Reproduce the measured S1 residual at A, while waiting, and at X.
+            device.q[8] += np.deg2rad(.8965)
     def enable():
+        if orange:
+            assert writes == [] and device.gains == trial.BASE
         device.enabled = True
         device.closed = False
         events.append('A')
@@ -134,7 +163,7 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
         send=send,close=lambda:setattr(device,'closed',True)))
     def publish(msg):
         clock.ns += 1
-        if low or (resume and clock.i<60) or msg.layout.dim[0].label.startswith((rx.cplus_control.RETURN,cc.SURFACE_Y)):
+        if raising or low or (resume and clock.i<60) or msg.layout.dim[0].label.startswith((rx.cplus_control.RETURN,cc.SURFACE_Y)):
             assert not device.enabled and device.closed
         else:
             assert device.enabled
@@ -167,6 +196,11 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
         arm.data.update(host_ns=clock.ns,once_halves=getattr(node.segment,'halves',0),
                         reference_joint_deg=node.cur_joints,tcp_pose=fk(q),reference_tcp_pose=fk(node.cur_joints),
                         position_bootstrap=not node.position_start.confirmed)
+        if height=='fruit_stale':
+            arm.data['sender_callback_ns'] = clock.ns
+            if node.segment.halves==2 and node.segment.closed:
+                # Inject a stall after the second wrist stop and before finger descent.
+                clock.ns += 31_000_000
         return np.array([fk(q),fk(node.cur_joints)])
     arm.sample = sample
     rb = cc.RB
@@ -186,9 +220,11 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
     if surface:
         # X during descent must stop vertical travel and never queue.
         start_x = 1740 if not (interrupt or returning) else 490
-        if low_preset:
+        if low_preset or orange:
             start_x = 510
-        interval = 260 if fast else 380
+        if diagonal:
+            start_x = 1210
+        interval = 400 if height=='fruit_resume' else 260 if fast else 380
         last_x = start_x + (rounds-1)*interval
         end = last_x + (47 if interrupt else interval+65)
         taps = {10:cc.A,start_x-30:cc.X,start_x:cc.X}
@@ -197,7 +233,7 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
             # eleventh press must not trigger any finger or wrist commands.
             taps[start_x+100] = cc.X
             taps.update({start_x+i*interval:cc.X for i in range(1,rounds)})
-            if rounds==10:
+            if prior+rounds==10:
                 taps[last_x+interval-10] = cc.X
             taps[last_x+interval+5] = cc.home.LB
     if returning:
@@ -206,6 +242,9 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
     if resume:
         taps = {60:cc.A,560:cc.X,910:cc.X}
         end = 1180
+    if raising:
+        taps = {}
+        end = 100
     def poll():
         i = clock.i
         held = i>=3 and not 790<=i<830 and not (interrupt and i>=455)
@@ -222,8 +261,24 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
         if surface:
             held = 3<=i<end
             pad.axes[17] = 0. if returning and i>=810 else 1. if 410<=i<start_x-29 else -1. if i>=last_x+interval+20 and held else 0.
+        if diagonal:
+            # 678 down samples, then left+down. Releasing left alone must
+            # never resume descent. Recenter before a fresh down and X.
+            pad.axes[16] = -1. if 1088<=i<1093 else 0.
+            if 1120<=i<1140:
+                pad.axes[17] = 0.
+        if height=='fruit_resume':
+            # Keep RB held, lower after round 7, raise after round 8, no Y.
+            if 245<=i-start_x<305:
+                pad.axes[17] = 1.
+            if 245<=i-start_x-interval<305:
+                pad.axes[17] = -1.
         if resume:
             pad.axes[17] = 1. if 3<=i<34 or 480<=i<520 else -1. if 815<=i<850 else 0.
+        if raising:
+            pad.axes[17] = -1. if i>=5 and held else 0.
+        if height=='fruit_early':
+            pad.axes[17] = 1. if 340<=i<350 else 0.
         pad.button_events = []
         if held!=getattr(pad,'buttons',{}).get(rb,False):
             pad.button_events.append((rb,held,False))
@@ -251,23 +306,64 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
             if task.rows:
                 events.append('down')
             return
+        if height=='fruit_stale':
+            assert task.completed==0 and not task.orange_complete
+            last = task.walk_rows[-1]
+            assert last['half']==2 and last['phase']<=80
+            assert last['sender_checked_ns']==last['sender_callback_ns']
+            assert last['rt_frame']!=arm.data['rt_frame']
+        elif orange and not raising and height!='fruit_early':
+            if diagonal:
+                stop = next(r for r in task.rows if r['hat_x']==-1.)
+                assert stop['hat_y']==1. and stop['velocity_mm_s']==0.
+            assert task.orange_complete != interrupt
+            assert task.completed == prior + (0 if interrupt else rounds)
+            if not interrupt:
+                assert np.allclose(task.walk_rows[-1]['hand_target_rad'],cc.height.orange_profile.goal())
+                if rounds==1:
+                    assert np.ptp([r['tcp_pose'][1][3] for r in task.walk_rows])<.001
         if resume and kind=='manual70':
             assert task.completed==3
             assert {r['cycle'] for r in task.walk_rows}=={2,3}
         events.append(task.completed if kind=='walk' else 'height' if kind in ('height','manual70') else 'up' if kind=='raise_only' else 'Y')
         if rounds>1:
-            assert task.completed==rounds
-            assert {r['cycle'] for r in task.walk_rows}==set(range(1,rounds+1))
-            assert np.ptp([r['tcp_pose'][1][3] for r in task.walk_rows])<.001
+            assert task.completed==prior+rounds
+            assert {r['cycle'] for r in task.walk_rows}==set(range(prior+1,prior+rounds+1))
+            levels = []
             for n in range(1,rounds+1):
-                last = [r for r in task.walk_rows if r['cycle']==n][-1]
+                cycle = [r for r in task.walk_rows if r['cycle']==n+prior]
+                assert np.ptp([r['tcp_pose'][1][3] for r in cycle])<.001
+                last = cycle[-1]
+                levels.append(last['tcp_pose'][1][3])
                 assert abs(last['wrist_mm']-5.)<.06
-                assert abs(last['total_mm']-5.*n)<.5
-                assert np.allclose(last['hand_target_rad'],cc.height.CPLUS_RAD)
+                assert abs(last['total_mm']-prior_mm-5.*n)<.5
+                assert np.allclose(last['hand_target_rad'],task.goal)
+            if height=='fruit_resume':
+                assert levels[1]<levels[0]-.5 and levels[2]>levels[1]+.5
+                assert abs(levels[2]-levels[3])<.001
+            else:
+                assert np.ptp(levels)<.001
     monkeypatch.setattr(cc,'save',capture)
+    if height=='fruit_stale':
+        with pytest.raises(RuntimeError,match='右臂反馈延迟过大.*回调到检查 31.000 ms'):
+            cc.Control(arm,pad,device,None,None).loop()
+        assert events==['A','off','height'] and not writes and not device.enabled
+        assert node.segment.closed
+        return
+    if height=='fruit_early':
+        with pytest.raises(cc.fingers.OffCenter,match='A 预摆尚未通过到位复核'):
+            cc.Control(arm,pad,device,None,None).loop()
+        assert events==['A','off','height'] and not wire and not writes and not device.enabled
+        assert node.segment.halves==2*prior
+        return
     with pytest.raises(End):
         cc.Control(arm,pad,device,None,None).loop()
     assert not taps
+    if raising:
+        assert events == ['up'] and writes == [] and not device.enabled
+        assert 29.8 <= fk(node.cur_joints)[1][3]-origin[1,3] < 30.
+        assert wire[-1][1] == 0. and node.segment.closed
+        return
     if resume:
         assert events==['down','A','off','height']
         assert node.segment.halves==6 and node.segment.closed
@@ -282,17 +378,27 @@ def test_persistent_exchange(monkeypatch,fast,interrupt,height):
         return
     if surface:
         assert events==['A','off','height']
+        if diagonal:
+            assert [(i,v) for i,v in wire if 1088<=i<1140]==[(1088,0.)]
+            assert any(v<0 for i,v in wire if 1140<=i<1180)
         assert node.segment.closed and not device.enabled
-        assert node.segment.halves==(1 if interrupt else 2*rounds)
+        assert node.segment.halves==(1 if interrupt else 2*(prior+rounds))
         assert wire[-1][1]==0.
+        if orange:
+            assert writes == [] and device.gains == trial.BASE
+            if interrupt:
+                with pytest.raises(RuntimeError,match='悬空'):
+                    trial.require_air()
+            else:
+                trial.require_air()
         if not interrupt:
-            if low_preset:
+            if low_preset or orange:
                 assert wire[0][0]==410
                 assert all(q[:2]==refs[0][:2] for q in refs[:810])
             else:
                 assert min(fk(q)[1][3] for q in refs) < origin[1,3]-55.
-            assert abs((node.cur_joints[1]-cc.home.JOINTS[1])*8-5.*rounds)<.06*rounds
-            assert max(v for i,v in wire if i>start_x)==pytest.approx(.1)
+            assert abs((node.cur_joints[1]-cc.home.JOINTS[1])*8-prior_mm-5.*rounds)<.06*rounds
+            assert max(v for i,v in wire if i>last_x)==pytest.approx(.1)
         return
     if low:
         assert events==['up','up']

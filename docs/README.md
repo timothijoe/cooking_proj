@@ -1,5 +1,17 @@
 # Chop Wok 开发文档
 
+**换机复算**　[12 月 31 日离线分析包、原始日志与视频索引](../tutorials/produce_review.md)
+
+**12 月 31 日右手联调交接**　[手指负载核查与后续验证](agent/simulation/chronicles/2026-12-31-produce-load.md) · [16:50 土豆八轮与橘子三轮对比](agent/simulation/chronicles/2026-12-31-potato-real.md)
+
+**16:06 橘子真机三轮**　[三指跟踪、指腹退让和录像分析](agent/simulation/chronicles/2026-12-31-orange-real.md)
+
+**橘子真机入口**　[V5-B 原阻抗与逐次 X（最多十轮）](agent/simulation/chronicles/2026-12-31-orange-trial.md)
+
+**三方案同屏五轮**　[重建橘子自由滚动仿真与视频](agent/simulation/chronicles/2026-12-31-orange-roll.md) · [橘子、土豆样本库](../manifests/produce/README.md)
+
+**橘子曲面倒手 · 固定球面仿真**　[V5-B 被动柔顺实验、限制与 V5-C 待办](agent/simulation/chronicles/2026-12-31-orange-v5b.md)
+
 **右臂与右手当前版本 · 2026-12-31**　[C+ v4 操作、14:48 低位真机四轮、回位与排查](agent/simulation/chronicles/2026-12-31-right-arm-cplus-v4.md)
 
 **右臂与右手联调交接 · 2026-12-30**　[实测进展、未回位与 J2 跟踪问题](agent/simulation/chronicles/2026-12-30-right-arm-status.md) · [ROS 2、天机 SDK 与控制器分工](agent/simulation/evolution/wuji2-teleop.md#右臂真机控制架构)

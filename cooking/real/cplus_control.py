@@ -1,6 +1,6 @@
 """Persistent, button-only B-arm position control. No automatic startup actions."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 import json
 import os
 import signal
@@ -28,6 +28,16 @@ class Arm(back.HomeArm):
     position_combo = position_repeat = position_once = position_10 = True
     home_prefix = RETURN
     height_mode = manual_height = False
+    orange = None
+
+    def update(self, msg, info):
+        # Local timestamp before decoding, on the same host clock as host_ns.
+        callback_ns = time.time_ns()
+        super().update(msg)
+        self.data['sender_callback_ns'] = callback_ns
+        # Diagnostic only. Middleware timestamps can be unavailable or zero.
+        for name, field in (('source_timestamp','dds_source_ns'), ('received_timestamp','dds_received_ns')):
+            self.data[field] = info.get(name) if isinstance(info,dict) else getattr(info,name,None)
 
 
 def actions(arm, poses):
@@ -55,7 +65,8 @@ def actions(arm, poses):
 
 def save(task, kind):
     if getattr(task,'walk_rows',None):
-        path = recording(f'control_surface_x_{task.walk_rows[0]["host_ns"]}.json')
+        prefix = 'control_surface_x' if not getattr(task,'orange',None) else f'control_orange_{task.orange}_x'
+        path = recording(f'{prefix}_{task.walk_rows[0]["host_ns"]}.json')
         with path.open('x') as out:
             json.dump(task.walk_rows,out,allow_nan=False)
         print('调高倒手记录',path,flush=True)
@@ -97,6 +108,9 @@ class Control:
     def preset(self):
         poses = self.ready()
         if not actions(self.arm,poses):
+            if self.arm.orange and self.arm.data['once_halves'] >= 2*REPEAT_ROUNDS:
+                print('已达累计退腕上限。先抬离，移开果实并确认路径净空后再高位 Y 回位。',flush=True)
+                return
             if self.arm.manual_height:
                 print('当前位置不能预摆。低位直接按住 ↑ 抬离，已到标准高度附近时按 Y 回位。',flush=True)
                 return
@@ -104,8 +118,14 @@ class Control:
             return
         task = height.Height(self.arm,poses,self.pad) if self.arm.height_mode else walk.Single(self.arm,poses)
         try:
-            fingers.trial(self.device,self.states,self.diag,self.pad,task,cplus=True,quick=True,
-                          checked=hand.position(self.states),one_x=True,coupled=task,preset_requested=True)
+            params = nullcontext()
+            if self.arm.orange:
+                from .orange_trial import trial_params
+                self.ready()
+                params = trial_params(self.device,self.diag,task)
+            with params:
+                fingers.trial(self.device,self.states,self.diag,self.pad,task,cplus=True,quick=True,
+                              checked=hand.position(self.states),one_x=True,coupled=task,preset_requested=True)
         finally:
             save(task,'manual70' if self.arm.manual_height else 'height' if self.arm.height_mode else 'walk')
 
@@ -187,7 +207,8 @@ class Control:
         options = []
         if height.available(self.arm,poses):
             options.append('五指悬空时 A 原地预摆')
-        options.append('↑↓ 手动调高，LB 换速' if not height.interrupted(self.arm.data) else '↑ 抬离')
+        up_only = height.interrupted(self.arm.data)
+        options.append('↑ 抬离' if up_only else '↑↓ 手动调高，LB 换速')
         if abs(y)<=2.:
             options.append('确认净空后 Y 自动回位')
         print(f'高度 {y:+.2f} mm，手指失能。保持 RB，'+'，'.join(options)+'。',flush=True)
@@ -281,11 +302,17 @@ class Control:
                 print('已松开 RB，停止下发。全部松键后可重新按 RB。',flush=True)
 
 
-def session(stack, run, *, lift_mm=3, fast_15=False, height_mode=False, manual_height=False):
+def session(stack, run, *, lift_mm=3, fast_15=False, height_mode=False, manual_height=False, orange=None):
     height_mode = height_mode or manual_height
     require_hardware()
     require(os.getenv('ROS_DOMAIN_ID')=='117' and os.getenv('ROS_AUTOMATIC_DISCOVERY_RANGE')=='LOCALHOST',
             '请使用 cplus_control.sh')
+    if orange:
+        require(orange in ('air','fruit') and manual_height and fast_15 and lift_mm==4,
+                'V5-B 需要手动调高、4 mm、1.5 倍')
+        if run and orange=='fruit':
+            from .orange_trial import require_air
+            require_air()
     import rclpy as ros
     from rclpy.signals import SignalHandlerOptions
     from std_msgs.msg import Float64MultiArray
@@ -297,6 +324,7 @@ def session(stack, run, *, lift_mm=3, fast_15=False, height_mode=False, manual_h
     inspect_receiver(pair.TOPIC,timeout=8.,require_connected=True,expected_manual_rate=10.,
                      expected_limits=(MANUAL_ENVELOPE if manual_height else LIVE_ENVELOPE,jog.CM_TIMEOUT),existing_node=node)
     arm = Arm(node,ros)
+    arm.orange = orange
     arm.height_mode = height_mode
     arm.manual_height = manual_height
     if manual_height:
@@ -304,14 +332,18 @@ def session(stack, run, *, lift_mm=3, fast_15=False, height_mode=False, manual_h
         height.pad_heights(height.CPLUS_RAD,home.HOME)  # Load the mesh before sampling.
     arm.lift_mm = lift_mm
     arm.fast_15 = fast_15
-    if fast_15:
+    if orange:
+        print(f'V5-B 弧形预摆，抬指 4 mm 快档。每次单击 X 后退 5 mm，从回位点累计最多 {REPEAT_ROUNDS} 轮。上 30、下 70 mm。')
+        print(f'中指 S1 到位容差 {fingers.ORANGE_MIDDLE_S1_DEG:.1f}°，须连续稳定 0.5 秒完成 A 预摆。')
+        print('沿用右手原 MIT 阻抗，20 关节 Kp 5、Kd 0.1，不写增益。松 RB 停发并请求失能。无测力、无自动接触停止。LB 切换 2、1、0.3 mm/s。')
+    elif fast_15:
         print('X 悬空倒手目标 1.5 倍，腕部最高 7.15 mm/s，手指最高 27°/s。')
-    if manual_height:
+    if manual_height and not orange:
         print(f'手动调高和逐次 X。上 30、下 70 mm，抬指 {lift_mm} mm，每次 X 后退 5 mm，最多 10 轮。无接触检测或力控。')
         print('保持 RB 直接按 ↑↓，手指失能时下降保留模型余量。默认 2 mm/s，单击 LB 切换。')
-    elif height_mode:
+    elif height_mode and not orange:
         print('独立悬空调高，标准高度上下各 30 mm，最高 2 mm/s。不检测接触，不接受 X。')
-    else:
+    elif not orange:
         print(f'倒手抬指目标 {lift_mm} mm，腕部每轮后退 5 mm。')
     jog.start_feedback(arm,'常驻预检',zt=False)
     if height_mode:
@@ -324,13 +356,16 @@ def session(stack, run, *, lift_mm=3, fast_15=False, height_mode=False, manual_h
     poses = arm.sample(.04)
     print('距平掌悬停 01。'+home.report(poses[0]))
     preset_available = actions(arm,poses)
+    if orange and not height.interrupted(arm.data):
+        done = arm.data['once_halves']//2
+        print(f'接收端已累计 {done}/{REPEAT_ROUNDS} 轮，剩余 {REPEAT_ROUNDS-done} 轮。重启手柄不会清零。')
     if manual_height:
         print(height.passive_down_status(arm.data,poses,angles))
     if preset_available:
         task = height.Height(arm,poses,pad) if height_mode else walk.Single(arm,poses)
         try:
             fingers.plan(angles,task(),cplus=True,quick=True,report=True,coupled=task.table,
-                         tcp_y_mm=task.low_y,height_mode=height_mode,manual_preset=manual_height)
+                         tcp_y_mm=task.low_y,height_mode=height_mode,manual_preset=manual_height,orange=bool(orange))
         except InsufficientHeight as exc:
             if not manual_height or task.y >= -2.:
                 raise
@@ -355,6 +390,11 @@ def session(stack, run, *, lift_mm=3, fast_15=False, height_mode=False, manual_h
         if manual_height:
             token = 'HEIGHTX'
             zone = 'A 预摆前五指悬空、与海绵间隙可见、逐轮确认后退 5 mm（累计最多 50 mm）和高位 Y 回位路径净空、只做悬空或轻触试验、无下压或夹挤'
+        if orange:
+            token = 'AIR' if orange=='air' else 'FRUIT'
+            zone = ('橘子移出路径、全程悬空' if orange=='air' else
+                    '已观察悬空试验正常、果实位置可见、只做轻触、不下压、不夹挤')
+            zone += '、A 时手指悬空、逐轮确认后退 5 mm（累计最多 50 mm）和上移路径净空、Y 前果实已移开'
         print(f'右臂 B 和右手。确认负载、左手道具稳固、{zone}、人员离开、'
               f'无其他控制、独立急停和右手停止措施可用，输入 {token} 继续。',flush=True)
         require(input().strip()==token,'取消')
@@ -382,7 +422,10 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--height-70',action='store_true',help='手动调高与逐次 X，默认抬指 4 mm，人工判断间隙')
     modes.add_argument('--height',action='store_true',help='独立悬空调高，A 后按住 RB 和十字键上下')
+    parser.add_argument('--orange',choices=['air','fruit'],help='V5-B 弧形手型，逐次单击 X 进行悬空或橘子试验')
     args = parser.parse_args()
+    if args.orange and not (args.height_70 and args.speed=='1.5'):
+        parser.error('请用 bash tools/real/orange.sh 启动')
     if args.lift_mm is None:
         args.lift_mm = 4 if args.height_70 else 3
     if args.speed=='1.5' and args.lift_mm!=4:
@@ -392,7 +435,7 @@ def main():
     try:
         with ExitStack() as stack:
             session(stack,args.action=='run',lift_mm=args.lift_mm,fast_15=args.speed=='1.5',height_mode=args.height,
-                    manual_height=args.height_70)
+                    manual_height=args.height_70,**(dict(orange=args.orange) if args.orange else {}))
     except (RuntimeError,ValueError,OSError,KeyboardInterrupt,EOFError,SystemExit) as exc:
         raise SystemExit(f'常驻控制退出，请松开按键并核对设备。{exc}') from None
 

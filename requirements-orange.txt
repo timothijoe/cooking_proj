@@ -1,0 +1,5 @@
+# Optional offline produce catalog, free-body simulation and EGL rendering.
+-r requirements-food.txt
+trimesh==5.2.6
+moderngl==5.13.0
+glcontext==3.3.0
