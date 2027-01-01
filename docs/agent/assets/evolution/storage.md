@@ -1,10 +1,14 @@
 # 共享运行时与本地数据分层
 
+[双机资产标记](../chronicles/2027-01-01-asset-mark.md)将三层 ID 一起记录。每次交换前先比对双方清单，共同基点要由两边实测确认。[双向差异与冲突](../../../../tutorials/asset_updates.md#两台电脑轮流修改时)
+
 2026-12-31 [食材样本库](../../../../manifests/produce/README.md)新增橘子与土豆 GLB，core 358 项，版本前缀 `5a297a30a698`。下方保留旧版数据。
+
+**原机数据盘**　`/data/home_local/` 按项目分目录，烹饪资料在 `chop_wok_cooking_proj/`。工作区 15 个历史帧目录仍依赖数据盘。[路径与恢复核对](../chronicles/2026-12-28-home-local.md)
 
 [12 月 28 日分层备份与空目录复验](../chronicles/essential-backup-2026-12-28.md)包含恢复位置、Git 基点、增量来源及护具所需的额外数据。
 
-当前 core 为 356 项、ID 前缀 `97158291031c`，extended 为 622 项、ID 前缀 `9b42f85fef30`。teleop 仍为 `7520192788ea`。下方保留初版值，详见[海绵](../../simulation/chronicles/2026-12-28-sponge.md)及[泡沫托增量](../chronicles/2026-12-28-foam-trays.md)。
+加入果蔬样本前，core 为 356 项、ID 前缀 `97158291031c`，extended 为 622 项、ID 前缀 `9b42f85fef30`。teleop 仍为 `7520192788ea`。下方保留初版值，详见[海绵](../../simulation/chronicles/2026-12-28-sponge.md)及[泡沫托增量](../chronicles/2026-12-28-foam-trays.md)。
 
 ## 包装泡沫托 V1
 
@@ -24,7 +28,7 @@
 | extended | 616 项。编辑格式、备菜台、其他型号和附加资料 | 无 | `18be23a374ad` |
 | teleop | 37 项。独立右手模型、安装件及许可 | 116 项。天机、Wuji SDK 和补丁 | `7520192788ea` |
 
-文件写到对应分层下，例如 `local/essential/core/robots/`。顶层 robots 和 hands 是旧 XML 的相对链接。extended 里还会按相对路径补上指向核心文件的链接，便于 USD、URDF 或 MJCF 找到配套网格。链接不参与版本计算。旧版本的平铺目录归档在 `local/archive/flat_*/`，不参与运行。
+文件写到对应分层下，例如 `local/essential/core/robots/`。顶层 robots 和 hands 是旧 XML 的相对链接。extended 里还会按相对路径补上指向核心文件的链接，便于 USD、URDF 或 MJCF 找到配套网格。链接不参与版本计算。分层前平铺目录曾归档在 `local/archive/flat_*/`。清理后按[恢复说明](#本机副本与恢复)按需展开。
 
 [版本工具](../../../../tools/asset_versions.py)将每层的相对路径、SHA-256、字节数与可执行标记按固定格式排序，再对包含格式版本、层名与清单的 JSON 计算 SHA-256。Git HEAD 和工作树是否有改动作为来源信息记录，不参与 ID 计算。初始清单随源码保存，后续清单位于 `local/transfer/asset_versions/`。已接收的增量包也保存基准与目标清单。版本 ID 标识文件集合，不代表机械接口或控制参数已经验证。
 
@@ -100,3 +104,12 @@ Version 02 沿用当前主机的两个虚拟环境，uv 与 FFmpeg 链接到本�
 仓库根目录下的 `local/essential/core/calibration/cameras/calib_261225/` 保存 Cam1–Cam5 的原包、十份原始 TXT、原件校验清单 `SHA256SUMS`、完整参数表 `README.md` 和机器可读的 `parameters.json`。这些文件已列入运行包，跨设备使用前重新核对。见[归档记录](../chronicles/2026-12-27-cameras.md)。
 
 JSON 按 `cameras.Cam1` 至 `cameras.Cam5` 取值。每台相机的 `intrinsics` 保留原字段名，`R` 按行排列，`t` 依次为 t1、t2、t3。Cam1、Cam2 提供 k1–k4，Cam3–Cam5 提供 k1、k2、p1、p2、k3。不要按统一畸变模型解释两组系数。参考系、变换方向、平移单位、原图尺寸及畸变模型均留空，使用前需核实。
+
+## 本机副本与恢复
+
+[两轮清理](../chronicles/2027-01-01-cleanup.md)之后，以交接压缩包、资产实体和选定实验结果为准。临时解压目录用于校验与恢复。新实验归档前核对引用与内容，再决定是否保留中间帧。实验视频是有损编码，精确重绘要用原始轨迹、场景和脚本。
+
+- 原始分析包在本机只展开日常复算要读的内容。若需要就地运行包内 produce_review.py 的全包校验，先执行 `python3 local/transfer/cleanup_20270101/restore.py analysis`。异机可按 [Real2Sim 交接单](../../../real2sim-handoff.md)从完整 ZIP 解压到新目录。
+- 在原路径复查历史平铺模型用恢复组 flat。查看其他组用 `python3 local/transfer/cleanup_20270101/restore.py list`。工具和成员映射仅保存在这台机器的 [cleanup_20270101](../../../../local/transfer/cleanup_20270101/) 下。它们不包含待还原的文件实体。
+- version_02 和 version_02_layers 的 research_v02.tar.gz 在本机共享硬链接。把包视为只读件。若要更新某一版，单独生成新包并重命名，避免原地写入另一版也在使用的文件。
+- [两机互传](../../../../tutorials/asset_updates.md#两台电脑轮流修改时)只以双方核对过的集合为共同基点。本机打包清理与三层内容版本彼此独立。回放另按[补充清单](../../../../manifests/asset_sets/potato_force_b_20270101.sha256)检查。

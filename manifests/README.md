@@ -1,5 +1,7 @@
 # 资源清单与本机恢复
 
+[2027-01-01 本机三层标记](asset_sets/20270101_5fcf39ab3706bf5b.json) · [B 方案居中回放额外依赖](asset_sets/potato_force_b_20270101.sha256) · [双机互传前比对](../tutorials/asset_updates.md#两台电脑轮流修改时)
+
 [实物食材样本库](produce/README.md)按批次、种类和样本编号保存独立 GLB，支持后续追加。
 
 [包装泡沫托 V1](../docs/agent/assets/chronicles/2026-12-28-foam-trays.md)新增 4 个核心 GLB、PLY 和 2 个扩展 STL。未修改海绵动力学模型。

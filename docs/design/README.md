@@ -16,6 +16,8 @@
 
 ## 无真实接触力输入的切菜试验
 
+- [土豆八轮专家策略与腕指自由控制接口](potato-expert-wrist-hand.md)
+
 - [41 号弱接触、落指与黑色手套双模型](proprioceptive-cutting41.md)
 - [42 号冻结网络的摩擦、质量和补偿误差验证](proprioceptive-robustness42.md)
 - [43 号空载标定、误差训练、同条件复测与视频](proprioceptive-calibration43.md)

@@ -1,5 +1,9 @@
 # 数据格式与时间基准
 
+## 2027-01-01 · 自由土豆 B 调力五刀
+
+[感知交接与数组字典](../../perception-handoff.md#3-数据与时间对齐)记录 trace、slices、motion、report 以及 50 fps 回放与 200 Hz 控制采样的对应关系。五刀位姿四元数为 wxyz。下节为另一套 Isaac 九刀格式。
+
 ## 左刀九刀数据
 
 [保留版](../replay/evolution/display.md#左刀三视角)按 `report.json` 的 `cuts[].frame` 取从 0 开始的主片帧号，`time_s` 表示源轨迹秒数。`planes_y_mm` 按刀序列出实际切面。`events.json` 记录切分事件，`initial.usdc`、`replay.usdc` 与 `meshes/` 保存场景和几何。

@@ -1,5 +1,11 @@
 # 新机器恢复交接单
 
+**接手自由土豆五刀感知**　先看[感知交接单](perception-handoff.md)，其中列出了本机新增的源码、轨迹、标注索引和渲染依赖。
+
+**接手右手倒手研究**　先读 [Real2Sim 专项交接单](real2sim-handoff.md)。V2 实测回放、网格修正与 V3 对照另有补充包，原始数据取自 12 月 31 日离线分析包。
+
+**原机数据盘**　`/data/home_local/` 按项目分目录，烹饪资料在 `chop_wok_cooking_proj/`。工作区 15 个历史帧目录仍依赖数据盘。[路径与恢复核对](agent/assets/chronicles/2026-12-28-home-local.md)
+
 **海绵 V1**　下方初版交接包需配合新版源码和[海绵增量](../tutorials/sponge.md#旧版换机)。运行台架仅需 3.51 MB 核心增量，另建独立 Python 3.11 环境。
 
 ## Version 02 交接

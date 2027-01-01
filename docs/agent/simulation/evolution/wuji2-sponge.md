@@ -1,5 +1,11 @@
 # Wuji 2 右手在自由海绵上交替倒手
 
+**果蔬阶段**　从海绵转入右手土豆实测复现后，按[专项交接单](../../../real2sim-handoff.md)选择 V5-B 现场动作、V2 运动学回放或独立动力学台架。下文 OMI V3、海绵控制器和后来的土豆 V3 使用不同的输入及判据。
+
+## 腕指双向协同仿真
+
+[腕指控制器](../../../../tools/real/wrist_sync_sim.py)同时使用计划运动前馈、腕部平移和旋转反馈、指腹位置反馈。腕部落后或支撑指偏移时降低推进速度，腕部到位并复核后落指，落指后检查三指载荷和位置再换组。与早期悬空方案相比，新增了可变形海绵接触和指腹相对材料的[偏移复核](../../../../tools/real/wrist_sync_review.py)。详见[故障注入、视频及复现](../chronicles/2026-12-31-wrist-sync.md)。该控制器仅用于离线仿真。
+
 ## 两条倒手路径
 
 [阶段交接与视频](../chronicles/2026-12-29-wuji2-handoff.md) · [离线复现](../../../../tutorials/omi_offline.md)
@@ -77,13 +83,13 @@ OMI V3 使用同一套腕部位移和指尖目标生成运动参考。离线仿�
 
 ## 原台架方案
 
-[协同抬腕回放](../../../../local/media/videos/wuji2_sponge_tj_v1/transfer.mp4) · [等高退腕对照](../../../../local/media/videos/wuji2_sponge_tj_v1/level.mp4) · [试验结果与限制](../chronicles/2026-12-28-wuji2-sponge.md)
+协同抬腕回放（本机缺少历史文件 `media/videos/wuji2_sponge_tj_v1/transfer.mp4`） · 等高退腕对照（本机缺少历史文件 `media/videos/wuji2_sponge_tj_v1/level.mp4`） · [试验结果与限制](../chronicles/2026-12-28-wuji2-sponge.md)
 
 参考 `local/media/from_outside/review.mp4` 开头的手腕后撤和错开落指。按任务指定的顺序先移食指，再同时移中指和无名指。每轮分两步，连续两轮。拇指和小指小幅屈伸跟随，不承担支撑。距离与时长为仿真设计值。基础倒手与带护具的高度消融场景没有刀具。贴刀试验单独记录。
 
 ## 正姿收拢
 
-[正姿复测](../chronicles/2026-12-28-wuji2-upright.md) · [两轮对照视频](../../../../local/media/videos/wuji2_upright_tj_v1/low/compare.mp4) · [A 点侧视](../../../../local/media/videos/wuji2_upright_tj_v1/low/side.png)
+[正姿复测](../chronicles/2026-12-28-wuji2-upright.md) · 两轮对照视频（本机缺少历史文件 `media/videos/wuji2_upright_tj_v1/low/compare.mp4`） · A 点侧视（本机缺少历史文件 `media/videos/wuji2_upright_tj_v1/low/side.png`）
 
 当前优先使用 `--upright` 和 6/6.5/6 mm 低抬升。保持台架原始掌姿，腕部平移，利用指关节屈伸和落点避开原护具。食指与中指横向间距约 20 mm，A 点连续后退。指尖前后间距和食指末节屈曲增大，标称工况食指与护具间隙降到 2.34 mm。下面的 `--compact` 仅作侧倾对照，两者互斥。
 
@@ -98,7 +104,7 @@ export MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1
 
 ## 收拢食指与腕部侧倾
 
-[比较记录](../chronicles/2026-12-28-wuji2-compact.md) · [同机位两轮回放](../../../../local/media/videos/wuji2_compact_tj_v1/low/compare.mp4) · [世界坐标侧视](../../../../local/media/videos/wuji2_compact_tj_v1/low/side.png)
+[比较记录](../chronicles/2026-12-28-wuji2-compact.md) · 同机位两轮回放（本机缺少历史文件 `media/videos/wuji2_compact_tj_v1/low/compare.mp4`） · 世界坐标侧视（本机缺少历史文件 `media/videos/wuji2_compact_tj_v1/low/side.png`）
 
 在固定护具和 `endpoint` 协同上加 `--compact`，同时调整腕部位姿、三指找触起点、食指与中指落点、食指逆解初值和小指跟随。护具安装不动。推荐先看 6/6.5/6 mm 版。食指与中指初始横向间距降至 20.03 mm，A 点和护板最前缘均未检出回摆。腕部侧倾使 A 点的起始位置变化，接入刀具前需重新验证。未传入该选项时沿用下节原姿态。
 
@@ -115,7 +121,7 @@ export MUJOCO_GL=egl OPENBLAS_NUM_THREADS=1
 
 ## 固定护具的倒手
 
-[调整落点与复测记录](../chronicles/2026-12-28-wuji2-fixed-guard.md) · [原护具对比视频](../../../../local/media/videos/wuji2_fixed_guard_tj_v1/landing/compare.mp4)
+[调整落点与复测记录](../chronicles/2026-12-28-wuji2-fixed-guard.md) · 原护具对比视频（本机缺少历史文件 `media/videos/wuji2_fixed_guard_tj_v1/landing/compare.mp4`）
 
 护具按现有物件处理。保留归档右手 Guard/g72 的完整几何、安装变换和顶点 205，开启碰撞。归档的尺寸与质量仍需实物标定。单独使用 `--guard` 只改变食指、中指的初始落点，腕轨迹目标不变。每步退腕 4 mm，食指换位时抬腕 1.2 mm，中指和无名指换位时抬腕 3.2 mm。首轮 A 点两步净退约 3.31 和 4.69 mm。
 
@@ -229,7 +235,7 @@ out=local/research/experiments/endpoint_repeat
 
 ## 安装护具后的 A 点侧视
 
-[侧视和局部放大](../../../../local/media/videos/wuji2_guard_side_tj_v1/side.mp4) · [原动作与优化后对比](../../../../local/media/videos/wuji2_guard_side_tj_v1/compare.mp4) · [侧视试验记录](../chronicles/2026-12-28-wuji2-guard-side.md)
+侧视和局部放大（本机缺少历史文件 `media/videos/wuji2_guard_side_tj_v1/side.mp4`） · 原动作与优化后对比（本机缺少历史文件 `media/videos/wuji2_guard_side_tj_v1/compare.mp4`） · [侧视试验记录](../chronicles/2026-12-28-wuji2-guard-side.md)
 
 `--legacy-guard` 读取 [右手护具安装数据](../../../../cooking/sponge/guard.py)，需要本机 `local/research/experiments/wuji21-symmetric/archive-20261227-212426/motion.npz`。保留 V1 护具原网格、安装位姿和 11 g 质量。护具与手指存在几何干涉，只能观察运动，未启用两者间的碰撞响应。[侧视脚本](../../../../cooking/sponge/guard_side.py)以第一轮的两个动作生成固定正交投影。输出目录请用新路径。
 
@@ -245,7 +251,7 @@ out=local/research/experiments/guard_side_repeat
 
 以下改形方案已撤回。旧命令仅供核对历史快照，当前代码使用原护具和新落点。
 
-[新旧护具对比](../../../../local/media/videos/wuji2_guard_fit_tj_v1/compare.mp4) · [开启碰撞后的侧视](../../../../local/media/videos/wuji2_guard_fit_tj_v1/motion/side.mp4) · [试验结果](../chronicles/2026-12-28-wuji2-guard-fit.md)
+新旧护具对比（本机缺少历史文件 `media/videos/wuji2_guard_fit_tj_v1/compare.mp4`） · 开启碰撞后的侧视（本机缺少历史文件 `media/videos/wuji2_guard_fit_tj_v1/motion/side.mp4`） · [试验结果](../chronicles/2026-12-28-wuji2-guard-fit.md)
 
 当前 `--guard` 使用[改形护具](../../../../cooking/sponge/guard.py)并开启碰撞响应。复现此前的原网格、关闭护具与手指间响应的对照需要 `--legacy-guard`。两者互斥，均从旧版安装存档读取网格，源资产不变。不带选项时不装护具。
 

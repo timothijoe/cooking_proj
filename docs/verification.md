@@ -1,5 +1,18 @@
 # 基线与证据
 
+## 2027-01-01 · 切片、感知和双机互传
+
+本次收集 1,088 项离线测试。整套单进程运行中途终止，随后分 90 批完整重跑，按文件核对收集数与通过数，1,088 项全部通过。测试环境为项目 .venv、MuJoCo EGL 软件渲染及独立海绵环境，未使能设备。
+
+- [带刀 B 方案](agent/cutting/chronicles/2027-01-01-potato-force-b.md)保留 19 种摆放的中止与通过结果。[无刀专家](agent/simulation/chronicles/2026-12-31-potato-expert.md)另用七组轨迹和空载反例。两者输入与验收口径不同。
+- [无名指复核](agent/simulation/chronicles/2027-01-01-ring-real2sim.md)和[甲盖显示配准](agent/replay/chronicles/2027-01-01-golden-replay.md)分别回答接触几何与外观问题。复查本机结果表和两个 299 帧视频。没有实机切菜或真实逐指测力验收。
+- [本机标记](agent/assets/chronicles/2027-01-01-asset-mark.md)与三层目录逐一匹配，标记 ZIP 通过 SHA-256 检验。runtime.sha256 中 120 个基线文件和本次居中回放额外 43 项检验通过。两机比较与往返增量通过临时目录验证。对端机器尚未实测。
+- [恢复范围](agent/assets/chronicles/2027-01-01-cleanup.md)保留两次副本清理、成片和历史复算的说明。新增文档的文件路径与章节锚点已在本机核对。本机没有的原机 E2、左手握刀录像及部分海绵对照素材已标出。Git 不携带 local、vendor 和环境。
+
+[B 调力五刀三视角验收](agent/replay/chronicles/2027-01-01-potato-views.md#验收)覆盖三段 446 帧录像、帧表、切断事件与输入文件核验。[感知接手与数据限制](perception-handoff.md)
+
+[右手倒手 Real2Sim 离线验收](real2sim-handoff.md)覆盖果蔬日志、时间对齐、指甲投影和手套几何。[八轮实测与模型对照](agent/simulation/chronicles/2026-12-31-potato-real2sim.md)记录不同网格下的间隙和 V3 独立动力学结果，尚无逐指承重实测。
+
 [Wuji 2 右手遥操作离线复核](agent/simulation/chronicles/2026-12-30-wuji2-teleop.md)覆盖 18 条平移、6 条旋转中心对照和 10 条固定指尖换轴轨迹。限悬空运动学。
 
 [海绵 V1 数值回归](agent/simulation/chronicles/2026-12-28-sponge.md)覆盖整面均压与球头局部接触。实测校准和真机联动仍未验收。

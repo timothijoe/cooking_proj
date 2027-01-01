@@ -71,3 +71,38 @@ python3 tools/asset_versions.py status
 第一条预检，发现未知或改动过的文件就停止。第二条在本地生成新目录，原目录保存在 `local/archive/flat_*/`，需预留约一份资产的可用空间。若只有旧压缩包，直接使用新源码的 `tools/local_bundle.py restore`，工具自动转换旧 Version 02 包的成员路径。旧 dec27 整套备份按原版说明在独立目录恢复后再升级。
 
 本工具只处理 essential。Git 源码、冻结基线、研究数据、录制、成片及环境按各自流程交接。快照会记录可用的 Git HEAD 和工作树状态，同一提交下的资产仍可独立变化。只有初始包使用原始固定清单做全量校验，增量更新后请按目标 ID 验收。
+
+## 两台电脑轮流修改时
+
+先在两台机器各自运行下列命令。使用项目根的 [asset_mark.py](../tools/asset_mark.py) 和同目录的 asset_versions.py、asset_layout.py。标记包含三层文件路径、字节数、可执行标记和 SHA-256，分享前考虑目录信息的可见范围。
+
+```bash
+python3 -B tools/asset_mark.py
+```
+
+输出位于 local/transfer/asset_marks。组合 ID 只看三层内容，同一集合会复用原包与首次记录时间。将输出的 ZIP 和旁边的 .sha256 交给另一台，先在接收目录执行 `sha256sum -c 文件名.zip.sha256`，再从项目根比较。以下路径换成实际文件。
+
+```bash
+peer="$HOME/Downloads/对端清单.zip"
+python3 -B tools/asset_mark.py --peer "$peer"
+```
+
+- 三层均为 same 时，无须传 essential 实体。两边各自保留这个共同标记。组合 ID 不能替代分层增量命令中的层 ID。
+- 初次比对显示 peer-to-local 时，add、modify、remove 描述将对端变成本机状态涉及的变化。还没有共同基点时，不能据此判断哪台更新。
+- 双方都认可过同一个标记后，设置 base 为当时的 ZIP。无论哪台正在使用，下列命令中的 local 始终指运行命令的电脑，peer 指收到的标记。
+
+```bash
+base=local/transfer/asset_marks/essential_5fcf39ab3706bf5b.zip
+python3 -B tools/asset_mark.py --peer "$peer" --base "$base"
+```
+
+local 表示仅本机修改，peer 表示仅对端修改，conflict 表示双方在同一路径改成不同内容，含一边删除、另一边修改。双方结果相同的路径不显示。若**同一层**两侧都有修改，即使修改了不同文件，也应先在副本上合并并核验，避免打包时把对方新增文件当作应删除项。没有自动合并、覆盖或网络同步。
+
+确定某层仅需从本机发往对端时，在上面的比对命令末尾加 `--remember`，把已验证的对端清单登记到本机版本库。此操作不写入资产目录。随后用原有 `diff`、`pack`，顺序为**对端层 ID 在前，本机层 ID 在后**。接收端先预演，再按上文执行。双端重做标记并核对后再更新共同基点。若某层未安装，先按换机步骤补全量。
+
+[本次本机记录](../docs/agent/assets/chronicles/2027-01-01-asset-mark.md)还包含两个独立校验范围。要复现居中调力五刀时可额外检查。
+
+```bash
+grep '  local/baseline/' manifests/runtime.sha256 | sha256sum -c --quiet -
+sha256sum -c --quiet manifests/asset_sets/potato_force_b_20270101.sha256
+```

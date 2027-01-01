@@ -1,5 +1,22 @@
 # Chop Wok 开发文档
 
+## 2027-01-01 当前进展
+
+| 任务 | 现状与入口 |
+|---|---|
+| 感知接手 | [数据与时间对齐](perception-handoff.md) · [无刀三角面复核](agent/simulation/chronicles/2027-01-01-ring-real2sim.md) · [甲盖配准](agent/replay/chronicles/2027-01-01-golden-replay.md) |
+| 无刀倒手 | [本体反馈专家](agent/simulation/evolution/potato.md)在七种条件下完成八轮，尚未实机验证 |
+| 双手切片 | [B 调力五刀](agent/cutting/evolution/guard-guided.md#b-方案逐指调力)严格通过 12/19。[机位选择](agent/replay/evolution/display.md#土豆五刀机位) |
+| 跨机复现 | [本机资产集合](agent/assets/chronicles/2027-01-01-asset-mark.md)等待对端核对。[清理与恢复](agent/assets/chronicles/2027-01-01-cleanup.md) · [离线验收](verification.md) |
+
+## 专项入口
+
+**双机资产互传**　[本机标记 5fcf39ab3706bf5b](agent/assets/chronicles/2027-01-01-asset-mark.md) · [版本对比与增量操作](../tutorials/asset_updates.md#两台电脑轮流修改时)
+
+**2027-01-01 · 土豆切片与感知接手**　[感知交接单](perception-handoff.md) · [动态三视角](../local/media/videos/potato_force_b_v2/views/dynamic.mp4) · [固定三视角](../local/media/videos/potato_force_b_v2/views/fixed.mp4) · [B 调力与 19 种摆放](agent/cutting/chronicles/2027-01-01-potato-force-b.md)
+
+**右手倒手 · 当前主线**　[Real2Sim 接手与复现](real2sim-handoff.md) · [2026-12-31 进展总览、八轮数据与无名指证据](agent/simulation/chronicles/2026-12-31-potato-real2sim.md) · [实拍同屏 1×](../local/media/videos/potato_v2_measured/steady/V2-steady-1x.mp4)
+
 **换机复算**　[12 月 31 日离线分析包、原始日志与视频索引](../tutorials/produce_review.md)
 
 **12 月 31 日右手联调交接**　[手指负载核查与后续验证](agent/simulation/chronicles/2026-12-31-produce-load.md) · [16:50 土豆八轮与橘子三轮对比](agent/simulation/chronicles/2026-12-31-potato-real.md)
@@ -22,13 +39,17 @@
 
 **Wuji 2 右手遥操作**　[坐标系、旋转中心与中指方向](agent/simulation/evolution/wuji2-teleop.md) · [三组实验、视频和复现](agent/simulation/chronicles/2026-12-30-wuji2-teleop.md)
 
-**Wuji 1 左手持刀**　[20 轴参考角与左右手转换](agent/cutting/evolution/mixed-hands.md#wuji-1-左手握刀参考角) · [32 号复现、轨迹与接触检查](agent/cutting/chronicles/2026-12-30-wuji1-left-knife.md) · [左手回放](../local/research/experiments/wuji2_left_knife_32/Wuji1-left-knife.mp4)
+**Wuji 1 左手持刀**　[20 轴参考角与左右手转换](agent/cutting/evolution/mixed-hands.md#wuji-1-左手握刀参考角) · [32 号复现、轨迹与接触检查](agent/cutting/chronicles/2026-12-30-wuji1-left-knife.md) · 左手回放（本机缺少历史文件 `research/experiments/wuji2_left_knife_32/Wuji1-left-knife.mp4`）
 
-**Wuji 2 右手切菜保护套**　[E2 三款阶段交接与复算](agent/cutting/chronicles/2026-12-30-wuji2-e2.md) · [曲面、装配和待验证项目](agent/cutting/evolution/wuji2-guard.md) · [模型与录像包](../local/research/experiments/wuji2_full_arc_01/E2-comparison.zip)
+**Wuji 2 右手切菜保护套**　[E2 三款阶段交接与复算](agent/cutting/chronicles/2026-12-30-wuji2-e2.md) · [曲面、装配和待验证项目](agent/cutting/evolution/wuji2-guard.md) · 模型与录像包（本机缺少历史文件 `research/experiments/wuji2_full_arc_01/E2-comparison.zip`）
 
 **Wuji 2 右手阶段交接**　[安装角排查、迁移、海绵视频与暂停点](agent/simulation/chronicles/2026-12-29-wuji2-handoff.md)
 
 **OMI V3**　[三指倒手与海绵接触](agent/assets/chronicles/omi-import-2026-12-29.md) · [离线复现](../tutorials/omi_offline.md)
+
+**2026-12-29 · [数据盘进展](/data/atimothy_transfer_history/dec29_transfer_summary/README.md)**　确认保留 `/data/home_local/` 作为多项目一级目录，现有 `chop_wok_cooking_proj/`、`dec_ws/` 和 `omi_projects/`。本项目没有迁移或改名。15 个历史帧目录仍依赖数据盘，正式备份中的链接也指向这批帧。[路径与恢复核对](agent/assets/chronicles/2026-12-28-home-local.md)
+
+**真人倒手视频**　[跨设备交接单、77 段索引与复切规则](agent/replay/evolution/human-regrasp-handoff.md)
 
 **OMI V2**　[迁移清单与后续同步](agent/assets/evolution/omi-migration.md) · [B 臂反馈、倒手限制与仿真复验](agent/assets/chronicles/omi-import-2026-12-28.md)
 
@@ -123,3 +144,5 @@
 | 变更要注意什么 | [安全](safety.md) · [文档规则](design/documentation-system.md) |
 
 [项目首页](../README.md)
+
+**文档占用**　截至 2026-12-29 12:26，烹饪机器人的本目录实占 1.07 MiB，含 181 份 Markdown。[统计口径与明细](/data/docs/dec29_document_storage.md)

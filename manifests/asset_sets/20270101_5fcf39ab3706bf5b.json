@@ -1,0 +1,39 @@
+{
+  "created_utc": "2027-01-01T05:22:30.619539+00:00",
+  "dirty": true,
+  "git_head": "66dcae8d5b9a2c45e030bc88a41ef7a9c95e9f1a",
+  "id": "5fcf39ab3706bf5b6f2e513c841975a49fb2bb023096f105486995a7892f17c4",
+  "layers": {
+    "core": "5a297a30a698a3fa104b4c8b70e2302e80cdc1d0f7405aea153f6e6dfcfb3b19",
+    "extended": "9b42f85fef3075adb3c831214f1b8d69e9f980e267fc527b066db0e046a19b8d",
+    "teleop": "7520192788ea2cef5071ff1875d7cf7bdf0ea2189ced56c3a694f618cbf7668c"
+  },
+  "inventory": {
+    "core": {
+      "count": 358,
+      "bytes": 196294799
+    },
+    "extended": {
+      "count": 622,
+      "bytes": 908567468
+    },
+    "teleop": {
+      "count": 153,
+      "bytes": 58990698
+    }
+  },
+  "git_branch": "tj-ubuntu/wuji-produce-review-20261231",
+  "scope": "local/essential + vendor/essential",
+  "baseline": {
+    "count": 120,
+    "bytes": 113066296,
+    "source": "manifests/runtime.sha256",
+    "prefix": "local/baseline/"
+  },
+  "potato_replay_extra": {
+    "count": 43,
+    "bytes": 59722976,
+    "manifest": "manifests/asset_sets/potato_force_b_20270101.sha256",
+    "sha256": "4535b056f72297f9c1f461a0e9d39db35aa3a28e91f7f214c8b0f843b7c55ac2"
+  }
+}

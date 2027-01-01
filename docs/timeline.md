@@ -100,5 +100,15 @@
 | 2026-12-30 | 运动学与单手倒手 | [Wuji 2 右手遥操作 · 平移、旋转中心和固定指尖换轴](agent/simulation/chronicles/2026-12-30-wuji2-teleop.md) |
 | 2026-12-30 | 运动学与单手倒手 | [右手水平单步遥操作 3 mm 仿真](agent/simulation/chronicles/2026-12-30-wrist-jog.md) |
 | 2026-12-30 | 运动学与单手倒手 | [右臂与右手真机交接、控制分层与跟踪停滞复核](agent/simulation/chronicles/2026-12-30-right-arm-status.md) |
+| 2026-12-31 | 运动学与单手倒手 | [海绵腕指协同](agent/simulation/chronicles/2026-12-31-wrist-sync.md) · [右臂位置跟随、橘子与土豆实测交接](agent/simulation/chronicles/2026-12-31-produce-load.md) |
+| 2026-12-31 | 复现、资产与回放 | [土豆八轮实测回放、网格修正、无名指与 V3 对照](agent/simulation/chronicles/2026-12-31-potato-real2sim.md) · [接手方法](real2sim-handoff.md) |
+| 2026-12-31 | 双臂切割与工具装配 | [右手交替倒手、护板与五刀](agent/cutting/chronicles/2026-12-31-potato-guard.md) |
+| 2026-12-31 | 运动学与单手倒手 | [无刀八轮专家与支撑审计](agent/simulation/chronicles/2026-12-31-potato-expert.md) |
+| 2027-01-01 | 双臂切割与工具装配 | [提刀重叠](agent/cutting/chronicles/2027-01-01-lift-overlap.md) · [自由土豆](agent/cutting/chronicles/2027-01-01-free-potato.md) · [B 方案动态调力与光滑表皮](agent/cutting/chronicles/2027-01-01-potato-force-b.md) |
+| 2027-01-01 | 记录、回放与实验溯源 | [双视角和三视角](agent/replay/chronicles/2027-01-01-potato-views.md) · [感知交接](perception-handoff.md) |
+| 2027-01-01 | 运动学与单手倒手 | [无刀倒手的无名指三角面复核与位置敏感性](agent/simulation/chronicles/2027-01-01-ring-real2sim.md) |
+| 2027-01-01 | 资产与环境 | [本机三层资产标记和双向比对](agent/assets/chronicles/2027-01-01-asset-mark.md) |
+| 2027-01-01 | 记录、回放与实验溯源 | [无刀实测薄皮与甲盖展示](agent/replay/chronicles/2027-01-01-golden-replay.md) |
+| 2027-01-01 | 资产与环境 | [两轮副本清理与恢复](agent/assets/chronicles/2027-01-01-cleanup.md) |
 
 [按现行能力阅读](agent/README.md) · [视频与实验](experiments.md) · [返回总目录](README.md)

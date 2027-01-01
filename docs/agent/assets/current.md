@@ -1,5 +1,13 @@
 # 资产与环境 · 当前摘要
 
+[本机恢复规则](evolution/storage.md#本机副本与恢复) · [重复展开件、视频帧和清理记录](chronicles/2027-01-01-cleanup.md)。旧实验全包校验前，先确认分析包是否已完整展开。
+
+2027-01-01 [本机三层集合 5fcf39ab3706bf5b](chronicles/2027-01-01-asset-mark.md) · [两机互传步骤](../../../tutorials/asset_updates.md#两台电脑轮流修改时)。尚未与对端确认。
+
+2026-12-31 [土豆 001 视频修形与右下缘复核](../simulation/chronicles/2026-12-31-potato-real2sim.md)另存于本机实验目录。core 中的原始 GLB 保留。轮廓修订、无名指表面复核与脚本见[交接材料](../../real2sim-handoff.md)。
+
+**原机数据盘**　`/data/home_local/` 按项目分目录，烹饪资料在 `chop_wok_cooking_proj/`。工作区 15 个历史帧目录仍依赖数据盘。[路径与恢复核对](chronicles/2026-12-28-home-local.md)
+
 [OMI V3](chronicles/omi-import-2026-12-29.md) 已迁入。新旧腕指时序不兼容，接收端与发送端需要同步。
 
 [OMI V2 增量迁移](chronicles/omi-import-2026-12-28.md)已完成。交替倒手通过独立姿态离线验证，存档实测起姿触发关节限制。后续增量以 [V3](evolution/omi-migration.md) 为基准。

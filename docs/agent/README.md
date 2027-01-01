@@ -1,5 +1,9 @@
 # 开发知识库
 
+**接手土豆切片感知**　[当前轨迹、机位、时间同步和标签边界](../perception-handoff.md) · [回放复算](replay/chronicles/2027-01-01-potato-views.md)
+
+**原机数据盘**　`/data/home_local/` 按项目分目录，烹饪资料在 `chop_wok_cooking_proj/`。工作区 15 个历史帧目录仍依赖数据盘。[路径与恢复核对](assets/chronicles/2026-12-28-home-local.md)
+
 从[能力表](../capabilities.md)选择领域，依次读章程、当前摘要、涉及能力的纪传体，再读[接口](interfaces/README.md)和相关测试。追溯原因时读[时间线](../timeline.md)与架构决定。实际操作看[教程](../../tutorials/README.md)。
 
 | 领域 | 原则 | 结论 | 现行实现 | 历史 | 取舍 |

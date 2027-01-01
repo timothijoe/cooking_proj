@@ -29,8 +29,12 @@ Version 02 本机重算目录为 `local/research/experiments/wuji21-symmetric/ru
 
 [新机安装目录](../assets/evolution/storage.md)使用项目内资产与独立 Isaac 运行时。以下数据盘布局仅适用于原机。
 
-原机 `/data/home_local/chop_wok_cooking_proj/` 下有 `transfer_from_outside/` 原件和 `local/` 快照。项目的 `local/research/experiments/*/…/frames` 或 `native_frames` 有 15 处指向数据盘快照的链接。模型、输入、动态库实体和 MP4 可直接从项目读取。当前 MCUT 库为普通文件，旧构建的库名链接仅保留在缓存目录中。迁移到其他主机可独立还原模型和结果，按需恢复帧目录。
+`/data/home_local/` 是本机多项目资料区，现有 `chop_wok_cooking_proj/`、`dec_ws/` 和 `omi_projects/`。烹饪项目的 `chop_wok_cooking_proj/` 下有 `transfer_from_outside/` 原件和 `local/` 快照。项目的 `local/research/experiments/*/…/frames` 或 `native_frames` 有 15 处指向数据盘快照的链接。模型、输入、动态库实体和 MP4 可直接从项目读取。当前 MCUT 库为普通文件，旧构建的库名链接仅保留在缓存目录中。迁移到其他主机可独立还原模型和结果，按需恢复帧目录。正式备份中的链接仍依赖原机帧文件，详见[链接核对与恢复边界](../assets/chronicles/2026-12-28-home-local.md)。
 
 [资源清单](../../../manifests/README.md) · [恢复步骤](../../../tutorials/restore.md)
 
 当前迁移优先使用[精简恢复教程](../../../tutorials/migrate.md)。小包不携带外部帧链接、旧生成 XML 或大型蒙皮缓存；在新机器重新计算和绑定手套，可避免原机器绝对路径依赖。
+
+## 土豆 B 调力、感知与两机互传
+
+以[感知交接单](../../perception-handoff.md)选择当前五刀回放或无刀现场复核。检查三层时用[本机集合清单](../../../manifests/asset_sets/20270101_5fcf39ab3706bf5b.json)。居中五刀的额外输入可在仓库根执行 `sha256sum -c --quiet manifests/asset_sets/potato_force_b_20270101.sha256`。其余摆放、实测资料和衍生视频按项目相对路径另带。重做历史复验前先看[按需恢复](../assets/evolution/storage.md#本机副本与恢复)，避免把已收起的解压副本误判成新机缺少全部资产。

@@ -1,5 +1,15 @@
 # 记录、回放与实验溯源 · 当前摘要
 
+2027-01-01 [暖黄薄皮与甲盖配准](chronicles/2027-01-01-golden-replay.md)仅更新无刀实测展示。同片 124 帧复核中甲盖边界差降至 0.608 px。[不同任务选片](evolution/display.md#无刀实测与带刀仿真的画面选择)
+
+2027-01-01 无刀 V2 实测展示优先看 [暖黄薄皮与指甲叠图 1×](../../../local/media/videos/potato_v2_measured/golden_v2/nails-1x.mp4) 和 [无名指剖面 1×](../../../local/media/videos/potato_v2_measured/golden_v2/ring-1x.mp4)。[新版复核](../../../local/media/videos/potato_v2_measured/golden_v2/README.md)使用固定展示机位和三枚甲盖的局部外观修正。第 2、4 轮的可辨指甲边缘平均径向偏差由 1.63 降至 0.61 px。原实测关节、土豆几何、接触计算及原相机参数保留。对照见[上一版浅金色薄皮](../../../local/media/videos/potato_v2_measured/golden/README.md)。
+
+2027-01-01 [B 调力五刀的回放](chronicles/2027-01-01-potato-views.md)保留双手协同全景与动作特写，新增刀路俯视和刀与护板正侧视。[投影、光照、裁切与画面位置](evolution/display.md#土豆五刀机位) · [感知交接](../../perception-handoff.md)
+
+2026-12-31 [V2 土豆实测回放](../../real2sim-handoff.md)默认用 1×。同屏版只保留 299 帧有实拍对照的动作段。侧视与俯视用完整八轮关节及腕姿反馈，末三轮只有日志。[各片与网格版本](../simulation/chronicles/2026-12-31-potato-real2sim.md)
+
+[真人倒手视频交接单](evolution/human-regrasp-handoff.md)列出三份原片、77 段帧区间与精选版的对应方式。当前资料库在 `local/research/datasets/cutting_reference_v1/`，跨设备包在 `local/transfer/human-regrasp-v1.zip`。单视角跟踪仅反映画面位移。
+
 [灵巧手腕指协同回放](evolution/omi-wrist.md)已核对 11 段 A 方案记录。腕系指尖平均偏差 0.250 mm，峰值 2.090 mm。腕部按轴向位移回放。[逐段结果与视频](chronicles/omi-wrist-2026-12-27.md)
 
 [Isaac 左刀三视角和特写](evolution/display.md#左刀三视角)使用本机复验 `run-20261228-001101`。原机 `run-20261227-212426` 的录像未随交接包迁入。侧视和俯视标 A 点，全景沿用原机位的左右对称构图。[调整经过](chronicles/2026-12-27-mirrored-views.md)
